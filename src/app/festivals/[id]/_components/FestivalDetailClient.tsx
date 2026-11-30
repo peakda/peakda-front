@@ -7,11 +7,14 @@ import { AlertCircle, Calendar, Clock, Globe, MapPin, Ticket } from 'lucide-reac
 import { Header } from '@/components/ui/layout/Header'
 import { LeftArrow } from '@/components/ui/button/LeftArrow'
 import { Button } from '@/components/ui/button/Button'
-import { CardBadge } from '@/components/ui/card/CardBadge'
 import { cn } from '@/lib/utils/cn'
 import type { FestivalDetailResponse } from '@/api/facades/generated/peakdaApi.schemas'
 import { buildMapUrl } from '@/lib/utils/spotCta'
-import { FESTIVAL_PHASE_LABEL as PHASE_LABEL } from '@/lib/utils/explore'
+import {
+  formatFestivalChipPeriod,
+  getFestivalStatusChip,
+  type FestivalStatusTone,
+} from '@/lib/utils/festivalStatus'
 import { track } from '@/lib/analytics'
 
 // 축제에는 대표 이미지가 없을 수 있다(에디토리얼이 없으면 heroImageUrl 도 없다).
@@ -26,16 +29,16 @@ const formatDate = (iso: string) => {
   return m && d ? `${Number(m)}월 ${Number(d)}일` : iso
 }
 
-// 'YYYY-MM-DD'(KST 기준일)와 오늘(KST) 사이의 일수 차. 양수면 아직 시작 전, 파싱 실패면 null.
-// 브라우저 로컬 타임존으로 계산하면 해외 접속 시 하루 어긋나므로 KST 로 고정한다.
-const KST_OFFSET_MS = 9 * 60 * 60 * 1000
-const DAY_MS = 24 * 60 * 60 * 1000
+// 히어로 칩 공통 크기(Figma Badge: h20 · 패딩 2/6 · Caption 1/Medium 12px)
+const HERO_CHIP_BASE =
+  'inline-flex h-5 items-center px-1.5 py-0.5 text-xs leading-[1.4] font-medium tracking-[0.01em]'
 
-function daysUntilKst(iso: string): number | null {
-  const [y, m, d] = iso.split('-').map(Number)
-  if (!y || !m || !d) return null
-  const todayKst = Math.floor((Date.now() + KST_OFFSET_MS) / DAY_MS) * DAY_MS
-  return Math.round((Date.UTC(y, m - 1, d) - todayKst) / DAY_MS)
+// 상태별 색은 기존 Badge 값 그대로(새 토큰 없음). 종료만 알약형.
+const STATUS_CHIP_STYLES: Record<FestivalStatusTone, string> = {
+  upcoming: 'rounded bg-pink-300 text-white',
+  ongoing: 'rounded bg-green-50 text-green-300',
+  endingSoon: 'rounded bg-pink-50 text-pink-600',
+  ended: 'rounded-full bg-gray-300 text-gray-700',
 }
 
 // 개행으로 구분된 안내 텍스트를 줄 단위로 쪼갠다.
@@ -59,17 +62,7 @@ export function FestivalDetailClient({ festival }: FestivalDetailClientProps) {
   }, [festivalId, name])
 
   const editorial = festival.editorial
-  const phaseLabel = festival.phase ? PHASE_LABEL[festival.phase] : null
-
-  // 시작 전이면 개막까지, 진행 중이면 종료까지 남은 일수를 보여준다.
-  // 응답의 dDay 는 writeOnly 라 내려오지 않으므로 startsOn 으로 직접 계산한다.
-  const daysUntilStart = festival.startsOn ? daysUntilKst(festival.startsOn) : null
-  const dDayLabel = (() => {
-    if (daysUntilStart != null && daysUntilStart > 0) return `D-${daysUntilStart}`
-    if (daysUntilStart === 0) return 'D-DAY'
-    if (festival.endsInDays != null) return `종료 D-${festival.endsInDays}`
-    return null
-  })()
+  const statusChip = getFestivalStatusChip(festival.startsOn, festival.endsOn)
 
   const period = festival.startsOn
     ? [formatDate(festival.startsOn), festival.endsOn ? formatDate(festival.endsOn) : null]
@@ -98,9 +91,21 @@ export function FestivalDetailClient({ festival }: FestivalDetailClientProps) {
 
         <div className="absolute right-0 bottom-0 left-0 flex flex-col gap-1.5 p-4">
           <div className="flex items-center gap-1">
-            {period && <CardBadge label={period} variant="dark" />}
-            {phaseLabel && <CardBadge label={phaseLabel} variant="bloom" />}
-            {dDayLabel && <CardBadge label={dDayLabel} variant="dark" />}
+            {festival.startsOn && (
+              <span
+                className={cn(
+                  HERO_CHIP_BASE,
+                  'bg-bg-quaternary-80 text-text-primary-inverse rounded'
+                )}
+              >
+                {formatFestivalChipPeriod(festival.startsOn, festival.endsOn)}
+              </span>
+            )}
+            {statusChip && (
+              <span className={cn(HERO_CHIP_BASE, STATUS_CHIP_STYLES[statusChip.tone])}>
+                {statusChip.label}
+              </span>
+            )}
           </div>
           <h1 className="text-xl font-bold text-white">{festival.name}</h1>
           <span className="flex items-center gap-1 text-sm text-white/80">
@@ -173,7 +178,9 @@ export function FestivalDetailClient({ festival }: FestivalDetailClientProps) {
                 <span className="bg-text-tertiary mt-2 h-1 w-1 shrink-0 rounded-full" />
                 <div className="flex flex-col gap-0.5">
                   <span className="text-text-primary text-sm font-medium">{highlight.title}</span>
-                  <span className="text-text-secondary text-sm leading-[1.5]">{highlight.body}</span>
+                  <span className="text-text-secondary text-sm leading-[1.5]">
+                    {highlight.body}
+                  </span>
                 </div>
               </li>
             ))}

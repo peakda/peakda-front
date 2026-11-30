@@ -127,7 +127,7 @@
 | `Background/Quaternary-0%` | `#1e1916` @ 0% |
 | `Background/Quaternary-10%` | `#1e1916` @ 10% |
 | `Background/Quaternary-50%` | `#1e1916` @ 50% — 다크 백드롭 |
-| `Background/Quaternary-80%` | `#1e1916` @ 80% |
+| `Background/Quaternary-80%` | `#1a1d24` @ 80% |
 
 ### 2.3 Text
 
@@ -432,7 +432,7 @@ Flower_badge {
   --bg-quaternary-2: var(--gray-400);
   --bg-quaternary-10: rgba(30, 25, 22, 0.10);
   --bg-quaternary-50: rgba(30, 25, 22, 0.50);
-  --bg-quaternary-80: rgba(30, 25, 22, 0.80);
+  --bg-quaternary-80: rgba(26, 29, 36, 0.80);
 
   --text-primary: var(--gray-950);
   --text-secondary: var(--gray-700);
