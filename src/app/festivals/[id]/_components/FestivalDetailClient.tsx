@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { AlertCircle, Calendar, Clock, Globe, MapPin, Ticket } from 'lucide-react'
 import { Header } from '@/components/ui/layout/Header'
 import { LeftArrow } from '@/components/ui/button/LeftArrow'
@@ -19,6 +19,20 @@ import { track } from '@/lib/analytics'
 
 // 축제에는 대표 이미지가 없을 수 있다(에디토리얼이 없으면 heroImageUrl 도 없다).
 const HERO_PLACEHOLDER = '/images/explore.png'
+
+// 히어로 영역(h-64 = 256px, 최대 너비 430px)을 1배율로도 못 채우면 저화질로 본다.
+const HERO_MIN_WIDTH = 375
+const HERO_MIN_HEIGHT = 256
+
+// 세로 포스터는 잘리지 않게 FIT(contain)으로 넣고 뒤에 같은 이미지를 흐리게 깐다.
+type HeroShape = 'landscape' | 'portrait' | 'lowRes'
+
+function toHeroShape({ naturalWidth: w, naturalHeight: h }: HTMLImageElement): HeroShape {
+  const isPortrait = h > w
+  // 가로 사진은 너비를 꽉 채우고, 세로 포스터는 높이를 꽉 채운다 — 채우는 쪽 길이로 판정한다.
+  if (isPortrait ? h < HERO_MIN_HEIGHT : w < HERO_MIN_WIDTH) return 'lowRes'
+  return isPortrait ? 'portrait' : 'landscape'
+}
 
 // 한국관광콘텐츠랩 사진·정보로 만든 에디토리얼. 본문 끝에 출처를 표기한다(부여국화축제).
 const KTO_CONTENT_LAB_FESTIVAL_IDS = [748]
@@ -62,6 +76,10 @@ export function FestivalDetailClient({ festival }: FestivalDetailClientProps) {
   }, [festivalId, name])
 
   const editorial = festival.editorial
+  // 이미지가 없거나 저화질이면 공용 사진을 쓴다(SCR-027 수정안 ②, 글자형 대신 공용 사진으로 결정).
+  const [heroShape, setHeroShape] = useState<HeroShape>('landscape')
+  const heroImageUrl =
+    editorial?.heroImageUrl && heroShape !== 'lowRes' ? editorial.heroImageUrl : null
   const statusChip = getFestivalStatusChip(festival.startsOn, festival.endsOn)
 
   const period = festival.startsOn
@@ -79,14 +97,28 @@ export function FestivalDetailClient({ festival }: FestivalDetailClientProps) {
       {/* 히어로 이미지 */}
       <div className="relative h-64 w-full">
         <Header left={<LeftArrow />} />
-        <Image
-          src={editorial?.heroImageUrl ?? HERO_PLACEHOLDER}
-          alt={festival.name}
-          fill
-          priority
-          sizes="(max-width: 430px) 100vw, 430px"
-          className="object-cover"
-        />
+        <div className="absolute inset-0 overflow-hidden">
+          {heroImageUrl && heroShape === 'portrait' && (
+            <Image
+              src={heroImageUrl}
+              alt=""
+              aria-hidden
+              fill
+              sizes="(max-width: 430px) 100vw, 430px"
+              className="scale-110 object-cover blur-xl"
+            />
+          )}
+          <Image
+            key={heroImageUrl ?? HERO_PLACEHOLDER}
+            src={heroImageUrl ?? HERO_PLACEHOLDER}
+            alt={festival.name}
+            fill
+            priority
+            sizes="(max-width: 430px) 100vw, 430px"
+            className={heroShape === 'portrait' ? 'object-contain' : 'object-cover'}
+            onLoad={heroImageUrl ? (e) => setHeroShape(toHeroShape(e.currentTarget)) : undefined}
+          />
+        </div>
         <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/70" />
 
         <div className="absolute right-0 bottom-0 left-0 flex flex-col gap-1.5 p-4">

@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest'
-import { formatFestivalChipPeriod, getFestivalStatusChip } from './festivalStatus'
+import {
+  formatFestivalBannerPeriod,
+  formatFestivalChipPeriod,
+  getFestivalStatusChip,
+} from './festivalStatus'
 
 // 오늘 = 2026-11-30 (KST 정오)
 const NOW = Date.UTC(2026, 10, 30, 3)
@@ -57,6 +61,13 @@ describe('lib/utils/festivalStatus', () => {
     it('시작일이 없거나 형식이 깨지면 null', () => {
       expect(getFestivalStatusChip(null, '2026-12-01', NOW)).toBeNull()
       expect(getFestivalStatusChip('invalid', null, NOW)).toBeNull()
+    })
+  })
+
+  describe('formatFestivalBannerPeriod', () => {
+    it("'M.D–M.D' 형식, 하루짜리는 날짜 하나", () => {
+      expect(formatFestivalBannerPeriod('2026-10-30', '2026-11-08')).toBe('10.30–11.8')
+      expect(formatFestivalBannerPeriod('2026-12-24', '2026-12-24')).toBe('12.24')
     })
   })
 

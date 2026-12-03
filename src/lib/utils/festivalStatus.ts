@@ -54,3 +54,10 @@ const toMonthDay = (iso: string) => {
 export function formatFestivalChipPeriod(startsOn: string, endsOn?: string | null): string {
   return endsOn ? `${toMonthDay(startsOn)} ~ ${toMonthDay(endsOn)}` : toMonthDay(startsOn)
 }
+
+// 장소 상세 '이 장소의 축제' 배너 문구: '10.30–11.8'(Figma 예시 그대로 en dash, 공백 없음).
+export function formatFestivalBannerPeriod(startsOn: string, endsOn: string): string {
+  return startsOn === endsOn
+    ? toMonthDay(startsOn)
+    : `${toMonthDay(startsOn)}–${toMonthDay(endsOn)}`
+}
