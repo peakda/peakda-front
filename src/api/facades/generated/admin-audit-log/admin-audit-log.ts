@@ -44,7 +44,7 @@ export type getAdminAuditLogsResponseSuccess = (getAdminAuditLogsResponse200) & 
 
 export type getAdminAuditLogsResponse = (getAdminAuditLogsResponseSuccess)
 
-export const getGetAdminAuditLogsUrl = (params: GetAdminAuditLogsParams,) => {
+export const getGetAdminAuditLogsUrl = (params?: GetAdminAuditLogsParams,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -71,7 +71,7 @@ export const getGetAdminAuditLogsUrl = (params: GetAdminAuditLogsParams,) => {
  * 대상 종류와 id, 관리자 id 또는 전체 조건으로 최신 감사 로그를 페이징 조회한다.
  * @summary 관리자 감사 로그 목록 조회
  */
-export const getAdminAuditLogs = async (params: GetAdminAuditLogsParams, options?: RequestInit): Promise<getAdminAuditLogsResponse> => {
+export const getAdminAuditLogs = async (params?: GetAdminAuditLogsParams, options?: RequestInit): Promise<getAdminAuditLogsResponse> => {
 
   return customInstance<getAdminAuditLogsResponse>(getGetAdminAuditLogsUrl(params),
   {
@@ -93,7 +93,7 @@ export const getGetAdminAuditLogsQueryKey = (params?: GetAdminAuditLogsParams,) 
     }
 
 
-export const getGetAdminAuditLogsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminAuditLogs>>, TError = unknown>(params: GetAdminAuditLogsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminAuditLogs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+export const getGetAdminAuditLogsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminAuditLogs>>, TError = unknown>(params?: GetAdminAuditLogsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminAuditLogs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -116,7 +116,7 @@ export type GetAdminAuditLogsQueryError = unknown
 
 
 export function useGetAdminAuditLogs<TData = Awaited<ReturnType<typeof getAdminAuditLogs>>, TError = unknown>(
- params: GetAdminAuditLogsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminAuditLogs>>, TError, TData>> & Pick<
+ params: undefined |  GetAdminAuditLogsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminAuditLogs>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getAdminAuditLogs>>,
           TError,
@@ -126,7 +126,7 @@ export function useGetAdminAuditLogs<TData = Awaited<ReturnType<typeof getAdminA
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetAdminAuditLogs<TData = Awaited<ReturnType<typeof getAdminAuditLogs>>, TError = unknown>(
- params: GetAdminAuditLogsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminAuditLogs>>, TError, TData>> & Pick<
+ params?: GetAdminAuditLogsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminAuditLogs>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getAdminAuditLogs>>,
           TError,
@@ -136,7 +136,7 @@ export function useGetAdminAuditLogs<TData = Awaited<ReturnType<typeof getAdminA
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetAdminAuditLogs<TData = Awaited<ReturnType<typeof getAdminAuditLogs>>, TError = unknown>(
- params: GetAdminAuditLogsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminAuditLogs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ params?: GetAdminAuditLogsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminAuditLogs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
@@ -144,7 +144,7 @@ export function useGetAdminAuditLogs<TData = Awaited<ReturnType<typeof getAdminA
  */
 
 export function useGetAdminAuditLogs<TData = Awaited<ReturnType<typeof getAdminAuditLogs>>, TError = unknown>(
- params: GetAdminAuditLogsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminAuditLogs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ params?: GetAdminAuditLogsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminAuditLogs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 

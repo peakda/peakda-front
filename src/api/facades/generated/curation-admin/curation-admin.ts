@@ -55,7 +55,7 @@ export type getAdminCurationsResponseSuccess = (getAdminCurationsResponse200) & 
 
 export type getAdminCurationsResponse = (getAdminCurationsResponseSuccess)
 
-export const getGetAdminCurationsUrl = (params: GetAdminCurationsParams,) => {
+export const getGetAdminCurationsUrl = (params?: GetAdminCurationsParams,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -82,7 +82,7 @@ export const getGetAdminCurationsUrl = (params: GetAdminCurationsParams,) => {
  * 상태 필터가 없으면 모든 상태를 최신 주차순으로 조회한다.
  * @summary 큐레이션 관리자 목록 조회
  */
-export const getAdminCurations = async (params: GetAdminCurationsParams, options?: RequestInit): Promise<getAdminCurationsResponse> => {
+export const getAdminCurations = async (params?: GetAdminCurationsParams, options?: RequestInit): Promise<getAdminCurationsResponse> => {
 
   return customInstance<getAdminCurationsResponse>(getGetAdminCurationsUrl(params),
   {
@@ -104,7 +104,7 @@ export const getGetAdminCurationsQueryKey = (params?: GetAdminCurationsParams,) 
     }
 
 
-export const getGetAdminCurationsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminCurations>>, TError = unknown>(params: GetAdminCurationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminCurations>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+export const getGetAdminCurationsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminCurations>>, TError = unknown>(params?: GetAdminCurationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminCurations>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -127,7 +127,7 @@ export type GetAdminCurationsQueryError = unknown
 
 
 export function useGetAdminCurations<TData = Awaited<ReturnType<typeof getAdminCurations>>, TError = unknown>(
- params: GetAdminCurationsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminCurations>>, TError, TData>> & Pick<
+ params: undefined |  GetAdminCurationsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminCurations>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getAdminCurations>>,
           TError,
@@ -137,7 +137,7 @@ export function useGetAdminCurations<TData = Awaited<ReturnType<typeof getAdminC
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetAdminCurations<TData = Awaited<ReturnType<typeof getAdminCurations>>, TError = unknown>(
- params: GetAdminCurationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminCurations>>, TError, TData>> & Pick<
+ params?: GetAdminCurationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminCurations>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getAdminCurations>>,
           TError,
@@ -147,7 +147,7 @@ export function useGetAdminCurations<TData = Awaited<ReturnType<typeof getAdminC
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetAdminCurations<TData = Awaited<ReturnType<typeof getAdminCurations>>, TError = unknown>(
- params: GetAdminCurationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminCurations>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ params?: GetAdminCurationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminCurations>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
@@ -155,7 +155,7 @@ export function useGetAdminCurations<TData = Awaited<ReturnType<typeof getAdminC
  */
 
 export function useGetAdminCurations<TData = Awaited<ReturnType<typeof getAdminCurations>>, TError = unknown>(
- params: GetAdminCurationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminCurations>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ params?: GetAdminCurationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminCurations>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 

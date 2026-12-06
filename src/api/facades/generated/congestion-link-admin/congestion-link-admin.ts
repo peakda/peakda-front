@@ -133,7 +133,7 @@ export type getAdminCongestionLinksResponseSuccess = (getAdminCongestionLinksRes
 
 export type getAdminCongestionLinksResponse = (getAdminCongestionLinksResponseSuccess)
 
-export const getGetAdminCongestionLinksUrl = (params: GetAdminCongestionLinksParams,) => {
+export const getGetAdminCongestionLinksUrl = (params?: GetAdminCongestionLinksParams,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -160,7 +160,7 @@ export const getGetAdminCongestionLinksUrl = (params: GetAdminCongestionLinksPar
  * 매칭 잡이 만든 연결을 상태별로 조회한다. 기본값은 검토 대기(PENDING_REVIEW)이며 후보 명소를 함께 내려준다.
  * @summary 혼잡도 연결 목록 조회
  */
-export const getAdminCongestionLinks = async (params: GetAdminCongestionLinksParams, options?: RequestInit): Promise<getAdminCongestionLinksResponse> => {
+export const getAdminCongestionLinks = async (params?: GetAdminCongestionLinksParams, options?: RequestInit): Promise<getAdminCongestionLinksResponse> => {
 
   return customInstance<getAdminCongestionLinksResponse>(getGetAdminCongestionLinksUrl(params),
   {
@@ -182,7 +182,7 @@ export const getGetAdminCongestionLinksQueryKey = (params?: GetAdminCongestionLi
     }
 
 
-export const getGetAdminCongestionLinksQueryOptions = <TData = Awaited<ReturnType<typeof getAdminCongestionLinks>>, TError = unknown>(params: GetAdminCongestionLinksParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminCongestionLinks>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+export const getGetAdminCongestionLinksQueryOptions = <TData = Awaited<ReturnType<typeof getAdminCongestionLinks>>, TError = unknown>(params?: GetAdminCongestionLinksParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminCongestionLinks>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -205,7 +205,7 @@ export type GetAdminCongestionLinksQueryError = unknown
 
 
 export function useGetAdminCongestionLinks<TData = Awaited<ReturnType<typeof getAdminCongestionLinks>>, TError = unknown>(
- params: GetAdminCongestionLinksParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminCongestionLinks>>, TError, TData>> & Pick<
+ params: undefined |  GetAdminCongestionLinksParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminCongestionLinks>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getAdminCongestionLinks>>,
           TError,
@@ -215,7 +215,7 @@ export function useGetAdminCongestionLinks<TData = Awaited<ReturnType<typeof get
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetAdminCongestionLinks<TData = Awaited<ReturnType<typeof getAdminCongestionLinks>>, TError = unknown>(
- params: GetAdminCongestionLinksParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminCongestionLinks>>, TError, TData>> & Pick<
+ params?: GetAdminCongestionLinksParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminCongestionLinks>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getAdminCongestionLinks>>,
           TError,
@@ -225,7 +225,7 @@ export function useGetAdminCongestionLinks<TData = Awaited<ReturnType<typeof get
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetAdminCongestionLinks<TData = Awaited<ReturnType<typeof getAdminCongestionLinks>>, TError = unknown>(
- params: GetAdminCongestionLinksParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminCongestionLinks>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ params?: GetAdminCongestionLinksParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminCongestionLinks>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
@@ -233,7 +233,7 @@ export function useGetAdminCongestionLinks<TData = Awaited<ReturnType<typeof get
  */
 
 export function useGetAdminCongestionLinks<TData = Awaited<ReturnType<typeof getAdminCongestionLinks>>, TError = unknown>(
- params: GetAdminCongestionLinksParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminCongestionLinks>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ params?: GetAdminCongestionLinksParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminCongestionLinks>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 

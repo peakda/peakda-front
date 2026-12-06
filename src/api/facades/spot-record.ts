@@ -127,6 +127,12 @@ const invalidateProfileSummaries = (queryClient: ReturnType<typeof useQueryClien
     predicate: (query) =>
       typeof query.queryKey[0] === 'string' && /^\/api\/users\/\d+$/.test(query.queryKey[0]),
   })
+  // 계절 도감·꽃별 기록('/api/users/{id}/collection…')은 기록의 방문일·식물 태그로 채워진다.
+  void queryClient.invalidateQueries({
+    predicate: (query) =>
+      typeof query.queryKey[0] === 'string' &&
+      /^\/api\/users\/\d+\/collection/.test(query.queryKey[0]),
+  })
 }
 
 // 기록 변경 mutation — 성공 시 스팟별·본인 기록 리스트 캐시 무효화

@@ -10,7 +10,9 @@ import {
   getV2ReactionEmojis,
   getGetV2FeedByIdQueryKey,
   getGetV2FeedByIdReactionsQueryKey,
+  getGetV2FeedSeasonQueryKey,
   getGetV2ReactionEmojisQueryKey,
+  getV2FeedSeason,
   usePutV2FeedByIdReactionsByEmojiKey as useAddReactionGen,
   useDeleteV2FeedByIdReactionsByEmojiKey as useRemoveReactionGen,
 } from '@/api/facades/generated/feed-v2/feed-v2'
@@ -25,6 +27,7 @@ import type {
   FeedRecordResponse,
   PageResponseFeedRecordSummaryResponse,
 } from '@/api/facades/generated/peakdaApi.schemas'
+import type { CollectionFlower } from '@/api/facades/collection'
 import { feedDetailApi } from '@/api/facades/feed-detail'
 import { feedListApi } from '@/api/facades/feed-list'
 import { track } from '@/lib/analytics'
@@ -57,19 +60,24 @@ export async function removeReactionApi(id: number, params: DeleteFeedByIdReacti
 
 // 무한 스크롤용. 기록 삭제 시 '/api/v2/feed' 프리픽스 무효화에 함께 걸린다.
 // initialPage 는 서버가 받은 '전체' 탭 첫 페이지다. 비로그인 기준이라 로그인 사용자는 내 리액션을 채우려
-// 하이드레이션 직후 한 번 다시 조회한다. 다른 탭(관심 식물·팔로잉)에는 넘기지 않는다.
+// 하이드레이션 직후 한 번 다시 조회한다. 다른 탭(관심 식물·팔로잉)과 꽃 필터 결과에는 넘기지 않는다.
+// flower(꽃 필터)는 서버가 filter=ALL 과만 받는다 — INTEREST·FOLLOWING 과 함께 보내면 400.
 export const useFeedListInfinite = (
   filter: GetV2FeedFilter,
-  initialPage?: PageResponseFeedRecordSummaryResponse
+  initialPage?: PageResponseFeedRecordSummaryResponse,
+  flower?: CollectionFlower
 ) => {
   // initialData 객체는 렌더마다 새로 만들어지므로 첫 페이지 참조로 초기값인지 판정한다.
   const ssr = useSsrInitialQuery<InfiniteData<PageResponseFeedRecordSummaryResponse | null, number>>(
     (data) => data?.pages[0] === initialPage
   )
   return useInfiniteQuery({
-    queryKey: ['/api/v2/feed', 'infinite', filter],
+    queryKey: ['/api/v2/feed', 'infinite', filter, flower ?? null],
     queryFn: ({ pageParam, signal }) =>
-      feedListApi({ filter, pageRequest: { page: pageParam, size: PAGE_SIZE } }, { signal }),
+      feedListApi(
+        { filter, flower, pageRequest: { page: pageParam, size: PAGE_SIZE } },
+        { signal }
+      ),
     initialPageParam: 0,
     getNextPageParam: nextPageParam,
     initialData: initialPage ? { pages: [initialPage], pageParams: [0] } : undefined,
@@ -88,6 +96,17 @@ export const useFeedDetail = (id: number | undefined, initialRecord?: FeedRecord
     staleTime: ssr.staleTime,
   })
 }
+
+// 꽃 필터의 이번 시즌 상태(SCR-023e 작년 기록 배너·시즌 종료 시 필터 해제·'소식 받기' 상태). 비로그인 호출 가능.
+// hasCurrentSeasonRecords 는 다른 사용자가 첫 기록을 올리면 바뀌므로 전역 5분을 따르지 않는다 (CLAUDE.md API 호출 규칙).
+export const useFeedSeason = (flower: CollectionFlower | null) =>
+  useQuery({
+    queryKey: getGetV2FeedSeasonQueryKey(flower ? { flower } : undefined),
+    queryFn: async ({ signal }) =>
+      (await getV2FeedSeason({ flower: flower! }, { signal })).data.data ?? null,
+    enabled: !!flower,
+    staleTime: 0,
+  })
 
 // 3,944종이라 원본 약 300KB 다. 피커를 처음 열 때만 받고, 내용이 바뀌지 않으니 세션 동안 다시 받지 않는다.
 export const useReactionEmojiCatalog = () =>

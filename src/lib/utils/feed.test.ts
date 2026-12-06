@@ -4,6 +4,7 @@ import {
   buildReportRequest,
   applyReactionToggle,
   mergeReactionState,
+  isFollowingAuthor,
 } from './feed'
 
 const HEART = { key: 'u:2764-fe0f', emoji: '❤️' }
@@ -14,6 +15,17 @@ const overview = (...items: { key: string; emoji: string; count: number; reacted
 })
 
 describe('utils/feed', () => {
+  describe('isFollowingAuthor', () => {
+    const user = { id: 27, nickname: '잘근' }
+    it('following 이 true 일 때만 팔로잉', () => {
+      expect(isFollowingAuthor({ ...user, following: true })).toBe(true)
+      expect(isFollowingAuthor({ ...user, following: false })).toBe(false)
+    })
+    it('필드가 없으면(생성 타입 UserSummary) 팔로우 전', () => {
+      expect(isFollowingAuthor(user)).toBe(false)
+    })
+  })
+
   describe('filterFromTab', () => {
     it('전체 → ALL', () => {
       expect(filterFromTab('전체')).toBe('ALL')

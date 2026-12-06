@@ -8,9 +8,16 @@ import type {
   ReactionItemResponse,
   ReactionOverviewResponse,
   ReactionStateResponse,
+  UserSummary,
 } from '@/api/facades/generated/peakdaApi.schemas'
 
 export type ReactionAction = 'add' | 'remove'
+
+// 피드 v2 작성자(user)에는 following 이 오지만(2026-12-05 백엔드 반영) 스웨거 UserSummary 에는 빠져 있어 생성 타입에 없다.
+// 스웨거에 생기면 generate:api 후 이 함수 대신 user.following 을 바로 쓰면 된다. 비로그인·본인 기록은 서버가 항상 false 를 준다.
+export function isFollowingAuthor(user: UserSummary & { following?: boolean }): boolean {
+  return user.following === true
+}
 export type ReactionEmoji = Pick<ReactionItemResponse, 'key' | 'emoji'>
 
 // 카테고리 탭 라벨 → 피드 필터

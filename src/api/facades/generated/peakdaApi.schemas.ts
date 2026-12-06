@@ -34,6 +34,23 @@ export interface ApiResponseReactionStateResponse {
   data?: ReactionStateResponse | null;
 }
 
+/**
+ * 공통 응답 envelope
+ */
+export interface ApiResponseUnit {
+  /** HTTP status code */
+  status: number;
+  /** 성공 시 'SUCCESS', 실패 시 ErrorCode enum name */
+  code: string;
+  /** 사람이 읽는 메시지 */
+  message: string;
+  /**
+     * 응답 본문 (성공 시 채워지고, 에러 시 생략됨)
+     * @nullable
+     */
+  data?: null;
+}
+
 export type FavoriteCategoryUpdateRequestCategoriesItem = typeof FavoriteCategoryUpdateRequestCategoriesItem[keyof typeof FavoriteCategoryUpdateRequestCategoriesItem];
 
 
@@ -332,7 +349,7 @@ export interface ApiResponseLaunchAlertMailTemplateResponse {
 }
 
 /**
- * 축제 종류. FESTIVAL(축제·행사)·TREE(트리 명소)
+ * 축제 종류. FESTIVAL(축제·행사)·TREE(트리 명소)·SUNRISE(일출 명소)
  */
 export type SaveFestivalRequestKind = typeof SaveFestivalRequestKind[keyof typeof SaveFestivalRequestKind];
 
@@ -340,16 +357,17 @@ export type SaveFestivalRequestKind = typeof SaveFestivalRequestKind[keyof typeo
 export const SaveFestivalRequestKind = {
   FESTIVAL: 'FESTIVAL',
   TREE: 'TREE',
+  SUNRISE: 'SUNRISE',
 } as const;
 
 /**
- * 관리자 직접 등록 축제·트리 명소 등록·수정 요청
+ * 관리자 직접 등록 축제·트리·일출 명소 등록·수정 요청
  */
 export interface SaveFestivalRequest {
-  /** 축제 종류. FESTIVAL(축제·행사)·TREE(트리 명소) */
+  /** 축제 종류. FESTIVAL(축제·행사)·TREE(트리 명소)·SUNRISE(일출 명소) */
   kind: SaveFestivalRequestKind;
   /**
-     * 축제·트리 명소 이름
+     * 축제·트리·일출 명소 이름
      * @minLength 0
      * @maxLength 200
      */
@@ -417,23 +435,6 @@ export interface SaveFestivalRequest {
      * @nullable
      */
   organizingInstitution?: string | null;
-}
-
-/**
- * 공통 응답 envelope
- */
-export interface ApiResponseUnit {
-  /** HTTP status code */
-  status: number;
-  /** 성공 시 'SUCCESS', 실패 시 ErrorCode enum name */
-  code: string;
-  /** 사람이 읽는 메시지 */
-  message: string;
-  /**
-     * 응답 본문 (성공 시 채워지고, 에러 시 생략됨)
-     * @nullable
-     */
-  data?: null;
 }
 
 /**
@@ -1561,6 +1562,35 @@ export const PlantResponseSeasonsItem = {
 } as const;
 
 /**
+ * 계절 도감·피드 꽃 필터 항목. 도감에 연결되지 않은 식물은 null
+ * @nullable
+ */
+export type PlantResponseCollectionFlower = typeof PlantResponseCollectionFlower[keyof typeof PlantResponseCollectionFlower] | null;
+
+
+export const PlantResponseCollectionFlower = {
+  PLUM: 'PLUM',
+  CHERRY: 'CHERRY',
+  FORSYTHIA: 'FORSYTHIA',
+  AZALEA_KR: 'AZALEA_KR',
+  AZALEA: 'AZALEA',
+  CANOLA: 'CANOLA',
+  TULIP: 'TULIP',
+  HYDRANGEA: 'HYDRANGEA',
+  LOTUS: 'LOTUS',
+  SUNFLOWER: 'SUNFLOWER',
+  BUCKWHEAT: 'BUCKWHEAT',
+  COSMOS: 'COSMOS',
+  PINK_MUHLY: 'PINK_MUHLY',
+  SILVERGRASS: 'SILVERGRASS',
+  CHRYSANTHEMUM: 'CHRYSANTHEMUM',
+  MAPLE: 'MAPLE',
+  GINKGO: 'GINKGO',
+  CAMELLIA: 'CAMELLIA',
+  CHRISTMAS_TREE: 'CHRISTMAS_TREE',
+} as const;
+
+/**
  * 식물 응답 — 마스터 칩, 검색 결과, 제안 응답 공용
  */
 export interface PlantResponse {
@@ -1572,6 +1602,11 @@ export interface PlantResponse {
   status: PlantResponseStatus;
   /** 주개화 계절 셋. 사용자가 직접 추가한 식물은 비어있을 수 있다. */
   seasons: PlantResponseSeasonsItem[];
+  /**
+     * 계절 도감·피드 꽃 필터 항목. 도감에 연결되지 않은 식물은 null
+     * @nullable
+     */
+  collectionFlower?: PlantResponseCollectionFlower;
 }
 
 /**
@@ -2280,6 +2315,83 @@ export interface ApiResponseUserAdminResponse {
 }
 
 /**
+ * 관리자 명소 노출 변경 요청
+ */
+export interface UpdateSpotVisibilityRequest {
+  /**
+     * true면 숨김, false면 숨김 해제
+     * @nullable
+     */
+  hidden: boolean | null;
+  /**
+     * 감사 로그에 남길 사유. 없으면 null
+     * @minLength 0
+     * @maxLength 500
+     * @nullable
+     */
+  memo?: string | null;
+}
+
+/**
+ * 스팟 종류. ATTRACTION(관광공사 명소)·LOCAL(사용자 장소)
+ */
+export type SpotAdminResponseType = typeof SpotAdminResponseType[keyof typeof SpotAdminResponseType];
+
+
+export const SpotAdminResponseType = {
+  ATTRACTION: 'ATTRACTION',
+  LOCAL: 'LOCAL',
+} as const;
+
+/**
+ * 관리자 명소 노출 관리 항목
+ */
+export interface SpotAdminResponse {
+  /** 스팟 id */
+  id: number;
+  /** 스팟 종류. ATTRACTION(관광공사 명소)·LOCAL(사용자 장소) */
+  type: SpotAdminResponseType;
+  /** 스팟 이름 */
+  name: string;
+  /**
+     * 주소. 없으면 null
+     * @nullable
+     */
+  address?: string | null;
+  /** 서비스 노출 여부(검색·탐색·찜 목록 등) */
+  visible: boolean;
+  /** 관리자가 숨겼는지 */
+  hiddenByAdmin: boolean;
+  /**
+     * 연결 명소 id. 사용자 장소는 null
+     * @nullable
+     */
+  attractionId?: number | null;
+  /**
+     * 관광공사 콘텐츠 유형. 사용자 장소는 null
+     * @nullable
+     */
+  contentTypeCode?: string | null;
+  /** 관광공사 분류체계 대·중·소 코드. 없으면 빈 배열 */
+  categoryCodes: string[];
+  /** 소분류가 제외 분류 설정에 들어 있는지 */
+  categoryExcluded: boolean;
+}
+
+/**
+ * 공통 응답 envelope
+ */
+export interface ApiResponseSpotAdminResponse {
+  /** HTTP status code */
+  status: number;
+  /** 성공 시 'SUCCESS', 실패 시 ErrorCode enum name */
+  code: string;
+  /** 사람이 읽는 메시지 */
+  message: string;
+  data?: SpotAdminResponse | null;
+}
+
+/**
  * 변경할 노출 상태 (PUBLISHED 또는 HIDDEN)
  */
 export type UpdateSpotRecordStatusRequestStatus = typeof UpdateSpotRecordStatusRequestStatus[keyof typeof UpdateSpotRecordStatusRequestStatus];
@@ -2364,6 +2476,35 @@ export const UpdatePlantRequestBloomCategory = {
   CAMELLIA: 'CAMELLIA',
 } as const;
 
+/**
+ * 계절 도감·피드 꽃 필터 항목
+ * @nullable
+ */
+export type UpdatePlantRequestCollectionFlower = typeof UpdatePlantRequestCollectionFlower[keyof typeof UpdatePlantRequestCollectionFlower] | null;
+
+
+export const UpdatePlantRequestCollectionFlower = {
+  PLUM: 'PLUM',
+  CHERRY: 'CHERRY',
+  FORSYTHIA: 'FORSYTHIA',
+  AZALEA_KR: 'AZALEA_KR',
+  AZALEA: 'AZALEA',
+  CANOLA: 'CANOLA',
+  TULIP: 'TULIP',
+  HYDRANGEA: 'HYDRANGEA',
+  LOTUS: 'LOTUS',
+  SUNFLOWER: 'SUNFLOWER',
+  BUCKWHEAT: 'BUCKWHEAT',
+  COSMOS: 'COSMOS',
+  PINK_MUHLY: 'PINK_MUHLY',
+  SILVERGRASS: 'SILVERGRASS',
+  CHRYSANTHEMUM: 'CHRYSANTHEMUM',
+  MAPLE: 'MAPLE',
+  GINKGO: 'GINKGO',
+  CAMELLIA: 'CAMELLIA',
+  CHRISTMAS_TREE: 'CHRISTMAS_TREE',
+} as const;
+
 export type UpdatePlantRequestSeasonsItem = typeof UpdatePlantRequestSeasonsItem[keyof typeof UpdatePlantRequestSeasonsItem];
 
 
@@ -2400,6 +2541,15 @@ export interface UpdatePlantRequest {
      * @nullable
      */
   bloomCategory?: UpdatePlantRequestBloomCategory;
+  /**
+     * 계절 도감·피드 꽃 필터 항목
+     * @nullable
+     */
+  collectionFlower?: UpdatePlantRequestCollectionFlower;
+  /** true면 개화 카테고리를 비운다. bloomCategory 와 함께 보낼 수 없다 */
+  clearBloomCategory: boolean;
+  /** true면 도감 항목을 비운다. collectionFlower 와 함께 보낼 수 없다 */
+  clearCollectionFlower: boolean;
   /**
      * 주개화 계절 전체 배열. 빈 배열이면 모두 제거한다.
      * @nullable
@@ -2444,6 +2594,35 @@ export const PlantAdminResponseBloomCategory = {
   CAMELLIA: 'CAMELLIA',
 } as const;
 
+/**
+ * 계절 도감·피드 꽃 필터 항목
+ * @nullable
+ */
+export type PlantAdminResponseCollectionFlower = typeof PlantAdminResponseCollectionFlower[keyof typeof PlantAdminResponseCollectionFlower] | null;
+
+
+export const PlantAdminResponseCollectionFlower = {
+  PLUM: 'PLUM',
+  CHERRY: 'CHERRY',
+  FORSYTHIA: 'FORSYTHIA',
+  AZALEA_KR: 'AZALEA_KR',
+  AZALEA: 'AZALEA',
+  CANOLA: 'CANOLA',
+  TULIP: 'TULIP',
+  HYDRANGEA: 'HYDRANGEA',
+  LOTUS: 'LOTUS',
+  SUNFLOWER: 'SUNFLOWER',
+  BUCKWHEAT: 'BUCKWHEAT',
+  COSMOS: 'COSMOS',
+  PINK_MUHLY: 'PINK_MUHLY',
+  SILVERGRASS: 'SILVERGRASS',
+  CHRYSANTHEMUM: 'CHRYSANTHEMUM',
+  MAPLE: 'MAPLE',
+  GINKGO: 'GINKGO',
+  CAMELLIA: 'CAMELLIA',
+  CHRISTMAS_TREE: 'CHRISTMAS_TREE',
+} as const;
+
 export type PlantAdminResponseSeasonsItem = typeof PlantAdminResponseSeasonsItem[keyof typeof PlantAdminResponseSeasonsItem];
 
 
@@ -2485,6 +2664,11 @@ export interface PlantAdminResponse {
      * @nullable
      */
   bloomCategory?: PlantAdminResponseBloomCategory;
+  /**
+     * 계절 도감·피드 꽃 필터 항목
+     * @nullable
+     */
+  collectionFlower?: PlantAdminResponseCollectionFlower;
   /** 주개화 계절 전체 */
   seasons: PlantAdminResponseSeasonsItem[];
   /** 등록 시각 */
@@ -2879,6 +3063,76 @@ export interface ApiResponseReactionPageResponse {
 }
 
 /**
+ * 꽃 키
+ */
+export type FeedSeasonResponseFlower = typeof FeedSeasonResponseFlower[keyof typeof FeedSeasonResponseFlower];
+
+
+export const FeedSeasonResponseFlower = {
+  PLUM: 'PLUM',
+  CHERRY: 'CHERRY',
+  FORSYTHIA: 'FORSYTHIA',
+  AZALEA_KR: 'AZALEA_KR',
+  AZALEA: 'AZALEA',
+  CANOLA: 'CANOLA',
+  TULIP: 'TULIP',
+  HYDRANGEA: 'HYDRANGEA',
+  LOTUS: 'LOTUS',
+  SUNFLOWER: 'SUNFLOWER',
+  BUCKWHEAT: 'BUCKWHEAT',
+  COSMOS: 'COSMOS',
+  PINK_MUHLY: 'PINK_MUHLY',
+  SILVERGRASS: 'SILVERGRASS',
+  CHRYSANTHEMUM: 'CHRYSANTHEMUM',
+  MAPLE: 'MAPLE',
+  GINKGO: 'GINKGO',
+  CAMELLIA: 'CAMELLIA',
+  CHRISTMAS_TREE: 'CHRISTMAS_TREE',
+} as const;
+
+/**
+ * 꽃 필터의 이번 시즌 상태(SCR-023e)
+ */
+export interface FeedSeasonResponse {
+  /** 꽃 키 */
+  flower: FeedSeasonResponseFlower;
+  /** 꽃 표시명 */
+  displayName: string;
+  /**
+     * 이번 시즌 시작일(평년 절정 기간 기준). 평년 기간 데이터가 없는 꽃은 null
+     * @nullable
+     */
+  seasonStart?: string | null;
+  /**
+     * 이번 시즌 종료일. 지나면 앱은 필터를 전체로 되돌린다. 없으면 null
+     * @nullable
+     */
+  seasonEnd?: string | null;
+  /** 오늘(한국 시간)이 이번 시즌 기간 안인지 */
+  inSeason: boolean;
+  /**
+     * 이번 시즌에 방문한 게시 기록이 있는지. false면 작년 기록 배너를 띄운다. 기간이 없으면 null
+     * @nullable
+     */
+  hasCurrentSeasonRecords?: boolean | null;
+  /** 로그인 사용자가 이 꽃 소식 알림을 구독 중인지. 비로그인은 false */
+  alertSubscribed: boolean;
+}
+
+/**
+ * 공통 응답 envelope
+ */
+export interface ApiResponseFeedSeasonResponse {
+  /** HTTP status code */
+  status: number;
+  /** 성공 시 'SUCCESS', 실패 시 ErrorCode enum name */
+  code: string;
+  /** 사람이 읽는 메시지 */
+  message: string;
+  data?: FeedSeasonResponse | null;
+}
+
+/**
  * 팔로우 관계의 사용자 정보 (팔로워/팔로잉 목록 항목)
  */
 export interface FollowUserResponse {
@@ -2953,6 +3207,179 @@ export interface ApiResponseFollowSummaryResponse {
   /** 사람이 읽는 메시지 */
   message: string;
   data?: FollowSummaryResponse | null;
+}
+
+/**
+ * 사용자의 한 해 계절 도감(SCR-024·024h·j·k)
+ */
+export interface CollectionSummaryResponse {
+  /** 도감 주인 사용자 id */
+  userId: number;
+  /** 조회한 연도 */
+  year: number;
+  /** 연도 칩. 게시 기록이 있는 방문 연도와 올해를 최신순으로 */
+  years: number[];
+  /** 그 해 채운 꽃 수 */
+  collectedCount: number;
+  /** 도감 전체 꽃 수 */
+  totalCount: number;
+  /** 도감 칸. 계절 순 고정 순서 */
+  items: Item[];
+}
+
+/**
+ * 공통 응답 envelope
+ */
+export interface ApiResponseCollectionSummaryResponse {
+  /** HTTP status code */
+  status: number;
+  /** 성공 시 'SUCCESS', 실패 시 ErrorCode enum name */
+  code: string;
+  /** 사람이 읽는 메시지 */
+  message: string;
+  data?: CollectionSummaryResponse | null;
+}
+
+/**
+ * 꽃 키
+ */
+export type CollectionFlowerRecordsResponseFlower = typeof CollectionFlowerRecordsResponseFlower[keyof typeof CollectionFlowerRecordsResponseFlower];
+
+
+export const CollectionFlowerRecordsResponseFlower = {
+  PLUM: 'PLUM',
+  CHERRY: 'CHERRY',
+  FORSYTHIA: 'FORSYTHIA',
+  AZALEA_KR: 'AZALEA_KR',
+  AZALEA: 'AZALEA',
+  CANOLA: 'CANOLA',
+  TULIP: 'TULIP',
+  HYDRANGEA: 'HYDRANGEA',
+  LOTUS: 'LOTUS',
+  SUNFLOWER: 'SUNFLOWER',
+  BUCKWHEAT: 'BUCKWHEAT',
+  COSMOS: 'COSMOS',
+  PINK_MUHLY: 'PINK_MUHLY',
+  SILVERGRASS: 'SILVERGRASS',
+  CHRYSANTHEMUM: 'CHRYSANTHEMUM',
+  MAPLE: 'MAPLE',
+  GINKGO: 'GINKGO',
+  CAMELLIA: 'CAMELLIA',
+  CHRISTMAS_TREE: 'CHRISTMAS_TREE',
+} as const;
+
+/**
+ * 개화·단풍 상태
+ * @nullable
+ */
+export type RecordBloomStage = typeof RecordBloomStage[keyof typeof RecordBloomStage] | null;
+
+
+export const RecordBloomStage = {
+  EARLY: 'EARLY',
+  STARTING: 'STARTING',
+  PEAK: 'PEAK',
+  LATE: 'LATE',
+} as const;
+
+/**
+ * 용도별 사진 URL
+ */
+export type PhotoVariants = {[key: string]: string};
+
+/**
+ * 기록 사진
+ */
+export interface Photo {
+  /** 원본 사진 URL */
+  url: string;
+  /** 용도별 사진 URL */
+  variants: PhotoVariants;
+}
+
+/**
+ * 꽃별 기록 그리드 항목
+ */
+export interface Record {
+  /** 기록 id */
+  id: number;
+  /** 스팟 id */
+  spotId: number;
+  /** 스팟 이름 */
+  spotName: string;
+  /**
+     * 방문일
+     * @nullable
+     */
+  visitedDate?: string | null;
+  /**
+     * 개화·단풍 상태
+     * @nullable
+     */
+  bloomStage?: RecordBloomStage;
+  coverPhoto?: Photo | null;
+}
+
+/**
+ * 공통 페이지 응답 (0-based)
+ */
+export interface PageResponseRecord {
+  /** 현재 페이지의 항목 리스트 */
+  content: Record[];
+  /** 0-based 현재 페이지 */
+  page: number;
+  /** 페이지 크기 */
+  size: number;
+  /** 전체 항목 수 */
+  totalElements: number;
+  /** 전체 페이지 수 */
+  totalPages: number;
+  /** 다음 페이지 존재 여부 */
+  hasNext: boolean;
+}
+
+/**
+ * 사용자의 한 해 꽃별 기록(SCR-024l·m)
+ */
+export interface CollectionFlowerRecordsResponse {
+  /** 도감 주인 사용자 id */
+  userId: number;
+  /** 꽃 키 */
+  flower: CollectionFlowerRecordsResponseFlower;
+  /** 꽃 표시명 */
+  displayName: string;
+  /**
+     * 평년 절정 시작(MM-dd). 기록 없음 화면의 '보통 ○월에 절정' 문구용. 없으면 null
+     * @nullable
+     */
+  typicalPeakFrom?: string | null;
+  /**
+     * 평년 절정 끝(MM-dd). 없으면 null
+     * @nullable
+     */
+  typicalPeakTo?: string | null;
+  /** 조회한 연도 */
+  year: number;
+  /** 연도 칩. 이 꽃 기록이 있는 방문 연도와 올해를 최신순으로 */
+  years: number[];
+  /** 그 해 이 꽃 기록 수 */
+  recordCount: number;
+  firstRecord?: Record | null;
+  /** 그 해 이 꽃 기록. 방문일 최신순 */
+  records: PageResponseRecord;
+}
+
+/**
+ * 공통 응답 envelope
+ */
+export interface ApiResponseCollectionFlowerRecordsResponse {
+  /** HTTP status code */
+  status: number;
+  /** 성공 시 'SUCCESS', 실패 시 ErrorCode enum name */
+  code: string;
+  /** 사람이 읽는 메시지 */
+  message: string;
+  data?: CollectionFlowerRecordsResponse | null;
 }
 
 /**
@@ -3103,6 +3530,52 @@ export interface ApiResponseMyPageResponse {
   data?: MyPageResponse | null;
 }
 
+export type FlowerAlertSubscriptionsResponseFlowersItem = typeof FlowerAlertSubscriptionsResponseFlowersItem[keyof typeof FlowerAlertSubscriptionsResponseFlowersItem];
+
+
+export const FlowerAlertSubscriptionsResponseFlowersItem = {
+  PLUM: 'PLUM',
+  CHERRY: 'CHERRY',
+  FORSYTHIA: 'FORSYTHIA',
+  AZALEA_KR: 'AZALEA_KR',
+  AZALEA: 'AZALEA',
+  CANOLA: 'CANOLA',
+  TULIP: 'TULIP',
+  HYDRANGEA: 'HYDRANGEA',
+  LOTUS: 'LOTUS',
+  SUNFLOWER: 'SUNFLOWER',
+  BUCKWHEAT: 'BUCKWHEAT',
+  COSMOS: 'COSMOS',
+  PINK_MUHLY: 'PINK_MUHLY',
+  SILVERGRASS: 'SILVERGRASS',
+  CHRYSANTHEMUM: 'CHRYSANTHEMUM',
+  MAPLE: 'MAPLE',
+  GINKGO: 'GINKGO',
+  CAMELLIA: 'CAMELLIA',
+  CHRISTMAS_TREE: 'CHRISTMAS_TREE',
+} as const;
+
+/**
+ * 꽃 소식 알림 구독 목록
+ */
+export interface FlowerAlertSubscriptionsResponse {
+  /** 구독한 도감 꽃(도감 순서) */
+  flowers: FlowerAlertSubscriptionsResponseFlowersItem[];
+}
+
+/**
+ * 공통 응답 envelope
+ */
+export interface ApiResponseFlowerAlertSubscriptionsResponse {
+  /** HTTP status code */
+  status: number;
+  /** 성공 시 'SUCCESS', 실패 시 ErrorCode enum name */
+  code: string;
+  /** 사람이 읽는 메시지 */
+  message: string;
+  data?: FlowerAlertSubscriptionsResponse | null;
+}
+
 /**
  * 로그인 경로
  */
@@ -3223,6 +3696,87 @@ export interface ApiResponsePageResponseBlockedUserResponse {
   /** 사람이 읽는 메시지 */
   message: string;
   data?: PageResponseBlockedUserResponse | null;
+}
+
+/**
+ * 새해 첫 해 무렵 하늘 (단기예보). 단기예보 범위(약 3일) 밖이면 null
+ * @nullable
+ */
+export type SunriseSpotResponseNewYearSky = typeof SunriseSpotResponseNewYearSky[keyof typeof SunriseSpotResponseNewYearSky] | null;
+
+
+export const SunriseSpotResponseNewYearSky = {
+  CLEAR: 'CLEAR',
+  PARTLY_CLOUDY: 'PARTLY_CLOUDY',
+  CLOUDY: 'CLOUDY',
+  SHOWER: 'SHOWER',
+  RAIN: 'RAIN',
+  RAIN_SNOW: 'RAIN_SNOW',
+  SNOW: 'SNOW',
+} as const;
+
+/**
+ * 일출 명소
+ */
+export interface SunriseSpotResponse {
+  /** 피크다 일출 명소 id (축제 상세 /api/festivals/{id} 와 같은 id) */
+  id: number;
+  /** 명소 이름 */
+  name: string;
+  /** 장소 */
+  venue: string;
+  /** 위도 */
+  latitude: number;
+  /** 경도 */
+  longitude: number;
+  /**
+     * 운영 시작일
+     * @nullable
+     */
+  startsOn?: string | null;
+  /**
+     * 운영 종료일
+     * @nullable
+     */
+  endsOn?: string | null;
+  /**
+     * 새해 첫 해 시각 (해수면 기준 계산값, 분 단위). 해가 뜨지 않는 좌표면 null
+     * @nullable
+     */
+  newYearSunriseAt?: string | null;
+  /**
+     * 오늘 일출 시각 (해수면 기준 계산값, 분 단위)
+     * @nullable
+     */
+  todaySunriseAt?: string | null;
+  /**
+     * 새해 첫 해 무렵 하늘 (단기예보). 단기예보 범위(약 3일) 밖이면 null
+     * @nullable
+     */
+  newYearSky?: SunriseSpotResponseNewYearSky;
+}
+
+/**
+ * 새해 일출 명소 목록
+ */
+export interface SunriseSpotListResponse {
+  /** 기준 새해 첫날. 1월 1일 당일에는 그날, 그 밖에는 다음 해 1월 1일 */
+  newYearDate: string;
+  /** 일출 명소. 새해 첫 해가 빠른 순 */
+  spots: SunriseSpotResponse[];
+}
+
+/**
+ * 공통 응답 envelope
+ */
+export interface ApiResponseSunriseSpotListResponse {
+  /** HTTP status code */
+  status: number;
+  /** 성공 시 'SUCCESS', 실패 시 ErrorCode enum name */
+  code: string;
+  /** 사람이 읽는 메시지 */
+  message: string;
+  data?: SunriseSpotListResponse | null;
 }
 
 /**
@@ -3428,7 +3982,7 @@ export interface WeatherForecast {
 }
 
 /**
- * 축제 종류. FESTIVAL(축제·행사)·TREE(트리 명소)
+ * 축제 종류. FESTIVAL(축제·행사)·TREE(트리 명소)·SUNRISE(일출 명소)
  */
 export type NearbyFestivalItemKind = typeof NearbyFestivalItemKind[keyof typeof NearbyFestivalItemKind];
 
@@ -3436,6 +3990,7 @@ export type NearbyFestivalItemKind = typeof NearbyFestivalItemKind[keyof typeof 
 export const NearbyFestivalItemKind = {
   FESTIVAL: 'FESTIVAL',
   TREE: 'TREE',
+  SUNRISE: 'SUNRISE',
 } as const;
 
 /**
@@ -3459,7 +4014,7 @@ export interface NearbyFestivalItem {
   festivalId: number;
   /** 축제명 */
   name: string;
-  /** 축제 종류. FESTIVAL(축제·행사)·TREE(트리 명소) */
+  /** 축제 종류. FESTIVAL(축제·행사)·TREE(트리 명소)·SUNRISE(일출 명소) */
   kind: NearbyFestivalItemKind;
   /** 진행 상태 */
   phase: NearbyFestivalItemPhase;
@@ -3877,7 +4432,7 @@ export interface BloomMapPin {
 }
 
 /**
- * 외부 링크로 바로 연결하는 홍보 지도 핀. 스팟 프리뷰나 상세를 조회하지 않는다.
+ * 외부 링크 또는 앱 내부 경로로 바로 연결하는 홍보 지도 핀. 스팟 프리뷰나 상세를 조회하지 않는다.
  */
 export interface PromotionalMapPinResponse {
   /** 홍보 핀 식별자 */
@@ -3888,9 +4443,9 @@ export interface PromotionalMapPinResponse {
   latitude: number;
   /** 경도 */
   longitude: number;
-  /** 프론트 핀 컴포넌트 식별자. SHARK는 상어 핀이다. */
+  /** 프론트 핀 컴포넌트 식별자. SHARK는 상어, TREE는 트리, SUNRISE는 일출 핀이다. */
   iconKey: string;
-  /** 핀을 누르면 바로 열 HTTP(S) URL */
+  /** 핀을 누르면 바로 열 HTTP(S) URL 또는 앱 내부 경로(`/`로 시작) */
   linkUrl: string;
 }
 
@@ -3907,7 +4462,7 @@ export interface BloomMapResponse {
   count: number;
   /** Spot 핀 목록 (명소형 + 동네형) */
   pins: BloomMapPin[];
-  /** 영역 내 홍보 핀. 꽃·상태·방문예정일 필터와 무관하며, 비활성 또는 영역 밖이면 빈 목록이다. */
+  /** 영역 내 북항·트리·일출 홍보 핀. 꽃·상태·방문예정일 필터와 무관하며 count에서 제외한다. 트리·일출은 권역과 무관하게 오늘 기준 종료 전만 반환한다. */
   promotionalPins: PromotionalMapPinResponse[];
 }
 
@@ -4487,7 +5042,7 @@ export interface ApiResponseHomeSuggestionResponse {
 }
 
 /**
- * 축제 종류. FESTIVAL(축제·행사)·TREE(트리 명소)
+ * 축제 종류. FESTIVAL(축제·행사)·TREE(트리 명소)·SUNRISE(일출 명소)
  */
 export type FestivalDetailResponseKind = typeof FestivalDetailResponseKind[keyof typeof FestivalDetailResponseKind];
 
@@ -4495,10 +5050,11 @@ export type FestivalDetailResponseKind = typeof FestivalDetailResponseKind[keyof
 export const FestivalDetailResponseKind = {
   FESTIVAL: 'FESTIVAL',
   TREE: 'TREE',
+  SUNRISE: 'SUNRISE',
 } as const;
 
 /**
- * 축제명으로 판정한 꽃 카테고리. 매칭되지 않거나 트리 명소(TREE)이면 null
+ * 축제명으로 판정한 꽃 카테고리. 매칭되지 않거나 명소(TREE·SUNRISE)이면 null
  * @nullable
  */
 export type FestivalDetailResponseCategory = typeof FestivalDetailResponseCategory[keyof typeof FestivalDetailResponseCategory] | null;
@@ -4624,7 +5180,7 @@ export interface FestivalDetailResponse {
   festivalId: number;
   /** 축제명 */
   name: string;
-  /** 축제 종류. FESTIVAL(축제·행사)·TREE(트리 명소) */
+  /** 축제 종류. FESTIVAL(축제·행사)·TREE(트리 명소)·SUNRISE(일출 명소) */
   kind: FestivalDetailResponseKind;
   /** 원천 행사 장소명 */
   venue: string;
@@ -4649,7 +5205,7 @@ export interface FestivalDetailResponse {
      */
   homepageUrl?: string | null;
   /**
-     * 축제명으로 판정한 꽃 카테고리. 매칭되지 않거나 트리 명소(TREE)이면 null
+     * 축제명으로 판정한 꽃 카테고리. 매칭되지 않거나 명소(TREE·SUNRISE)이면 null
      * @nullable
      */
   category?: FestivalDetailResponseCategory;
@@ -5381,6 +5937,86 @@ export interface ApiResponseCurationDetailResponse {
 }
 
 /**
+ * 꽃 키
+ */
+export type CollectionFlowerResponseFlower = typeof CollectionFlowerResponseFlower[keyof typeof CollectionFlowerResponseFlower];
+
+
+export const CollectionFlowerResponseFlower = {
+  PLUM: 'PLUM',
+  CHERRY: 'CHERRY',
+  FORSYTHIA: 'FORSYTHIA',
+  AZALEA_KR: 'AZALEA_KR',
+  AZALEA: 'AZALEA',
+  CANOLA: 'CANOLA',
+  TULIP: 'TULIP',
+  HYDRANGEA: 'HYDRANGEA',
+  LOTUS: 'LOTUS',
+  SUNFLOWER: 'SUNFLOWER',
+  BUCKWHEAT: 'BUCKWHEAT',
+  COSMOS: 'COSMOS',
+  PINK_MUHLY: 'PINK_MUHLY',
+  SILVERGRASS: 'SILVERGRASS',
+  CHRYSANTHEMUM: 'CHRYSANTHEMUM',
+  MAPLE: 'MAPLE',
+  GINKGO: 'GINKGO',
+  CAMELLIA: 'CAMELLIA',
+  CHRISTMAS_TREE: 'CHRISTMAS_TREE',
+} as const;
+
+/**
+ * 도감 계절 구역
+ */
+export type CollectionFlowerResponseSeason = typeof CollectionFlowerResponseSeason[keyof typeof CollectionFlowerResponseSeason];
+
+
+export const CollectionFlowerResponseSeason = {
+  SPRING: 'SPRING',
+  SUMMER: 'SUMMER',
+  AUTUMN: 'AUTUMN',
+  WINTER: 'WINTER',
+} as const;
+
+/**
+ * 계절 도감·피드 꽃 필터 항목
+ */
+export interface CollectionFlowerResponse {
+  /** 꽃 키 */
+  flower: CollectionFlowerResponseFlower;
+  /** 꽃 표시명 */
+  displayName: string;
+  /** 도감 계절 구역 */
+  season: CollectionFlowerResponseSeason;
+  /**
+     * 평년 절정 시작(MM-dd). 평년 데이터가 없는 꽃은 null
+     * @nullable
+     */
+  typicalPeakFrom?: string | null;
+  /**
+     * 평년 절정 끝(MM-dd). 시작보다 이르면 해를 넘긴다. 없으면 null
+     * @nullable
+     */
+  typicalPeakTo?: string | null;
+}
+
+/**
+ * 공통 응답 envelope
+ */
+export interface ApiResponseListCollectionFlowerResponse {
+  /** HTTP status code */
+  status: number;
+  /** 성공 시 'SUCCESS', 실패 시 ErrorCode enum name */
+  code: string;
+  /** 사람이 읽는 메시지 */
+  message: string;
+  /**
+     * 응답 본문 (성공 시 채워지고, 에러 시 생략됨)
+     * @nullable
+     */
+  data?: CollectionFlowerResponse[] | null;
+}
+
+/**
  * 닉네임 사용 가능 여부 응답
  */
 export interface NicknameCheckResponse {
@@ -5510,6 +6146,37 @@ export interface ApiResponsePageResponseUserAdminResponse {
   /** 사람이 읽는 메시지 */
   message: string;
   data?: PageResponseUserAdminResponse | null;
+}
+
+/**
+ * 공통 페이지 응답 (0-based)
+ */
+export interface PageResponseSpotAdminResponse {
+  /** 현재 페이지의 항목 리스트 */
+  content: SpotAdminResponse[];
+  /** 0-based 현재 페이지 */
+  page: number;
+  /** 페이지 크기 */
+  size: number;
+  /** 전체 항목 수 */
+  totalElements: number;
+  /** 전체 페이지 수 */
+  totalPages: number;
+  /** 다음 페이지 존재 여부 */
+  hasNext: boolean;
+}
+
+/**
+ * 공통 응답 envelope
+ */
+export interface ApiResponsePageResponseSpotAdminResponse {
+  /** HTTP status code */
+  status: number;
+  /** 성공 시 'SUCCESS', 실패 시 ErrorCode enum name */
+  code: string;
+  /** 사람이 읽는 메시지 */
+  message: string;
+  data?: PageResponseSpotAdminResponse | null;
 }
 
 /**
@@ -6165,7 +6832,7 @@ export const FestivalAdminSummaryResponseSource = {
 } as const;
 
 /**
- * 축제 종류. FESTIVAL(축제·행사)·TREE(트리 명소)
+ * 축제 종류. FESTIVAL(축제·행사)·TREE(트리 명소)·SUNRISE(일출 명소)
  */
 export type FestivalAdminSummaryResponseKind = typeof FestivalAdminSummaryResponseKind[keyof typeof FestivalAdminSummaryResponseKind];
 
@@ -6173,6 +6840,7 @@ export type FestivalAdminSummaryResponseKind = typeof FestivalAdminSummaryRespon
 export const FestivalAdminSummaryResponseKind = {
   FESTIVAL: 'FESTIVAL',
   TREE: 'TREE',
+  SUNRISE: 'SUNRISE',
 } as const;
 
 /**
@@ -6209,7 +6877,7 @@ export interface FestivalAdminSummaryResponse {
   id: number;
   /** 데이터 출처. PUBLIC_DATA(공공데이터)·MANUAL(직접 등록) */
   source: FestivalAdminSummaryResponseSource;
-  /** 축제 종류. FESTIVAL(축제·행사)·TREE(트리 명소) */
+  /** 축제 종류. FESTIVAL(축제·행사)·TREE(트리 명소)·SUNRISE(일출 명소) */
   kind: FestivalAdminSummaryResponseKind;
   /** 축제명 */
   name: string;
@@ -6287,7 +6955,7 @@ export const FestivalAdminDetailResponseSource = {
 } as const;
 
 /**
- * 축제 종류. FESTIVAL(축제·행사)·TREE(트리 명소)
+ * 축제 종류. FESTIVAL(축제·행사)·TREE(트리 명소)·SUNRISE(일출 명소)
  */
 export type FestivalAdminDetailResponseKind = typeof FestivalAdminDetailResponseKind[keyof typeof FestivalAdminDetailResponseKind];
 
@@ -6295,6 +6963,7 @@ export type FestivalAdminDetailResponseKind = typeof FestivalAdminDetailResponse
 export const FestivalAdminDetailResponseKind = {
   FESTIVAL: 'FESTIVAL',
   TREE: 'TREE',
+  SUNRISE: 'SUNRISE',
 } as const;
 
 /**
@@ -6319,9 +6988,9 @@ export interface FestivalAdminDetailResponse {
   id: number;
   /** 데이터 출처. PUBLIC_DATA(공공데이터)·MANUAL(직접 등록) */
   source: FestivalAdminDetailResponseSource;
-  /** 축제 종류. FESTIVAL(축제·행사)·TREE(트리 명소) */
+  /** 축제 종류. FESTIVAL(축제·행사)·TREE(트리 명소)·SUNRISE(일출 명소) */
   kind: FestivalAdminDetailResponseKind;
-  /** 축제·트리 명소 이름 */
+  /** 축제·트리·일출 명소 이름 */
   name: string;
   /** 장소명 */
   venue: string;
@@ -6825,6 +7494,8 @@ export const AdminAuditLogResponseAction = {
   REPORT_DISMISS: 'REPORT_DISMISS',
   SPOT_RECORD_HIDE: 'SPOT_RECORD_HIDE',
   SPOT_RECORD_RESTORE: 'SPOT_RECORD_RESTORE',
+  SPOT_HIDE: 'SPOT_HIDE',
+  SPOT_UNHIDE: 'SPOT_UNHIDE',
   PLANT_UPDATE: 'PLANT_UPDATE',
   PLANT_REJECT: 'PLANT_REJECT',
   PLANT_RESTORE: 'PLANT_RESTORE',
@@ -6863,6 +7534,7 @@ export type AdminAuditLogResponseTargetType = typeof AdminAuditLogResponseTarget
 
 export const AdminAuditLogResponseTargetType = {
   SPOT_RECORD: 'SPOT_RECORD',
+  SPOT: 'SPOT',
   USER: 'USER',
   PLANT: 'PLANT',
   CURATION: 'CURATION',
@@ -6951,7 +7623,17 @@ export type GetAdminCurationsParams = {
  * 큐레이션 상태. 생략하면 전체
  */
 status?: GetAdminCurationsStatus;
-pageRequest: PageRequest;
+/**
+ * 0-based 페이지 번호
+ * @minimum 0
+ */
+page?: number;
+/**
+ * 페이지 크기 (최대 50)
+ * @minimum 1
+ * @maximum 50
+ */
+size?: number;
 };
 
 export type GetAdminCurationsStatus = typeof GetAdminCurationsStatus[keyof typeof GetAdminCurationsStatus];
@@ -7009,7 +7691,17 @@ export type GetAdminNoticesParams = {
  * 공지 발송 상태
  */
 status?: GetAdminNoticesStatus;
-pageRequest: PageRequest;
+/**
+ * 0-based 페이지 번호
+ * @minimum 0
+ */
+page?: number;
+/**
+ * 페이지 크기 (최대 50)
+ * @minimum 1
+ * @maximum 50
+ */
+size?: number;
 };
 
 export type GetAdminNoticesStatus = typeof GetAdminNoticesStatus[keyof typeof GetAdminNoticesStatus];
@@ -7023,7 +7715,17 @@ export const GetAdminNoticesStatus = {
 } as const;
 
 export type GetAdminLaunchAlertsDispatchesParams = {
-pageRequest: PageRequest;
+/**
+ * 0-based 페이지 번호
+ * @minimum 0
+ */
+page?: number;
+/**
+ * 페이지 크기 (최대 50)
+ * @minimum 1
+ * @maximum 50
+ */
+size?: number;
 };
 
 export type GetAdminFestivalsParams = {
@@ -7032,10 +7734,20 @@ export type GetAdminFestivalsParams = {
  */
 q?: string;
 /**
- * 축제 종류 필터. 없으면 전체
+ * 축제 종류 필터. FESTIVAL·TREE·SUNRISE. 없으면 전체
  */
 kind?: GetAdminFestivalsKind;
-pageRequest: PageRequest;
+/**
+ * 0-based 페이지 번호
+ * @minimum 0
+ */
+page?: number;
+/**
+ * 페이지 크기 (최대 50)
+ * @minimum 1
+ * @maximum 50
+ */
+size?: number;
 };
 
 export type GetAdminFestivalsKind = typeof GetAdminFestivalsKind[keyof typeof GetAdminFestivalsKind];
@@ -7044,6 +7756,7 @@ export type GetAdminFestivalsKind = typeof GetAdminFestivalsKind[keyof typeof Ge
 export const GetAdminFestivalsKind = {
   FESTIVAL: 'FESTIVAL',
   TREE: 'TREE',
+  SUNRISE: 'SUNRISE',
 } as const;
 
 export type PostAdminCurationsImagesParams = {
@@ -7066,6 +7779,10 @@ export type GetV2FeedParams = {
  * 피드 필터
  */
 filter?: GetV2FeedFilter;
+/**
+ * 꽃 필터(도감 꽃 키). 없으면 전체 식물
+ */
+flower?: GetV2FeedFlower;
 pageRequest: PageRequest;
 };
 
@@ -7076,6 +7793,31 @@ export const GetV2FeedFilter = {
   ALL: 'ALL',
   INTEREST: 'INTEREST',
   FOLLOWING: 'FOLLOWING',
+} as const;
+
+export type GetV2FeedFlower = typeof GetV2FeedFlower[keyof typeof GetV2FeedFlower];
+
+
+export const GetV2FeedFlower = {
+  PLUM: 'PLUM',
+  CHERRY: 'CHERRY',
+  FORSYTHIA: 'FORSYTHIA',
+  AZALEA_KR: 'AZALEA_KR',
+  AZALEA: 'AZALEA',
+  CANOLA: 'CANOLA',
+  TULIP: 'TULIP',
+  HYDRANGEA: 'HYDRANGEA',
+  LOTUS: 'LOTUS',
+  SUNFLOWER: 'SUNFLOWER',
+  BUCKWHEAT: 'BUCKWHEAT',
+  COSMOS: 'COSMOS',
+  PINK_MUHLY: 'PINK_MUHLY',
+  SILVERGRASS: 'SILVERGRASS',
+  CHRYSANTHEMUM: 'CHRYSANTHEMUM',
+  MAPLE: 'MAPLE',
+  GINKGO: 'GINKGO',
+  CAMELLIA: 'CAMELLIA',
+  CHRISTMAS_TREE: 'CHRISTMAS_TREE',
 } as const;
 
 export type GetV2FeedByIdReactionsParams = {
@@ -7093,11 +7835,58 @@ size?: number;
 mineOnly?: boolean;
 };
 
+export type GetV2FeedSeasonParams = {
+/**
+ * 도감 꽃 키
+ */
+flower: GetV2FeedSeasonFlower;
+};
+
+export type GetV2FeedSeasonFlower = typeof GetV2FeedSeasonFlower[keyof typeof GetV2FeedSeasonFlower];
+
+
+export const GetV2FeedSeasonFlower = {
+  PLUM: 'PLUM',
+  CHERRY: 'CHERRY',
+  FORSYTHIA: 'FORSYTHIA',
+  AZALEA_KR: 'AZALEA_KR',
+  AZALEA: 'AZALEA',
+  CANOLA: 'CANOLA',
+  TULIP: 'TULIP',
+  HYDRANGEA: 'HYDRANGEA',
+  LOTUS: 'LOTUS',
+  SUNFLOWER: 'SUNFLOWER',
+  BUCKWHEAT: 'BUCKWHEAT',
+  COSMOS: 'COSMOS',
+  PINK_MUHLY: 'PINK_MUHLY',
+  SILVERGRASS: 'SILVERGRASS',
+  CHRYSANTHEMUM: 'CHRYSANTHEMUM',
+  MAPLE: 'MAPLE',
+  GINKGO: 'GINKGO',
+  CAMELLIA: 'CAMELLIA',
+  CHRISTMAS_TREE: 'CHRISTMAS_TREE',
+} as const;
+
 export type GetUsersByUserIdFollowingsParams = {
 pageRequest: PageRequest;
 };
 
 export type GetUsersByUserIdFollowersParams = {
+pageRequest: PageRequest;
+};
+
+export type GetUsersByUserIdCollectionParams = {
+/**
+ * 연도. 없으면 올해
+ */
+year?: number;
+};
+
+export type GetUsersByUserIdCollectionByFlowerParams = {
+/**
+ * 연도. 없으면 올해
+ */
+year?: number;
 pageRequest: PageRequest;
 };
 
@@ -7579,7 +8368,17 @@ role?: GetAdminUsersRole;
  * 가입 경로. WEB=웹, APP=앱, UNKNOWN=구분 저장 이전 가입
  */
 signupChannel?: GetAdminUsersSignupChannel;
-pageRequest: PageRequest;
+/**
+ * 0-based 페이지 번호
+ * @minimum 0
+ */
+page?: number;
+/**
+ * 페이지 크기 (최대 50)
+ * @minimum 1
+ * @maximum 50
+ */
+size?: number;
 };
 
 export type GetAdminUsersStatus = typeof GetAdminUsersStatus[keyof typeof GetAdminUsersStatus];
@@ -7608,12 +8407,56 @@ export const GetAdminUsersSignupChannel = {
   UNKNOWN: 'UNKNOWN',
 } as const;
 
+export type GetAdminSpotsParams = {
+/**
+ * 스팟 이름 검색어. 없으면 전체
+ */
+q?: string;
+/**
+ * 스팟 종류
+ */
+type?: GetAdminSpotsType;
+/**
+ * true면 관리자가 숨긴 스팟만, false면 숨기지 않은 스팟만. 없으면 전체
+ */
+hiddenByAdmin?: boolean;
+/**
+ * 0-based 페이지 번호
+ * @minimum 0
+ */
+page?: number;
+/**
+ * 페이지 크기 (최대 50)
+ * @minimum 1
+ * @maximum 50
+ */
+size?: number;
+};
+
+export type GetAdminSpotsType = typeof GetAdminSpotsType[keyof typeof GetAdminSpotsType];
+
+
+export const GetAdminSpotsType = {
+  ATTRACTION: 'ATTRACTION',
+  LOCAL: 'LOCAL',
+} as const;
+
 export type GetAdminReportsParams = {
 /**
  * 신고 심사 상태
  */
 status?: GetAdminReportsStatus;
-pageRequest: PageRequest;
+/**
+ * 0-based 페이지 번호
+ * @minimum 0
+ */
+page?: number;
+/**
+ * 페이지 크기 (최대 50)
+ * @minimum 1
+ * @maximum 50
+ */
+size?: number;
 };
 
 export type GetAdminReportsStatus = typeof GetAdminReportsStatus[keyof typeof GetAdminReportsStatus];
@@ -7634,7 +8477,17 @@ status?: GetAdminPlantsStatus;
  * 사용자가 제안한 식물만 조회
  */
 suggestedOnly?: boolean;
-pageRequest: PageRequest;
+/**
+ * 0-based 페이지 번호
+ * @minimum 0
+ */
+page?: number;
+/**
+ * 페이지 크기 (최대 50)
+ * @minimum 1
+ * @maximum 50
+ */
+size?: number;
 };
 
 export type GetAdminPlantsStatus = typeof GetAdminPlantsStatus[keyof typeof GetAdminPlantsStatus];
@@ -7663,7 +8516,17 @@ from?: string;
  * 이용일시 종료 (이 시각 이전)
  */
 to?: string;
-pageRequest: PageRequest;
+/**
+ * 0-based 페이지 번호
+ * @minimum 0
+ */
+page?: number;
+/**
+ * 페이지 크기 (최대 50)
+ * @minimum 1
+ * @maximum 50
+ */
+size?: number;
 };
 
 export type GetAdminLocationUsageLogsService = typeof GetAdminLocationUsageLogsService[keyof typeof GetAdminLocationUsageLogsService];
@@ -7685,7 +8548,17 @@ platform?: GetAdminLaunchAlertsPlatform;
  * 이메일 검색어 (부분일치)
  */
 email?: string;
-pageRequest: PageRequest;
+/**
+ * 0-based 페이지 번호
+ * @minimum 0
+ */
+page?: number;
+/**
+ * 페이지 크기 (최대 50)
+ * @minimum 1
+ * @maximum 50
+ */
+size?: number;
 };
 
 export type GetAdminLaunchAlertsPlatform = typeof GetAdminLaunchAlertsPlatform[keyof typeof GetAdminLaunchAlertsPlatform];
@@ -7726,7 +8599,17 @@ status?: GetAdminJobsRunsStatus;
  * 시작 시각 하한
  */
 since?: string;
-pageRequest: PageRequest;
+/**
+ * 0-based 페이지 번호
+ * @minimum 0
+ */
+page?: number;
+/**
+ * 페이지 크기 (최대 50)
+ * @minimum 1
+ * @maximum 50
+ */
+size?: number;
 };
 
 export type GetAdminJobsRunsStatus = typeof GetAdminJobsRunsStatus[keyof typeof GetAdminJobsRunsStatus];
@@ -7744,7 +8627,17 @@ export type GetAdminCongestionLinksParams = {
  * 연결 상태
  */
 status?: GetAdminCongestionLinksStatus;
-pageRequest: PageRequest;
+/**
+ * 0-based 페이지 번호
+ * @minimum 0
+ */
+page?: number;
+/**
+ * 페이지 크기 (최대 50)
+ * @minimum 1
+ * @maximum 50
+ */
+size?: number;
 };
 
 export type GetAdminCongestionLinksStatus = typeof GetAdminCongestionLinksStatus[keyof typeof GetAdminCongestionLinksStatus];
@@ -7770,7 +8663,17 @@ targetId?: number;
  * 조치를 수행한 관리자 사용자 id
  */
 adminId?: number;
-pageRequest: PageRequest;
+/**
+ * 0-based 페이지 번호
+ * @minimum 0
+ */
+page?: number;
+/**
+ * 페이지 크기 (최대 50)
+ * @minimum 1
+ * @maximum 50
+ */
+size?: number;
 };
 
 export type GetAdminAuditLogsTargetType = typeof GetAdminAuditLogsTargetType[keyof typeof GetAdminAuditLogsTargetType];
@@ -7778,6 +8681,7 @@ export type GetAdminAuditLogsTargetType = typeof GetAdminAuditLogsTargetType[key
 
 export const GetAdminAuditLogsTargetType = {
   SPOT_RECORD: 'SPOT_RECORD',
+  SPOT: 'SPOT',
   USER: 'USER',
   PLANT: 'PLANT',
   CURATION: 'CURATION',
