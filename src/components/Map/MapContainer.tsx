@@ -20,7 +20,7 @@ import { filterMapSpots } from '@/lib/utils/mapFilter'
 import { timingToStatuses } from '@/lib/utils/timing'
 import { useBloomMap } from '@/api/facades/seasonal-bloom'
 import { useHomeSuggestion } from '@/api/facades/home'
-import { bloomToMapSpots } from '@/lib/utils/bloomToMapSpots'
+import { cachedBloomToMapSpots } from '@/lib/utils/bloomToMapSpots'
 import { readMapView, rememberMapView } from '@/lib/utils/mapViewHistory'
 import { loadAppSettings } from '@/lib/utils/appSettings'
 import { track, trackLocationPermission } from '@/lib/analytics'
@@ -98,7 +98,11 @@ function readInitialTarget(): InitialTarget {
   const lng = toCoord(params.get('lng'))
   return {
     center: lat != null && lng != null ? { lat, lng } : null,
-    query: params.get('q')?.replace(/\(.*?\)/g, '').trim() || null,
+    query:
+      params
+        .get('q')
+        ?.replace(/\(.*?\)/g, '')
+        .trim() || null,
     spotId: toCoord(params.get('spotId')),
   }
 }
@@ -159,7 +163,7 @@ export const MapContainer = () => {
     [applied.region]
   )
   const { data: bloomData, isPlaceholderData } = useBloomMap(bloomParams)
-  const allSpots = useMemo(() => (bloomData ? bloomToMapSpots(bloomData) : []), [bloomData])
+  const allSpots = useMemo(() => (bloomData ? cachedBloomToMapSpots(bloomData) : []), [bloomData])
 
   const spots = useMemo(
     () =>
@@ -449,7 +453,11 @@ export const MapContainer = () => {
 
   return (
     <div className="relative h-dvh w-full contain-strict">
-      <div ref={containerRef} id="kakao-map" className="mp-no-track absolute inset-0 z-0 bg-green-50" />
+      <div
+        ref={containerRef}
+        id="kakao-map"
+        className="mp-no-track absolute inset-0 z-0 bg-green-50"
+      />
 
       {!areTilesLoaded && (
         <div className="pointer-events-none absolute inset-0 z-[1]">

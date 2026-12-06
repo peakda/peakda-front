@@ -27,3 +27,16 @@ export function bloomToMapSpots(data: BloomMapResponse): MapSpot[] {
     ]
   })
 }
+
+const spotsCache = new WeakMap<BloomMapResponse, MapSpot[]>()
+
+// 같은 응답이면 같은 배열을 돌려준다. 탭을 오가 지도가 다시 마운트돼도 React Query 캐시의 응답 객체는
+// 그대로라, mapCluster 의 인덱스 캐시(spots 배열 참조 기준 WeakMap)가 맞아 인덱스를 다시 만들지 않는다.
+export function cachedBloomToMapSpots(data: BloomMapResponse): MapSpot[] {
+  let spots = spotsCache.get(data)
+  if (!spots) {
+    spots = bloomToMapSpots(data)
+    spotsCache.set(data, spots)
+  }
+  return spots
+}
