@@ -27,7 +27,14 @@ export function MapHeader() {
       className="mt-2"
       left={
         <div className="flex items-center justify-center gap-2">
-          <Image src={'/images/logo.png'} alt="로고" width={36} height={32} className="h-8 w-8.5" />
+          {/* 헤더 전용 축소본(3배 해상도 기준 103×96). logo.png 는 OG 이미지·JSON-LD·스플래시가 그대로 쓴다. */}
+          <Image
+            src={'/images/logo-header.webp'}
+            alt="로고"
+            width={36}
+            height={32}
+            className="h-8 w-8.5"
+          />
           <p
             className={cn(
               adventPro.className,

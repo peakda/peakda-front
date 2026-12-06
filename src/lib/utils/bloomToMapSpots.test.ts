@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { bloomToMapSpots } from './bloomToMapSpots'
+import { bloomToMapSpots, cachedBloomToMapSpots } from './bloomToMapSpots'
 import type {
   BloomMapPin,
   BloomMapResponse,
@@ -174,5 +174,28 @@ describe('lib/utils/bloomToMapSpots', () => {
 
   it('핀이 없으면 빈 배열', () => {
     expect(bloomToMapSpots(response([]))).toEqual([])
+  })
+})
+
+describe('lib/utils/bloomToMapSpots cachedBloomToMapSpots', () => {
+  const pin: BloomMapPin = {
+    type: 'ATTRACTION',
+    name: '여의도',
+    latitude: 37.52,
+    longitude: 126.92,
+    spotId: 1,
+    blooms: [bloom('CHERRY', 'PEAK', '벚꽃')],
+  }
+
+  it('같은 응답 객체면 같은 배열을 돌려준다', () => {
+    const data = response([pin])
+    expect(cachedBloomToMapSpots(data)).toBe(cachedBloomToMapSpots(data))
+  })
+
+  it('응답 객체가 바뀌면(재조회·무효화) 새로 만든다', () => {
+    const first = cachedBloomToMapSpots(response([pin]))
+    const second = cachedBloomToMapSpots(response([pin]))
+    expect(second).not.toBe(first)
+    expect(second).toEqual(first)
   })
 })
