@@ -1,11 +1,15 @@
 import { describe, it, expect } from 'vitest'
 import {
+  splitExploreCurations,
   toExploreSection,
   toFestivalStatus,
   toFestivalDateRange,
   toFestivalDescription,
 } from './explore'
-import type { ExploreFestivalItem } from '@/api/facades/generated/peakdaApi.schemas'
+import type {
+  CurationCardResponse,
+  ExploreFestivalItem,
+} from '@/api/facades/generated/peakdaApi.schemas'
 
 // 판정에 필요한 필드만 값을 바꿔가며 채우고 나머지는 고정 기본값으로 둔다.
 const festival = (overrides: Partial<ExploreFestivalItem>): ExploreFestivalItem => ({
@@ -81,6 +85,43 @@ describe('lib/utils/explore', () => {
     // 종료일이 없으면 D 라벨을 붙이지 않는다.
     it('남은 일수가 없으면 지역만 보여준다', () => {
       expect(toFestivalDescription(festival({ region: '경남 창원' }))).toBe('경남 창원')
+    })
+  })
+
+  describe('splitExploreCurations', () => {
+    const curation = (
+      id: number,
+      weekStartDate: string,
+      weekEndDate: string
+    ): CurationCardResponse => ({
+      id,
+      weekLabel: '',
+      weekStartDate,
+      weekEndDate,
+      title: `큐레이션 ${id}`,
+    })
+    // 서버는 최신순으로 준다
+    const list = [
+      curation(7, '2026-11-01', '2026-11-30'),
+      curation(6, '2026-09-24', '2026-09-27'),
+      curation(5, '2026-09-19', '2026-09-25'),
+      curation(4, '2026-09-12', '2026-09-18'),
+      curation(3, '2026-09-05', '2026-09-11'),
+      curation(2, '2026-08-29', '2026-09-04'),
+    ]
+
+    it('노출 기간 안이면 가볼 곳, 나머지 최신 1개는 계절 이야기, 그 다음 4개는 알고 가면', () => {
+      const { weeklyPick, story, more } = splitExploreCurations(list, '2026-11-30')
+      expect(weeklyPick?.id).toBe(7)
+      expect(story?.id).toBe(6)
+      expect(more.map((c) => c.id)).toEqual([5, 4, 3, 2])
+    })
+
+    it('노출 기간 안인 게 없으면 가볼 곳은 없고 최신부터 계절 이야기로 쓴다', () => {
+      const { weeklyPick, story, more } = splitExploreCurations(list, '2026-12-06')
+      expect(weeklyPick).toBeNull()
+      expect(story?.id).toBe(7)
+      expect(more.map((c) => c.id)).toEqual([6, 5, 4, 3])
     })
   })
 })

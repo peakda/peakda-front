@@ -6,7 +6,15 @@ import { readStorage, removeStorage, writeStorage } from '@/lib/utils/storage'
 export type SearchTrigger = 'typed' | 'hot' | 'recent'
 export type FilterSurface = 'map' | 'explore'
 export type LocationPermission = 'granted' | 'denied'
-export type ExploreSection = 'peak_now' | 'next_week' | 'festival' | 'creator'
+// weekly_pick·season_story·season_more: 탐색 메인 v4 섹션(이번 주 가볼 곳·계절 이야기·알고 가면 다른 계절)
+export type ExploreSection =
+  | 'peak_now'
+  | 'next_week'
+  | 'festival'
+  | 'creator'
+  | 'weekly_pick'
+  | 'season_story'
+  | 'season_more'
 export type SpotAction = 'save' | 'unsave' | 'alert_on' | 'alert_off' | 'record'
 export type RecordLocationMethod = 'typed' | 'search' | 'from_spot'
 // 기록 작성 중 마지막으로 한 행동. 등록하지 않고 나갈 때(record_abandon) 어디서 멈췄는지 본다.
@@ -276,9 +284,10 @@ export async function initMixpanel() {
     // 기본 번들('mixpanel-browser')은 세션 리플레이 녹화기(rrweb)까지 실어 약 430KB 다. 녹화를 쓰지 않으므로
     // README 가 안내하는 코어 로더만 받는다(약 130KB). 녹화를 켜려면 loader-module-with-async-modules 로 바꾼다.
     // 이 경로의 타입 선언은 export * 라 default 가 실제(인스턴스)와 다르게 잡혀 패키지 본체의 타입으로 맞춘다.
-    const { default: mp } = (await import(
-      'mixpanel-browser/src/loaders/loader-module-core'
-    )) as unknown as { default: OverridedMixpanel }
+    const { default: mp } =
+      (await import('mixpanel-browser/src/loaders/loader-module-core')) as unknown as {
+        default: OverridedMixpanel
+      }
     // 페이지뷰는 trackPageView 가 직접 보낸다 — 자동 페이지뷰는 prev_path 가 갱신되기 전에 나갈 수 있다.
     mp.init(MIXPANEL_TOKEN, { track_pageview: false, autocapture: AUTOCAPTURE_CONFIG })
     baseProperties.platform = Capacitor.getPlatform()
