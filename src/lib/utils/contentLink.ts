@@ -58,3 +58,10 @@ export function classifyContentLink(url: string): ContentLinkPlatform {
 export function toDisplayUrl(url: string): string {
   return url.replace(/^https?:\/\//i, '').replace(/^www\./i, '')
 }
+
+// 플랫폼명. 미지원 플랫폼은 플랫폼명 자리에 도메인을 보여 준다.
+export function toContentLinkLabel(url: string, platform: ContentLinkPlatform): string {
+  return platform === 'UNSUPPORTED'
+    ? toDisplayUrl(url).split(/[/?#]/)[0]
+    : CONTENT_LINK_PLATFORM_LABEL[platform]
+}

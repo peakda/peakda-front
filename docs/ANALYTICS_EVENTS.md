@@ -84,7 +84,7 @@ PM 공유용 전체 설계(퍼널·대시보드·예정 이벤트 포함): https
 | `record_edit_start` | Record Edit Started | 기록 수정 화면 진입 (수정하기 메뉴가 여러 곳이라 화면에서 보냄. 출처는 `prev_path`) | `record_id` |
 | `record_edit` / `record_delete` | Record Edited / Record Deleted | 수정·삭제 성공 | `record_id` |
 | `feed_view` | Feed Viewed | 기록 상세 진입 | `record_id`, `spot_id` |
-| `feed_tab_change` | Feed Tab Changed | 피드 상단 탭 | `tab` |
+| ~~`feed_tab_change`~~ | Feed Tab Changed | **2026-12 폐기** — 피드 v8(SCR-023)에서 상단 탭(전체·관심 식물·팔로잉)이 없어졌다. 이전 데이터 조회용으로만 남긴다 | `tab` |
 | `feed_photo_swipe` | Feed Photos Swiped | 기록 사진을 넘김. 기록(카드)당 처음 1회만 | `record_id`, `photo_count`, `surface`(feed_list/feed_detail) |
 | `reaction_add` / `reaction_remove` | Reaction Added / Reaction Removed | 리액션 성공 | `record_id`, `reaction_type`(이모지 키, 예: `u:2764-fe0f`. 2026-11 v2 전환 전 값은 `HEART`·`SMILE`) |
 | `follow` / `unfollow` | User Followed / User Unfollowed | 팔로우 성공 | `target_user_id` |

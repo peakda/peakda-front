@@ -111,7 +111,6 @@ interface AnalyticsEvents {
   notification_tab_change: { tab: string }
   notification_read_all: { unread_count: number }
   feed_view: { record_id: number; spot_id: number }
-  feed_tab_change: { tab: string }
   feed_photo_swipe: { record_id: number; photo_count: number; surface: 'feed_list' | 'feed_detail' }
   reaction_add: { record_id: number; reaction_type: string }
   reaction_remove: { record_id: number; reaction_type: string }
@@ -209,7 +208,6 @@ const MIXPANEL_EVENT_NAMES: Record<keyof AnalyticsEvents, string | null> = {
   notification_tab_change: 'Notification Tab Changed',
   notification_read_all: 'Notifications All Read',
   feed_view: 'Feed Viewed',
-  feed_tab_change: 'Feed Tab Changed',
   feed_photo_swipe: 'Feed Photos Swiped',
   reaction_add: 'Reaction Added',
   reaction_remove: 'Reaction Removed',

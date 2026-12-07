@@ -13,6 +13,7 @@ import { SaveSpotDrawerContent } from './SaveSpotDrawerContent'
 import { DeleteConfirmDrawerContent } from './DeleteConfirmDrawerContent'
 import { ReactionDrawerContent } from './ReactionDrawerContent'
 import { ReactionAllDrawerContent } from './ReactionAllDrawerContent'
+import { FeedRecordDrawerContent } from './FeedRecordDrawerContent'
 import { PinList } from '@/components/ui/display/PinList'
 import { useFilterStore, type FilterValues } from '@/stores/useFilterStore'
 import { spotPreviewApi } from '@/api/facades/spot'
@@ -58,6 +59,7 @@ export function Drawer() {
     deleteConfirmData,
     reactionData,
     reactionAllData,
+    feedRecordData,
     closeDrawer,
     setSnapHeight,
     openPinDrawer,
@@ -71,6 +73,7 @@ export function Drawer() {
       deleteConfirmData: s.deleteConfirmData,
       reactionData: s.reactionData,
       reactionAllData: s.reactionAllData,
+      feedRecordData: s.feedRecordData,
       closeDrawer: s.closeDrawer,
       setSnapHeight: s.setSnapHeight,
       openPinDrawer: s.openPinDrawer,
@@ -193,7 +196,7 @@ export function Drawer() {
           ? snap
           : 400
 
-  // 로그아웃 / 회원탈퇴 / 찜 확인 / 촬영일자 선택 / 삭제 확인 / 반응 추가 / 전체 반응 시트: snap 없이 콘텐츠 높이에 맞춰 올라오는 바텀시트
+  // 로그아웃 / 회원탈퇴 / 찜 확인 / 촬영일자 선택 / 삭제 확인 / 반응 추가 / 전체 반응 / 피드 기록 시트: snap 없이 콘텐츠 높이에 맞춰 올라오는 바텀시트
   if (
     type === 'logout' ||
     type === 'withdraw' ||
@@ -201,7 +204,8 @@ export function Drawer() {
     type === 'date-select' ||
     type === 'delete-confirm' ||
     type === 'reaction' ||
-    type === 'reaction-all'
+    type === 'reaction-all' ||
+    type === 'feed-record'
   ) {
     const title =
       type === 'logout'
@@ -216,7 +220,9 @@ export function Drawer() {
                 ? '반응 추가'
                 : type === 'reaction-all'
                   ? '전체 반응'
-                  : '찜 추가'
+                  : type === 'feed-record'
+                    ? '기록 정보'
+                    : '찜 추가'
     const description =
       type === 'logout'
         ? '현재 계정에서 로그아웃합니다.'
@@ -230,7 +236,9 @@ export function Drawer() {
                 ? '기록에 남길 이모지 반응을 선택합니다.'
                 : type === 'reaction-all'
                   ? '기록에 남겨진 모든 이모지 반응입니다.'
-                  : '선택한 스팟을 찜 목록에 추가하고 개화 알림을 설정합니다.'
+                  : type === 'feed-record'
+                    ? '기록의 장소, 본문 전체, 반응, 링크입니다.'
+                    : '선택한 스팟을 찜 목록에 추가하고 개화 알림을 설정합니다.'
     // 두 분기의 Root 가 같은 자리라 key 가 없으면 React 가 재사용해, 핀 목록 ↔ 찜 시트 전환 때
     // 드로어가 새로 뜨지 않고 내용만 바뀐 채 스냅 위치를 다시 잡느라 느리게 내려갔다 올라온다.
     return (
@@ -269,6 +277,8 @@ export function Drawer() {
                 onSelect={reactionAllData.onSelect}
                 onClose={closeDrawer}
               />
+            ) : type === 'feed-record' && feedRecordData ? (
+              <FeedRecordDrawerContent {...feedRecordData} onClose={closeDrawer} />
             ) : saveSpotData ? (
               <SaveSpotDrawerContent spot={saveSpotData} onClose={closeDrawer} />
             ) : null}

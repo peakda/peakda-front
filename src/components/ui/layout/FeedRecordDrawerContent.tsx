@@ -1,0 +1,240 @@
+'use client'
+
+import Image from 'next/image'
+import { ChevronRight, Link2, SmilePlus } from 'lucide-react'
+import { MoreMenu } from '@/components/ui/button/MoreMenu'
+import { SpotCard } from '@/components/ui/card/SpotCard'
+import { useAllReactions } from '@/api/facades/feed'
+import { useSpotDetail } from '@/api/facades/spot'
+import { useContentLinkMeta } from '@/hooks/useContentLinkMeta'
+import { useRequireLogin } from '@/hooks/useRequireLogin'
+import { useDrawerStore, type FeedRecordData } from '@/stores/useDrawerStore'
+import { toStatusBadge } from '@/lib/utils/bloomStatus'
+import { toContentLinkLabel, toDisplayUrl } from '@/lib/utils/contentLink'
+import { toTwemojiUrl } from '@/lib/utils/emoji'
+import { cn } from '@/lib/utils/cn'
+import type { SPOTProps } from '@/app/search/_components/SpotPanel'
+import type { ContentLink, ReactionItemResponse } from '@/api/facades/generated/peakdaApi.schemas'
+
+const LOGIN_MESSAGE = '반응을 남기고 싶다면 로그인이 필요해요.'
+
+interface FeedRecordDrawerContentProps extends FeedRecordData {
+  onClose: () => void
+}
+
+// 피드 기록 시트 (SCR-023a). 장소 카드 → 본문 전체 → 반응 전체 → 링크.
+// 서버에 광고·제휴 데이터가 없어 '광고 포함' 표시·구분선 없이 링크 1개만 보여 준다(사용자 결정 2026-12-06).
+// 수정·삭제·신고 ⋯ 는 Figma 에 없지만 피드 탭의 유일한 신고 경로라 시트 오른쪽 위에 둔다(사용자 결정 2026-12-06).
+export function FeedRecordDrawerContent({
+  record,
+  isOwner,
+  onReact,
+  onEdit,
+  onDelete,
+  onReport,
+  onClose,
+}: FeedRecordDrawerContentProps) {
+  const requireLogin = useRequireLogin()
+
+  return (
+    // data-vaul-no-drag + stopPropagation: 긴 본문을 스크롤하는 제스처가 시트 드래그로 넘어가지 않게 막는다.
+    <div
+      className="no-scrollbar relative flex max-h-[80vh] flex-col gap-3.5 overflow-y-auto overscroll-contain px-4 pb-[34px]"
+      data-vaul-no-drag
+      onPointerDown={(e) => e.stopPropagation()}
+    >
+      <div className="absolute top-0 right-3">
+        <MoreMenu
+          isOwner={isOwner}
+          onEdit={() => {
+            onClose()
+            onEdit()
+          }}
+          // 삭제 확인 시트가 이 시트 자리를 바로 이어받는다.
+          onDelete={onDelete}
+          onReport={() =>
+            requireLogin(() => {
+              onClose()
+              onReport()
+            })
+          }
+        />
+      </div>
+
+      {/* 장소 카드는 스팟 상세 링크다. 이동하면서 시트를 닫는다. */}
+      <SpotSection spotId={record.spotId} spotName={record.spotName} onOpen={onClose} />
+
+      {record.memo && (
+        <p className="text-sm leading-normal tracking-[-0.02em] wrap-anywhere whitespace-pre-wrap text-text-secondary">
+          {record.memo}
+        </p>
+      )}
+
+      <ReactionSection
+        recordId={record.id}
+        onReact={(emoji, action) =>
+          requireLogin(() => {
+            onReact(emoji, action)
+            onClose()
+          }, LOGIN_MESSAGE)
+        }
+      />
+
+      {record.contentLink && <LinkSection link={record.contentLink} />}
+    </div>
+  )
+}
+
+interface SpotSectionProps {
+  spotId: number
+  spotName: string
+  onOpen: () => void
+}
+
+// 장소 카드(Search_list) — 썸네일·이름·지역·상태 + 찜·알림. 피드 응답엔 스팟 이름뿐이라 스팟 상세를 받아 채운다.
+function SpotSection({ spotId, spotName, onOpen }: SpotSectionProps) {
+  const { data: spot, isLoading } = useSpotDetail(spotId)
+
+  if (isLoading) {
+    return (
+      <div className="-mx-4 flex items-center gap-3 border-b border-border-primary px-4 py-3">
+        <div className="size-20 animate-pulse rounded-lg bg-gray-200" />
+        <div className="flex flex-1 flex-col gap-2">
+          <div className="h-4 w-28 animate-pulse rounded bg-gray-200" />
+          <div className="h-3.5 w-20 animate-pulse rounded bg-gray-100" />
+        </div>
+      </div>
+    )
+  }
+
+  // 상세 조회에 실패해도 이름과 이동은 살린다.
+  const props: SPOTProps = spot
+    ? {
+        id: spot.id,
+        name: spot.name,
+        location: spot.address ?? '',
+        imageUrl: spot.representativeImageUrl,
+        ...toStatusBadge(spot.bloom?.status),
+        tags: [],
+        favorited: spot.favorite.favorited,
+        notifyEnabled: spot.favorite.notifyEnabled,
+      }
+    : { id: spotId, name: spotName, location: '', status: '', tags: [] }
+
+  return (
+    <div className="-mx-4 border-b border-border-primary">
+      <SpotCard spot={props} onOpen={onOpen} />
+    </div>
+  )
+}
+
+interface ReactionSectionProps {
+  recordId: number
+  onReact: FeedRecordData['onReact']
+}
+
+// 반응 전체 — 모든 이모지 칩(줄바꿈) + 추가 버튼. 칩을 누르면 카드의 반응을 바꾸고 시트를 닫는다.
+// '길게 누르면 남긴 사람 보기'는 남긴 사람 목록 화면이 Figma 에 없어 넣지 않았다.
+function ReactionSection({ recordId, onReact }: ReactionSectionProps) {
+  const openReactionDrawer = useDrawerStore((s) => s.openReactionDrawer)
+  const requireLogin = useRequireLogin()
+  const { data, isError, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } =
+    useAllReactions(recordId)
+  const items: ReactionItemResponse[] = data?.pages.flatMap((page) => page?.items ?? []) ?? []
+  const total = items.reduce((sum, item) => sum + item.count, 0)
+
+  return (
+    <section className="flex flex-col gap-2">
+      <h3 className="text-base leading-normal font-semibold tracking-[-0.005em] text-text-primary">
+        반응{data && ` ${total}${hasNextPage ? '+' : ''}`}
+      </h3>
+      {isError && !data ? (
+        <button
+          type="button"
+          onClick={() => void refetch()}
+          className="text-text-secondary self-start text-sm underline"
+        >
+          반응을 불러오지 못했어요 · 다시 시도
+        </button>
+      ) : (
+        <div className="flex flex-wrap gap-1.5">
+          {items.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              aria-pressed={item.reactedByMe}
+              onClick={() => onReact(item, item.reactedByMe ? 'remove' : 'add')}
+              className={cn(
+                'flex h-8 cursor-pointer items-center gap-0.5 rounded-full border p-2 text-sm leading-[1.4] font-medium',
+                item.reactedByMe
+                  ? 'border-green-300 bg-white bg-[linear-gradient(rgb(141_196_104/0.2),rgb(141_196_104/0.2))] text-text-secondary'
+                  : 'border-border-primary bg-white text-text-tertiary'
+              )}
+            >
+              <Image src={toTwemojiUrl(item.emoji)} alt={item.emoji} width={16} height={16} />
+              {item.count}
+            </button>
+          ))}
+          {hasNextPage && (
+            <button
+              type="button"
+              disabled={isFetchingNextPage}
+              onClick={() => void fetchNextPage()}
+              className="flex h-8 cursor-pointer items-center rounded-full border border-border-primary px-3 text-sm font-medium text-text-tertiary disabled:opacity-50"
+            >
+              {isFetchingNextPage ? '불러오는 중...' : '더 불러오기'}
+            </button>
+          )}
+          <button
+            type="button"
+            aria-label="리액션 추가"
+            onClick={() =>
+              requireLogin(
+                () =>
+                  openReactionDrawer({
+                    recordId,
+                    selected: items.filter((item) => item.reactedByMe).map((item) => item.key),
+                    onSelect: onReact,
+                  }),
+                LOGIN_MESSAGE
+              )
+            }
+            className="flex size-8 cursor-pointer items-center justify-center rounded-full border border-border-primary bg-white text-text-tertiary"
+          >
+            <SmilePlus className="size-5" />
+          </button>
+        </div>
+      )}
+    </section>
+  )
+}
+
+// 링크 — 기록의 링크 1개를 Link_항목 한 줄로. 누르면 원문을 새 창(앱은 외부 브라우저·해당 앱)으로 연다.
+function LinkSection({ link }: { link: ContentLink }) {
+  const { meta } = useContentLinkMeta(link.url, link.platform)
+
+  return (
+    <section className="flex flex-col gap-2">
+      <h3 className="text-base leading-normal font-semibold tracking-[-0.005em] text-text-primary">
+        링크
+      </h3>
+      <a
+        href={link.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="flex items-center gap-2.5 rounded-xl bg-bg-secondary px-3 py-2.5"
+      >
+        <Link2 aria-hidden className="size-6 shrink-0 text-text-primary" />
+        <span className="flex min-w-0 flex-1 flex-col gap-px font-medium">
+          <span className="text-xs leading-[1.4] tracking-[0.01em] text-text-tertiary">
+            {toContentLinkLabel(link.url, link.platform)}
+          </span>
+          <span className="truncate text-sm leading-normal text-text-primary">
+            {meta?.title ?? toDisplayUrl(link.url)}
+          </span>
+        </span>
+        <ChevronRight aria-hidden className="text-icon-quaternary size-6 shrink-0" />
+      </a>
+    </section>
+  )
+}

@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import {
-  filterFromTab,
   buildReportRequest,
   applyReactionToggle,
   mergeReactionState,
   isFollowingAuthor,
+  setAuthorFollowingInPages,
+  pickCardReactions,
 } from './feed'
 
 const HEART = { key: 'u:2764-fe0f', emoji: '❤️' }
@@ -26,18 +27,54 @@ describe('utils/feed', () => {
     })
   })
 
-  describe('filterFromTab', () => {
-    it('전체 → ALL', () => {
-      expect(filterFromTab('전체')).toBe('ALL')
+  describe('pickCardReactions', () => {
+    const item = (key: string, count: number, reactedByMe = false) => ({
+      key,
+      emoji: key,
+      count,
+      reactedByMe,
     })
-    it('관심 식물 → INTEREST', () => {
-      expect(filterFromTab('관심 식물')).toBe('INTEREST')
+
+    it('내 반응을 앞에, 나머지는 상위 3개만 고르고 남은 종류 수를 센다', () => {
+      const result = pickCardReactions(
+        overview(item('a', 9), item('b', 7), item('c', 5, true), item('d', 4), item('e', 2), item('f', 1))
+      )
+      expect(result.shown.map((r) => r.key)).toEqual(['c', 'a', 'b', 'd'])
+      expect(result.hiddenCount).toBe(2)
+      expect(result.hasHidden).toBe(true)
     })
-    it('팔로잉 → FOLLOWING', () => {
-      expect(filterFromTab('팔로잉')).toBe('FOLLOWING')
+    it('다 보이면 +N 이 없다', () => {
+      const result = pickCardReactions(overview(item('a', 2), item('b', 1)))
+      expect(result.hiddenCount).toBe(0)
+      expect(result.hasHidden).toBe(false)
     })
-    it('알 수 없는 값 → ALL(기본값)', () => {
-      expect(filterFromTab('기타')).toBe('ALL')
+    it('8종 밖이 더 있으면(hasMore) 남은 수가 0이어도 칩을 남긴다', () => {
+      const result = pickCardReactions({ items: [item('a', 3, true)], hasMore: true })
+      expect(result.hiddenCount).toBe(0)
+      expect(result.hasHidden).toBe(true)
+    })
+  })
+
+  describe('setAuthorFollowingInPages', () => {
+    const record = (id: number, userId: number) => ({
+      id,
+      user: { id: userId, nickname: `u${userId}`, following: false },
+    })
+    const data = {
+      pages: [{ content: [record(1, 27), record(2, 5)] }, null, { content: [record(3, 27)] }],
+      pageParams: [0, 1, 2],
+    }
+
+    it('그 작성자의 카드만 전부 바꾸고 다른 작성자는 그대로 둔다', () => {
+      const next = setAuthorFollowingInPages(data, 27, true)
+      expect(next?.pages[0]?.content.map((r) => r.user.following)).toEqual([true, false])
+      expect(next?.pages[2]?.content[0].user.following).toBe(true)
+      expect(next?.pages[0]?.content[1]).toBe(data.pages[0]?.content[1])
+      expect(next?.pageParams).toBe(data.pageParams)
+    })
+    it('해당 작성자가 없으면 같은 참조를 돌려준다', () => {
+      expect(setAuthorFollowingInPages(data, 99, true)).toBe(data)
+      expect(setAuthorFollowingInPages(undefined, 27, true)).toBeUndefined()
     })
   })
 

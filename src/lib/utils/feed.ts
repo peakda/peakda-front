@@ -1,7 +1,4 @@
-import {
-  GetFeedFilter,
-  CreateReportRequestTargetType,
-} from '@/api/facades/generated/peakdaApi.schemas'
+import { CreateReportRequestTargetType } from '@/api/facades/generated/peakdaApi.schemas'
 import type {
   CreateReportRequest,
   CreateReportRequestReason,
@@ -18,18 +15,46 @@ export type ReactionAction = 'add' | 'remove'
 export function isFollowingAuthor(user: UserSummary & { following?: boolean }): boolean {
   return user.following === true
 }
+
+type FeedPage = { content: { user: UserSummary & { following?: boolean } }[] } | null
+
+// 피드 무한 목록 캐시에서 한 작성자의 팔로우 상태만 바꾼다. 같은 작성자의 카드가 여러 장이면 전부 바뀐다.
+// 목록 무효화는 쌓인 페이지를 전부 다시 받아 스크롤이 튀므로 캐시를 직접 고친다. 바뀐 게 없으면 같은 참조를 돌려준다.
+export function setAuthorFollowingInPages<T extends { pages: FeedPage[] }>(
+  data: T | undefined,
+  userId: number,
+  following: boolean
+): T | undefined {
+  if (!data) return data
+  let changed = false
+  const pages = data.pages.map((page) => {
+    if (!page?.content.some((item) => item.user.id === userId)) return page
+    changed = true
+    return {
+      ...page,
+      content: page.content.map((item) =>
+        item.user.id === userId ? { ...item, user: { ...item.user, following } } : item
+      ),
+    }
+  })
+  return changed ? { ...data, pages } : data
+}
 export type ReactionEmoji = Pick<ReactionItemResponse, 'key' | 'emoji'>
 
-// 카테고리 탭 라벨 → 피드 필터
-export function filterFromTab(tabLabel: string): GetFeedFilter {
-  switch (tabLabel) {
-    case '관심 식물':
-      return GetFeedFilter.INTEREST
-    case '팔로잉':
-      return GetFeedFilter.FOLLOWING
-    default:
-      return GetFeedFilter.ALL
-  }
+// 피드 v8 카드 반응 줄(SCR-023 Spec 8): 내 반응 전부 → 나머지 상위 3개, 남은 종류 수는 +N.
+// 서버는 상위 8종을 개수순으로 준다. 8종 밖이 더 있으면(hasMore) 남은 수를 셀 수 없어 칩만 남긴다.
+const CARD_TOP_REACTIONS = 3
+export function pickCardReactions(overview: ReactionOverviewResponse): {
+  shown: ReactionItemResponse[]
+  hiddenCount: number
+  hasHidden: boolean
+} {
+  const mine = overview.items.filter((item) => item.reactedByMe)
+  const top = overview.items.filter((item) => !item.reactedByMe).slice(0, CARD_TOP_REACTIONS)
+  // Spec 순서대로 내 반응을 앞에 둔다.
+  const shown = [...mine, ...top]
+  const hiddenCount = overview.items.length - shown.length
+  return { shown, hiddenCount, hasHidden: hiddenCount > 0 || overview.hasMore }
 }
 
 // 리액션을 누른 직후 서버 응답 전에 보여줄 상태 (낙관적 업데이트). 응답이 오면 mergeReactionState 로 맞춘다.

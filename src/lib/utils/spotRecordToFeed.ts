@@ -11,7 +11,7 @@ import type { MyRecord } from '@/app/my/_components/MyRecordSection'
 import { recordPhotoUrl } from '@/lib/utils/recordPhotoUrl'
 import { findFlowerImageByName } from '@/constants/flower'
 
-const BLOOM_LABEL = {
+export const BLOOM_LABEL = {
   EARLY: '이르다',
   STARTING: '피기 시작',
   PEAK: '절정',
@@ -70,7 +70,7 @@ export function toFeedCardProps(
   }
 }
 
-function toSummaryImages(record: SummaryWithPhotos | FeedRecordSummaryResponse): string[] {
+export function toSummaryImages(record: SummaryWithPhotos | FeedRecordSummaryResponse): string[] {
   const urls = record.photos?.map((photo) => recordPhotoUrl(photo, 'medium')) ?? []
   if (urls.length > 0) return urls
   return record.coverPhoto ? [recordPhotoUrl(record.coverPhoto, 'medium')] : ['/images/explore.png']

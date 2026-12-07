@@ -59,8 +59,8 @@ export async function removeReactionApi(id: number, params: DeleteFeedByIdReacti
 // ▷ React Query hooks (캐싱 / 상태 관리) ───────────────────────────────────
 
 // 무한 스크롤용. 기록 삭제 시 '/api/v2/feed' 프리픽스 무효화에 함께 걸린다.
-// initialPage 는 서버가 받은 '전체' 탭 첫 페이지다. 비로그인 기준이라 로그인 사용자는 내 리액션을 채우려
-// 하이드레이션 직후 한 번 다시 조회한다. 다른 탭(관심 식물·팔로잉)과 꽃 필터 결과에는 넘기지 않는다.
+// initialPage 는 서버가 받은 전체 피드 첫 페이지다. 비로그인 기준이라 로그인 사용자는 내 리액션·팔로우를 채우려
+// 하이드레이션 직후 한 번 다시 조회한다. 꽃 필터 결과에는 넘기지 않는다.
 // flower(꽃 필터)는 서버가 filter=ALL 과만 받는다 — INTEREST·FOLLOWING 과 함께 보내면 400.
 export const useFeedListInfinite = (
   filter: GetV2FeedFilter,
