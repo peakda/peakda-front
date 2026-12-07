@@ -14,6 +14,7 @@ import { DeleteConfirmDrawerContent } from './DeleteConfirmDrawerContent'
 import { ReactionDrawerContent } from './ReactionDrawerContent'
 import { ReactionAllDrawerContent } from './ReactionAllDrawerContent'
 import { FeedRecordDrawerContent } from './FeedRecordDrawerContent'
+import { FeedFlowerDrawerContent } from './FeedFlowerDrawerContent'
 import { PinList } from '@/components/ui/display/PinList'
 import { useFilterStore, type FilterValues } from '@/stores/useFilterStore'
 import { spotPreviewApi } from '@/api/facades/spot'
@@ -21,6 +22,7 @@ import { toPinListItems } from '@/lib/utils/spotPreview'
 import { timingToStatus } from '@/lib/utils/timing'
 import { track, type FilterSurface } from '@/lib/analytics'
 import { toast } from 'sonner'
+import { cn } from '@/lib/utils/cn'
 
 // 필터 시트와 날짜 선택 달력은 드로어 중 가장 무거운 두 덩어리인데, <Drawer /> 를 올리는
 // 화면 대부분은 이 둘을 열지 않는다(약관·기록 상세 등). 실제로 열 때 받아 온다.
@@ -196,7 +198,7 @@ export function Drawer() {
           ? snap
           : 400
 
-  // 로그아웃 / 회원탈퇴 / 찜 확인 / 촬영일자 선택 / 삭제 확인 / 반응 추가 / 전체 반응 / 피드 기록 시트: snap 없이 콘텐츠 높이에 맞춰 올라오는 바텀시트
+  // 로그아웃 / 회원탈퇴 / 찜 확인 / 촬영일자 선택 / 삭제 확인 / 반응 추가 / 전체 반응 / 피드 기록 시트 / 피드 식물 종류 시트: snap 없이 콘텐츠 높이에 맞춰 올라오는 바텀시트
   if (
     type === 'logout' ||
     type === 'withdraw' ||
@@ -205,8 +207,11 @@ export function Drawer() {
     type === 'delete-confirm' ||
     type === 'reaction' ||
     type === 'reaction-all' ||
-    type === 'feed-record'
+    type === 'feed-record' ||
+    type === 'feed-flower'
   ) {
+    // 피드 식물 종류 시트만 어두운 배경이다 (SCR-023c).
+    const isDark = type === 'feed-flower'
     const title =
       type === 'logout'
         ? '로그아웃'
@@ -222,7 +227,9 @@ export function Drawer() {
                   ? '전체 반응'
                   : type === 'feed-record'
                     ? '기록 정보'
-                    : '찜 추가'
+                    : type === 'feed-flower'
+                      ? '식물 종류'
+                      : '찜 추가'
     const description =
       type === 'logout'
         ? '현재 계정에서 로그아웃합니다.'
@@ -238,17 +245,31 @@ export function Drawer() {
                   ? '기록에 남겨진 모든 이모지 반응입니다.'
                   : type === 'feed-record'
                     ? '기록의 장소, 본문 전체, 반응, 링크입니다.'
-                    : '선택한 스팟을 찜 목록에 추가하고 개화 알림을 설정합니다.'
+                    : type === 'feed-flower'
+                      ? '피드에서 볼 식물 종류를 하나 고릅니다.'
+                      : '선택한 스팟을 찜 목록에 추가하고 개화 알림을 설정합니다.'
     // 두 분기의 Root 가 같은 자리라 key 가 없으면 React 가 재사용해, 핀 목록 ↔ 찜 시트 전환 때
     // 드로어가 새로 뜨지 않고 내용만 바뀐 채 스냅 위치를 다시 잡느라 느리게 내려갔다 올라온다.
     return (
       <VaulDrawer.Root key="sheet" open={isOpen} onOpenChange={(open) => !open && closeDrawer()}>
         <VaulDrawer.Portal>
           <VaulDrawer.Overlay className="fixed inset-0 z-100 bg-black/40" />
-          <VaulDrawer.Content className="fixed right-0 bottom-0 left-0 z-100 mx-auto flex max-w-[430px] flex-col rounded-t-[20px] bg-white pb-[env(safe-area-inset-bottom)] outline-none">
+          <VaulDrawer.Content
+            className={cn(
+              'fixed right-0 bottom-0 left-0 z-100 mx-auto flex max-w-[430px] flex-col pb-[env(safe-area-inset-bottom)] outline-none',
+              isDark ? 'rounded-t-3xl bg-gray-900' : 'rounded-t-[20px] bg-white'
+            )}
+          >
             <VaulDrawer.Title className="sr-only">{title}</VaulDrawer.Title>
             <VaulDrawer.Description className="sr-only">{description}</VaulDrawer.Description>
-            <div className="mp-no-track mx-auto mt-4 mb-2 h-1.5 w-12 shrink-0 rounded-full bg-zinc-300" />
+            <div
+              className={cn(
+                'mp-no-track mx-auto shrink-0',
+                isDark
+                  ? 'mt-3 h-1 w-9 rounded-xs bg-gray-800'
+                  : 'mt-4 mb-2 h-1.5 w-12 rounded-full bg-zinc-300'
+              )}
+            />
             {type === 'logout' ? (
               <LogoutDrawerContent onClose={closeDrawer} />
             ) : type === 'withdraw' ? (
@@ -279,6 +300,8 @@ export function Drawer() {
               />
             ) : type === 'feed-record' && feedRecordData ? (
               <FeedRecordDrawerContent {...feedRecordData} onClose={closeDrawer} />
+            ) : type === 'feed-flower' ? (
+              <FeedFlowerDrawerContent onClose={closeDrawer} />
             ) : saveSpotData ? (
               <SaveSpotDrawerContent spot={saveSpotData} onClose={closeDrawer} />
             ) : null}

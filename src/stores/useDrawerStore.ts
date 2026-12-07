@@ -15,6 +15,7 @@ type DrawerType =
   | 'reaction'
   | 'reaction-all'
   | 'feed-record'
+  | 'feed-flower'
 
 export interface SaveSpotData {
   spotId: number
@@ -83,6 +84,8 @@ interface DrawerState {
   openReactionDrawer: (data: ReactionData) => void
   openReactionAllDrawer: (data: ReactionAllData) => void
   openFeedRecordDrawer: (data: FeedRecordData) => void
+  // 피드 '식물 종류' 시트 (SCR-023c). 선택 상태는 useFeedFlowerStore 가 들고 있어 넘길 데이터가 없다.
+  openFeedFlowerDrawer: () => void
   closeDrawer: () => void
   // 핀 목록 데이터는 쿼리가 아니라 스냅샷이라, 찜·알림을 바꾸면 여기서 직접 맞춘다.
   updatePinFavorite: (spotId: number, isFavorite: boolean, notifyEnabled: boolean) => void
@@ -124,6 +127,7 @@ export const useDrawerStore = create<DrawerState>((set) => ({
     set({ isOpen: true, type: 'reaction-all', reactionAllData: data, snapHeight: 0 }),
   openFeedRecordDrawer: (data) =>
     set({ isOpen: true, type: 'feed-record', feedRecordData: data, snapHeight: 0 }),
+  openFeedFlowerDrawer: () => set({ isOpen: true, type: 'feed-flower', snapHeight: 0 }),
   closeDrawer: () =>
     set((s) =>
       s.type === 'save-spot' && s.returnPinList

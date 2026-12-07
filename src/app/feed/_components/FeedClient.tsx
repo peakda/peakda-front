@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useMemo } from 'react'
+import { useCallback, useEffect, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import { Nav } from '@/components/ui/layout/Nav'
@@ -8,15 +8,20 @@ import { LazyDrawer } from '@/components/ui/layout/LazyDrawer'
 import { InfiniteScrollFooter } from '@/components/ui/display/InfiniteScrollFooter'
 import { QueryFeedback } from '@/components/ui/display/QueryFeedback'
 import { FeedCardSkeleton } from '@/app/feed/_components/FeedCardSkeleton'
+import { FeedFlowerFilterChip } from '@/app/feed/_components/FeedFlowerFilterChip'
 import { FeedPostCard } from '@/app/feed/_components/FeedPostCard'
-import { useFeedListInfinite } from '@/api/facades/feed'
+import { FeedSeasonBanner } from '@/app/feed/_components/FeedSeasonBanner'
+import { useFeedListInfinite, useFeedSeason } from '@/api/facades/feed'
 import { useCurrentUser } from '@/api/facades/auth'
 import { useDeleteSpotRecord } from '@/api/facades/spot-record'
 import { useDrawerStore } from '@/stores/useDrawerStore'
+import { useFeedFlowerStore } from '@/stores/useFeedFlowerStore'
 import { useHideOnScroll } from '@/hooks/useHideOnScroll'
 import { useInfiniteScroll } from '@/hooks/useInfiniteScroll'
 import { GetFeedFilter } from '@/api/facades/generated/peakdaApi.schemas'
 import type { PageResponseFeedRecordSummaryResponse } from '@/api/facades/generated/peakdaApi.schemas'
+import { findFeedFlower } from '@/constants/flower'
+import { isSeasonEnded } from '@/lib/utils/feedSeason'
 import { flattenPages } from '@/lib/utils/infinitePages'
 import { shouldLoadMore } from '@/lib/utils/myRecords'
 import { cn } from '@/lib/utils/cn'
@@ -26,11 +31,31 @@ interface FeedClientProps {
   initialPage: PageResponseFeedRecordSummaryResponse | null
 }
 
-// 피드 v8 (SCR-023). 전체·관심 식물·팔로잉 탭은 없어졌다 — 헤더는 '피드' + 검색(꽃 필터 칩은 Phase 2).
+// 피드 v8 (SCR-023). 전체·관심 식물·팔로잉 탭은 없어졌다 — 헤더는 '피드' + 꽃 필터 칩 + 검색.
 // 아래로 스크롤하면 헤더·내비를 숨기고, 위로 올리거나 맨 위에 닿으면 다시 보인다(SCR-023b).
 export function FeedClient({ initialPage }: FeedClientProps) {
   const router = useRouter()
   const isChromeHidden = useHideOnScroll()
+
+  // 꽃 필터 (SCR-023c·d). 저장된 선택은 하이드레이션 뒤에 되살린다 — 서버 HTML 은 '전체' 기준이다.
+  const flower = useFeedFlowerStore((s) => s.flower)
+  const isFlowerRestored = useFeedFlowerStore((s) => s.isRestored)
+  const restoreFlower = useFeedFlowerStore((s) => s.restore)
+  const clearFlower = useFeedFlowerStore((s) => s.clear)
+  const openFeedFlowerDrawer = useDrawerStore((s) => s.openFeedFlowerDrawer)
+  const flowerMeta = findFeedFlower(flower)
+  useEffect(() => restoreFlower(), [restoreFlower])
+
+  // 고른 꽃의 이번 시즌 상태. 저장돼 있던 필터의 시즌이 끝났으면 '전체'로 되돌린다(토스트 없음).
+  // 방금 직접 고른 꽃은 시즌이 끝났어도 그대로 보여준다(사용자 결정 2026-12-07).
+  const { data: season } = useFeedSeason(flower)
+  const isSeasonOver = !!season && isSeasonEnded(season.seasonEnd)
+  useEffect(() => {
+    if (isFlowerRestored && isSeasonOver) clearFlower()
+  }, [isFlowerRestored, isSeasonOver, clearFlower])
+  // 이번 시즌 기록이 아직 없으면 작년 기록 안내(SCR-023e). 기간이 없는 꽃(null)과 시즌이 끝난 꽃에는 띄우지 않는다.
+  const showsLastSeasonBanner =
+    !!flower && !!season && !isSeasonOver && season.hasCurrentSeasonRecords === false
 
   const {
     data,
@@ -42,7 +67,12 @@ export function FeedClient({ initialPage }: FeedClientProps) {
     isFetchingNextPage,
     isFetchNextPageError,
     fetchNextPage,
-  } = useFeedListInfinite(GetFeedFilter.ALL, initialPage ?? undefined)
+  } = useFeedListInfinite(
+    GetFeedFilter.ALL,
+    // 서버가 준 첫 페이지는 전체 피드다. 꽃 필터 결과에는 넘기지 않는다.
+    flower ? undefined : (initialPage ?? undefined),
+    flower ?? undefined
+  )
   const records = useMemo(() => flattenPages(data), [data])
   const sentinelRef = useInfiniteScroll(
     () => fetchNextPage(),
@@ -71,21 +101,38 @@ export function FeedClient({ initialPage }: FeedClientProps) {
         )}
       >
         <h1 className="text-xl leading-[1.4] font-semibold tracking-[-0.01em] text-white">피드</h1>
-        <button
-          type="button"
-          aria-label="검색"
-          className="cursor-pointer"
-          onClick={() => router.push('/search')}
-        >
-          <Image
-            src="/icons/search.svg"
-            alt=""
-            width={24}
-            height={24}
-            className="brightness-0 invert"
+        <div className="flex items-center gap-3.5">
+          <FeedFlowerFilterChip
+            label={flowerMeta?.label ?? null}
+            onOpen={openFeedFlowerDrawer}
+            onClear={clearFlower}
           />
-        </button>
+          <button
+            type="button"
+            aria-label="검색"
+            className="cursor-pointer"
+            onClick={() => router.push('/search')}
+          >
+            <Image
+              src="/icons/search.svg"
+              alt=""
+              width={24}
+              height={24}
+              className="brightness-0 invert"
+            />
+          </button>
+        </div>
       </header>
+
+      {showsLastSeasonBanner && flowerMeta && (
+        <FeedSeasonBanner
+          key={`${flower}:${season.seasonStart}`}
+          flower={flower}
+          image={flowerMeta.image}
+          seasonStart={season.seasonStart ?? ''}
+          alertSubscribed={season.alertSubscribed}
+        />
+      )}
 
       {isLoading ? (
         <div aria-busy="true" aria-label="피드 불러오는 중">

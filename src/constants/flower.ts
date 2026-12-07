@@ -1,4 +1,7 @@
-import type { BloomSlotCategory } from '@/api/facades/generated/peakdaApi.schemas'
+import type {
+  BloomSlotCategory,
+  CollectionFlowerResponseFlower,
+} from '@/api/facades/generated/peakdaApi.schemas'
 import { CATEGORY_ICON } from '@/constants/map'
 
 export type FlowerSeason = 'SPRING' | 'SUMMER' | 'FALL'
@@ -61,4 +64,42 @@ const FLOWER_IMAGE_BY_NAME = new Map(
  */
 export function findFlowerImageByName(name: string): string | undefined {
   return FLOWER_IMAGE_BY_NAME.get(normalizeFlowerName(name))
+}
+
+export interface FeedFlowerMeta {
+  value: CollectionFlowerResponseFlower
+  label: string
+  image: string
+}
+
+/**
+ * 피드 꽃 필터 19종 (SCR-023c '식물 종류' 시트). 순서·이름은 Figma 를 따른다 — 계절 순 고정이라 칩 위치가 바뀌지 않는다.
+ * 서버 `/api/collection/flowers` 와 종류·이름은 같고 국화 자리만 다르다(서버는 억새 다음). 꽃이 늘면 그래픽도 필요해 여기서 함께 관리한다.
+ *
+ * 핑크뮬리는 지도 핀(CATEGORY_ICON)이 아직 코스모스 그림을 빌려 쓰므로 전용 그래픽을 따로 가리킨다.
+ */
+export const FEED_FLOWERS: FeedFlowerMeta[] = [
+  { value: 'PLUM', label: '매화', image: CATEGORY_ICON.PLUM },
+  { value: 'CHERRY', label: '벚꽃', image: CATEGORY_ICON.CHERRY },
+  { value: 'FORSYTHIA', label: '개나리', image: CATEGORY_ICON.FORSYTHIA },
+  { value: 'AZALEA_KR', label: '진달래', image: CATEGORY_ICON.AZALEA_KR },
+  { value: 'AZALEA', label: '철쭉', image: CATEGORY_ICON.AZALEA },
+  { value: 'CANOLA', label: '유채꽃', image: CATEGORY_ICON.CANOLA },
+  { value: 'TULIP', label: '튤립', image: '/flowers/tulip.webp' },
+  { value: 'HYDRANGEA', label: '수국', image: CATEGORY_ICON.HYDRANGEA },
+  { value: 'LOTUS', label: '연꽃', image: CATEGORY_ICON.LOTUS },
+  { value: 'SUNFLOWER', label: '해바라기', image: CATEGORY_ICON.SUNFLOWER },
+  { value: 'BUCKWHEAT', label: '메밀꽃', image: '/flowers/buckwheat.webp' },
+  { value: 'CHRYSANTHEMUM', label: '국화', image: CATEGORY_ICON.CHRYSANTHEMUM },
+  { value: 'COSMOS', label: '코스모스', image: CATEGORY_ICON.COSMOS },
+  { value: 'PINK_MUHLY', label: '핑크뮬리', image: '/flowers/pink-muhly.webp' },
+  { value: 'SILVERGRASS', label: '억새', image: CATEGORY_ICON.SILVERGRASS },
+  { value: 'MAPLE', label: '단풍', image: CATEGORY_ICON.MAPLE },
+  { value: 'GINKGO', label: '은행나무', image: '/flowers/ginkgo.webp' },
+  { value: 'CAMELLIA', label: '동백꽃', image: CATEGORY_ICON.CAMELLIA },
+  { value: 'CHRISTMAS_TREE', label: '트리 명소', image: '/flowers/christmas-tree.webp' },
+]
+
+export function findFeedFlower(value: string | null): FeedFlowerMeta | undefined {
+  return FEED_FLOWERS.find((flower) => flower.value === value)
 }
