@@ -13,6 +13,8 @@ import type {
   PageResponseExploreSpotItem,
 } from '@/api/facades/generated/peakdaApi.schemas'
 import { PAGE_SIZE, nextPageParam } from '@/api/facades/pagination'
+import { getGetCurationsByIdQueryKey } from '@/api/facades/generated/curation/curation'
+import { curationDetailApi } from '@/api/facades/curation'
 import { exploreCurationApi } from '@/api/facades/explore-curation'
 import { exploreFestivalsApi } from '@/api/facades/explore-festivals'
 import { exploreSpotsApi } from '@/api/facades/explore-spots'
@@ -69,4 +71,12 @@ export const useExploreFestivals = (
     queryKey: getGetExploreFestivalsQueryKey(params),
     queryFn: ({ signal }) => exploreFestivalsApi(params, { signal }),
     initialData: initialFestivals,
+  })
+
+// 탐색 '이번 주 가볼 곳' 카드의 번호-명소 칩용 큐레이션 상세. 카드 목록 응답에는 챕터(명소)가 없다.
+export const useCurationDetail = (id: number | undefined) =>
+  useQuery({
+    queryKey: getGetCurationsByIdQueryKey(id ?? 0),
+    queryFn: ({ signal }) => curationDetailApi(id ?? 0, { signal }),
+    enabled: id != null,
   })
