@@ -100,6 +100,32 @@ export const FEED_FLOWERS: FeedFlowerMeta[] = [
   { value: 'CHRISTMAS_TREE', label: '트리 명소', image: '/flowers/christmas-tree.webp' },
 ]
 
+/**
+ * 도감 수집 칸 바탕 (SCR-024, Flower_tint/{꽃} = Flower_colors 25%). Tailwind 가 찾도록 클래스 전체를 적는다.
+ * 은행나무·트리 명소는 Figma 에 꽃 색 토큰이 없어 임시로 노랑·초록을 쓴다(사용자 결정 2026-12-07) — 확정되면 값만 바꾼다.
+ */
+export const FLOWER_TINT: Record<CollectionFlowerResponseFlower, string> = {
+  PLUM: 'bg-flower-plum/25',
+  CHERRY: 'bg-flower-cherry/25',
+  FORSYTHIA: 'bg-flower-forsythia/25',
+  AZALEA_KR: 'bg-flower-azalea/25',
+  AZALEA: 'bg-flower-royal-azalea/25',
+  CANOLA: 'bg-flower-canola/25',
+  TULIP: 'bg-pink-500/25',
+  HYDRANGEA: 'bg-flower-hydrangea/25',
+  LOTUS: 'bg-flower-lotus/25',
+  SUNFLOWER: 'bg-flower-sunflower/25',
+  BUCKWHEAT: 'bg-flower-buckwheat/25',
+  COSMOS: 'bg-flower-cosmos/25',
+  PINK_MUHLY: 'bg-flower-pink-muhly/25',
+  SILVERGRASS: 'bg-flower-pampas-grass/25',
+  CHRYSANTHEMUM: 'bg-flower-chrysanthemum/25',
+  MAPLE: 'bg-flower-autumn-maple/25',
+  GINKGO: 'bg-yellow-300/25',
+  CAMELLIA: 'bg-flower-camellia/25',
+  CHRISTMAS_TREE: 'bg-green-300/25',
+}
+
 export function findFeedFlower(value: string | null): FeedFlowerMeta | undefined {
   return FEED_FLOWERS.find((flower) => flower.value === value)
 }

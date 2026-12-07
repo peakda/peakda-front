@@ -6,7 +6,7 @@ import { Header } from '@/components/ui/layout/Header'
 import { Nav } from '@/components/ui/layout/Nav'
 import { Button } from '@/components/ui/button/Button'
 import { ProfileStats } from '@/app/my/_components/ProfileStats'
-import { InterestFlowerSection } from '@/app/my/_components/InterestFlowerSection'
+import { CollectionSection } from '@/app/my/_components/CollectionSection'
 import { MyRecordSection } from '@/app/my/_components/MyRecordSection'
 import { SavedSpotSection } from '@/app/my/_components/SavedSpotSection'
 import { LazyDrawer } from '@/components/ui/layout/LazyDrawer'
@@ -14,7 +14,7 @@ import { IconBtn } from '@/components/ui/button/IconBtn'
 import { AvatarImage } from '@/components/ui/display/AvatarImage'
 import { useRouter } from 'next/navigation'
 import { toMyRecordThumb } from '@/lib/utils/spotRecordToFeed'
-import { toProfileStats, toFavoriteFlowerLabels } from '@/lib/utils/userProfile'
+import { toProfileStats } from '@/lib/utils/userProfile'
 import { useMyPage } from '@/api/facades/user'
 import { useFavoriteList } from '@/api/facades/spot-favorite'
 import { toFavoriteSpotProps } from '@/lib/utils/spotFavorite'
@@ -23,9 +23,7 @@ import { formatUnreadBadge } from '@/lib/utils/notificationToAlarm'
 import { toHttpsImageUrl } from '@/lib/utils/imageUrl'
 import { useIsLoggedIn } from '@/hooks/useIsLoggedIn'
 import { useRequireLogin } from '@/hooks/useRequireLogin'
-import { useEffect, useState } from 'react'
-import { usePlants } from '@/api/facades/plant'
-import { readCustomFavoritePlantIds } from '@/lib/utils/customFavoritePlants'
+import { useEffect } from 'react'
 import { track, trackNotificationBadgeShown } from '@/lib/analytics'
 
 export default function MyPage() {
@@ -34,19 +32,8 @@ export default function MyPage() {
   const isLoggedIn = useIsLoggedIn()
   const requireLogin = useRequireLogin()
   const { data: myPage } = useMyPage()
-  const { data: plants } = usePlants()
-  const [customPlantIds, setCustomPlantIds] = useState<number[]>([])
-  useEffect(() => {
-    if (myPage) setCustomPlantIds(readCustomFavoritePlantIds(myPage.userId))
-  }, [myPage])
   const records = (myPage?.recordPreview ?? []).map(toMyRecordThumb)
   const stats = myPage ? toProfileStats(myPage.stats) : null
-  const flowers = myPage
-    ? [
-        ...toFavoriteFlowerLabels(myPage.favoriteCategories),
-        ...(plants ?? []).filter((plant) => customPlantIds.includes(plant.id)).map((plant) => plant.name),
-      ]
-    : []
   const { data: unread } = useUnreadNotificationCount()
   const unreadCount = unread?.unreadCount ?? 0
   const unreadBadge = formatUnreadBadge(unreadCount)
@@ -145,11 +132,8 @@ export default function MyPage() {
         followingCount={stats?.followingCount ?? '0'}
       />
 
-      {/* 관심 식물 */}
-      <InterestFlowerSection
-        flowers={flowers}
-        emptyDescription={isLoggedIn ? undefined : '로그인하고 관심 있는 식물을 등록해보세요'}
-      />
+      {/* 계절 도감 — '관심 식물' 자리를 대체 (SCR-024) */}
+      <CollectionSection userId={isLoggedIn ? myPage?.userId : undefined} isMine />
 
       {/* 내 기록 */}
       <MyRecordSection

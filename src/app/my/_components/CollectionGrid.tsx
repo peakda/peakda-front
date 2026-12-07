@@ -1,0 +1,65 @@
+import Image from 'next/image'
+import Link from 'next/link'
+import type { CollectionItem } from '@/api/facades/collection'
+import { FLOWER_TINT, findFeedFlower } from '@/constants/flower'
+import { cn } from '@/lib/utils/cn'
+
+interface CollectionGridProps {
+  items: CollectionItem[]
+  // 칸을 누르면 갈 곳. 넘기지 않거나 undefined 를 돌려주면 그 칸은 눌리지 않는다.
+  hrefFor?: (item: CollectionItem) => string | undefined
+}
+
+const CELL = 'flex h-20 w-15 flex-col items-center gap-1.5'
+
+// Item_도감. 수집한 꽃은 꽃 색 바탕(Flower_tint), 아직이면 회색 바탕에 그래픽·이름을 흐리게.
+function Cell({ item, href }: { item: CollectionItem; href?: string }) {
+  const image = findFeedFlower(item.flower)?.image
+  const content = (
+    <>
+      <span
+        className={cn(
+          'flex size-13 items-center justify-center rounded-full',
+          item.collected ? FLOWER_TINT[item.flower] : 'bg-gray-200'
+        )}
+      >
+        {image && (
+          <Image
+            src={image}
+            alt=""
+            width={28}
+            height={28}
+            className={cn('size-7 object-contain', !item.collected && 'opacity-25')}
+          />
+        )}
+      </span>
+      <span
+        className={cn(
+          'text-xs leading-[1.4] font-medium tracking-[0.01em] whitespace-nowrap',
+          item.collected ? 'text-gray-950' : 'text-gray-300'
+        )}
+      >
+        {item.displayName}
+      </span>
+    </>
+  )
+
+  return href ? (
+    <Link href={href} className={CELL}>
+      {content}
+    </Link>
+  ) : (
+    <div className={CELL}>{content}</div>
+  )
+}
+
+// 도감 칸 묶음 (SCR-024). 한 줄에 5칸, 순서는 서버가 준 계절 순 그대로다.
+export function CollectionGrid({ items, hrefFor }: CollectionGridProps) {
+  return (
+    <div className="grid grid-cols-[repeat(5,3.75rem)] justify-between gap-y-3">
+      {items.map((item) => (
+        <Cell key={item.flower} item={item} href={hrefFor?.(item)} />
+      ))}
+    </div>
+  )
+}

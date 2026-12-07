@@ -1,10 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import type {
-  Stats,
-  FavoriteCategoryResponse,
-  BlockedUserResponse,
-} from '@/api/facades/generated/peakdaApi.schemas'
-import { toProfileStats, toFavoriteFlowerLabels, toBlockedRow } from './userProfile'
+import type { Stats, BlockedUserResponse } from '@/api/facades/generated/peakdaApi.schemas'
+import { toProfileStats, toBlockedRow } from './userProfile'
 
 describe('utils/userProfile', () => {
   it('toProfileStats — 숫자 통계를 문자열로 변환', () => {
@@ -23,20 +19,6 @@ describe('utils/userProfile', () => {
       followerCount: '0',
       followingCount: '0',
     })
-  })
-
-  it('toFavoriteFlowerLabels — 표시명 배열 추출', () => {
-    const fav: FavoriteCategoryResponse = {
-      categories: [
-        { category: 'CHERRY_BLOSSOM' as never, displayName: '벚꽃' },
-        { category: 'MAPLE' as never, displayName: '단풍' },
-      ],
-    }
-    expect(toFavoriteFlowerLabels(fav)).toEqual(['벚꽃', '단풍'])
-  })
-
-  it('toFavoriteFlowerLabels — 빈 목록은 빈 배열', () => {
-    expect(toFavoriteFlowerLabels({ categories: [] })).toEqual([])
   })
 
   it('toBlockedRow — 차단 항목 매핑 및 날짜 포맷', () => {

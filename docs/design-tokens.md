@@ -183,7 +183,7 @@ Flower_badge {
 | 봄 | 진달래 | `Flower_colors/Azalea` | `#e82a78` | 3~4월 |
 | 봄 | 벚꽃 | `Flower_colors/Cherry Blossom` | → `Pink/200` (`#ffa8b4`) | 3~4월 |
 | 봄 | 유채 | `Flower_colors/Canola Flower` | → `Yellow/200` (`#ffe87a`) | 4~5월 |
-| 봄 | 철쭉 | `Flower_colors/Royal Azalea` ⭐신규 | `#dc3f62` | 4~5월 |
+| 봄 | 철쭉 | `Flower_colors/Royal Azalea` ⭐신규 | `#ff6fa0` | 4~5월 |
 | 여름 | 수국 | `Flower_colors/Hydrangea` | `#97caff` | 6~8월 |
 | 여름 | 연꽃 | `Flower_colors/Lotus` | → `Pink/100` (`#ffcfd6`) | 7~8월 |
 | 가을 | 코스모스 | `Flower_colors/Cosmos` | `#f07088` | 9~10월 |

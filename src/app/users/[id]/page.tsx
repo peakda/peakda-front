@@ -8,12 +8,12 @@ import { MoreHorizontal } from 'lucide-react'
 import { Header } from '@/components/ui/layout/Header'
 import { LeftArrow } from '@/components/ui/button/LeftArrow'
 import { ProfileStats } from '@/app/my/_components/ProfileStats'
-import { InterestFlowerSection } from '@/app/my/_components/InterestFlowerSection'
+import { CollectionSection } from '@/app/my/_components/CollectionSection'
 import { MyRecordSection } from '@/app/my/_components/MyRecordSection'
 import { FollowButton } from '@/components/ui/button/FollowButton'
 import { useUserProfile } from '@/api/facades/user-profile'
 import { useBlockUser, useUnblockUser } from '@/api/facades/user-block'
-import { toProfileStats, toFavoriteFlowerLabels } from '@/lib/utils/userProfile'
+import { toProfileStats } from '@/lib/utils/userProfile'
 import { toMyRecordThumb } from '@/lib/utils/spotRecordToFeed'
 import { toHttpsImageUrl } from '@/lib/utils/imageUrl'
 
@@ -58,7 +58,6 @@ export default function UserProfilePage() {
   }
 
   const stats = profile ? toProfileStats(profile.stats) : null
-  const flowers = profile ? toFavoriteFlowerLabels(profile.favoriteCategories) : []
   const records = (profile?.recordPreview ?? []).map(toMyRecordThumb)
   const safeProfileImageUrl = toHttpsImageUrl(profile?.profileImageUrl)
 
@@ -121,8 +120,8 @@ export default function UserProfilePage() {
         userId={userId}
       />
 
-      {/* 관심 식물 */}
-      <InterestFlowerSection flowers={flowers} action="" />
+      {/* 계절 도감 — '관심 식물' 자리를 대체 (SCR-024h) */}
+      <CollectionSection userId={userId} />
 
       {/* 내 기록 */}
       <MyRecordSection records={records} count={profile?.stats.recordCount} canRecord={false} />

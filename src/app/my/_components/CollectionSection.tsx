@@ -1,0 +1,63 @@
+'use client'
+
+import Link from 'next/link'
+import { ChevronRight } from 'lucide-react'
+import { CollectionGrid } from '@/app/my/_components/CollectionGrid'
+import { useCollectionFlowers, useUserCollection } from '@/api/facades/collection'
+import type { CollectionItem } from '@/api/facades/collection'
+import { collectionFlowerHref, currentKoreaYear } from '@/lib/utils/collection'
+import { cn } from '@/lib/utils/cn'
+
+interface CollectionSectionProps {
+  // 도감 주인. 비로그인 My 처럼 아직 모르면 19칸을 회색으로 보여준다.
+  userId: number | undefined
+  // 내 도감이면 제목 줄·칸이 계절 도감 화면으로 이어진다. 남의 프로필(SCR-024h)에서는 보기만 한다.
+  isMine?: boolean
+}
+
+const TITLE = 'text-base leading-normal font-semibold tracking-[-0.005em] text-gray-950'
+const COUNT = 'text-[13px] leading-[1.4] font-semibold tracking-[0.01em] text-gray-700'
+
+const mineHref = (item: CollectionItem) => collectionFlowerHref(item.flower)
+
+// 올해 계절 도감 카드 (SCR-024·024h). '관심 식물' 자리를 대체한다.
+// 비로그인이 제목 줄·칸을 누르면 LoginGuard 가 로그인 시트로 막는다(/my/collection 은 로그인 전용 경로).
+export function CollectionSection({ userId, isMine = false }: CollectionSectionProps) {
+  const { data } = useUserCollection(userId)
+  // 수집 현황을 받기 전·비로그인일 때 칸 자리를 채울 19종 목록(비로그인 호출 가능).
+  const { data: flowers } = useCollectionFlowers()
+  const items: CollectionItem[] =
+    data?.items ?? (flowers ?? []).map((flower) => ({ ...flower, collected: false }))
+
+  const title = `${data?.year ?? currentKoreaYear()} 계절 도감`
+  // 19종 목록도 못 받았으면(오프라인 등) '0 / 0' 대신 숫자를 비운다.
+  const total = data?.totalCount ?? items.length
+  const count = total > 0 ? `${data?.collectedCount ?? 0} / ${total}` : ''
+
+  return (
+    <section className="mt-5 flex flex-col gap-2 px-4">
+      {isMine ? (
+        <Link href="/my/collection" className="flex h-6 items-center justify-between">
+          <h2 className={TITLE}>{title}</h2>
+          <span className={cn('flex items-center gap-0.5', COUNT)}>
+            {count}
+            <ChevronRight className="size-4" aria-hidden />
+          </span>
+        </Link>
+      ) : (
+        <div className="flex h-6 items-center justify-between">
+          <h2 className={TITLE}>{title}</h2>
+          <span className={COUNT}>{count}</span>
+        </div>
+      )}
+      <div className="min-h-89">
+        <CollectionGrid items={items} hrefFor={isMine ? mineHref : undefined} />
+      </div>
+      {!isMine && (
+        <p className="text-xs leading-[1.4] tracking-[-0.02em] text-gray-500">
+          기록을 남긴 꽃이 채워져요.
+        </p>
+      )}
+    </section>
+  )
+}
