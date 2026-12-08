@@ -12,6 +12,7 @@ import { useDrawerStore, type FeedRecordData } from '@/stores/useDrawerStore'
 import { toStatusBadge } from '@/lib/utils/bloomStatus'
 import { toContentLinkLabel, toDisplayUrl } from '@/lib/utils/contentLink'
 import { toTwemojiUrl } from '@/lib/utils/emoji'
+import { track } from '@/lib/analytics'
 import { cn } from '@/lib/utils/cn'
 import type { SPOTProps } from '@/app/search/_components/SpotPanel'
 import type { ContentLink, ReactionItemResponse } from '@/api/facades/generated/peakdaApi.schemas'
@@ -80,7 +81,7 @@ export function FeedRecordDrawerContent({
         }
       />
 
-      {record.contentLink && <LinkSection link={record.contentLink} />}
+      {record.contentLink && <LinkSection recordId={record.id} link={record.contentLink} />}
     </div>
   )
 }
@@ -210,7 +211,7 @@ function ReactionSection({ recordId, onReact }: ReactionSectionProps) {
 }
 
 // 링크 — 기록의 링크 1개를 Link_항목 한 줄로. 누르면 원문을 새 창(앱은 외부 브라우저·해당 앱)으로 연다.
-function LinkSection({ link }: { link: ContentLink }) {
+function LinkSection({ recordId, link }: { recordId: number; link: ContentLink }) {
   const { meta } = useContentLinkMeta(link.url, link.platform)
 
   return (
@@ -222,6 +223,7 @@ function LinkSection({ link }: { link: ContentLink }) {
         href={link.url}
         target="_blank"
         rel="noopener noreferrer"
+        onClick={() => track('feed_link_click', { record_id: recordId, source: 'sheet' })}
         className="flex items-center gap-2.5 rounded-xl bg-bg-secondary px-3 py-2.5"
       >
         <Link2 aria-hidden className="size-6 shrink-0 text-text-primary" />

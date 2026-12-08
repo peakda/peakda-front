@@ -22,6 +22,7 @@ import { GetFeedFilter } from '@/api/facades/generated/peakdaApi.schemas'
 import type { PageResponseFeedRecordSummaryResponse } from '@/api/facades/generated/peakdaApi.schemas'
 import { findFeedFlower } from '@/constants/flower'
 import { isSeasonEnded } from '@/lib/utils/feedSeason'
+import { track } from '@/lib/analytics'
 import { flattenPages } from '@/lib/utils/infinitePages'
 import { shouldLoadMore } from '@/lib/utils/myRecords'
 import { cn } from '@/lib/utils/cn'
@@ -44,15 +45,21 @@ export function FeedClient({ initialPage }: FeedClientProps) {
   const clearFlower = useFeedFlowerStore((s) => s.clear)
   const openFeedFlowerDrawer = useDrawerStore((s) => s.openFeedFlowerDrawer)
   const flowerMeta = findFeedFlower(flower)
-  useEffect(() => restoreFlower(), [restoreFlower])
+  // 피드 탭 진입(feed_list_view)은 저장된 필터를 되살린 뒤에 보낸다 — 어떤 꽃으로 들어왔는지가 함께 간다.
+  useEffect(() => {
+    restoreFlower()
+    track('feed_list_view', { filter_plant: useFeedFlowerStore.getState().flower ?? undefined })
+  }, [restoreFlower])
 
   // 고른 꽃의 이번 시즌 상태. 저장돼 있던 필터의 시즌이 끝났으면 '전체'로 되돌린다(토스트 없음).
   // 방금 직접 고른 꽃은 시즌이 끝났어도 그대로 보여준다(사용자 결정 2026-12-07).
   const { data: season } = useFeedSeason(flower)
   const isSeasonOver = !!season && isSeasonEnded(season.seasonEnd)
   useEffect(() => {
-    if (isFlowerRestored && isSeasonOver) clearFlower()
-  }, [isFlowerRestored, isSeasonOver, clearFlower])
+    if (!flower || !isFlowerRestored || !isSeasonOver) return
+    track('feed_filter_clear', { plant: flower, source: 'season_end' })
+    clearFlower()
+  }, [flower, isFlowerRestored, isSeasonOver, clearFlower])
   // 이번 시즌 기록이 아직 없으면 작년 기록 안내(SCR-023e). 기간이 없는 꽃(null)과 시즌이 끝난 꽃에는 띄우지 않는다.
   const showsLastSeasonBanner =
     !!flower && !!season && !isSeasonOver && season.hasCurrentSeasonRecords === false
@@ -83,6 +90,15 @@ export function FeedClient({ initialPage }: FeedClientProps) {
   const { mutate: deleteRecord } = useDeleteSpotRecord()
   const openDeleteConfirmDrawer = useDrawerStore((s) => s.openDeleteConfirmDrawer)
 
+  const handleOpenFilter = () => {
+    track('feed_filter_open', { current_plant: flower ?? undefined })
+    openFeedFlowerDrawer()
+  }
+  const handleClearFilter = () => {
+    if (flower) track('feed_filter_clear', { plant: flower, source: 'x' })
+    clearFlower()
+  }
+
   // 카드에 넘기는 콜백은 참조가 고정돼야 FeedPostCard 의 memo 가 동작한다.
   const handleEdit = useCallback((id: number) => router.push(`/record/${id}/edit`), [router])
   const handleDelete = useCallback(
@@ -104,8 +120,8 @@ export function FeedClient({ initialPage }: FeedClientProps) {
         <div className="flex items-center gap-3.5">
           <FeedFlowerFilterChip
             label={flowerMeta?.label ?? null}
-            onOpen={openFeedFlowerDrawer}
-            onClear={clearFlower}
+            onOpen={handleOpenFilter}
+            onClear={handleClearFilter}
           />
           <button
             type="button"

@@ -9,6 +9,8 @@ export type LocationPermission = 'granted' | 'denied'
 export type ExploreSection = 'peak_now' | 'next_week' | 'festival' | 'creator'
 export type SpotAction = 'save' | 'unsave' | 'alert_on' | 'alert_off' | 'record'
 export type RecordLocationMethod = 'typed' | 'search' | 'from_spot'
+// 팔로우 버튼을 누른 화면. 검색·팔로워 목록처럼 따로 나누지 않는 곳은 비운다.
+export type FollowSource = 'feed' | 'profile'
 // 기록 작성 중 마지막으로 한 행동. 등록하지 않고 나갈 때(record_abandon) 어디서 멈췄는지 본다.
 export type RecordAction =
   | 'start'
@@ -114,8 +116,8 @@ interface AnalyticsEvents {
   feed_photo_swipe: { record_id: number; photo_count: number; surface: 'feed_list' | 'feed_detail' }
   reaction_add: { record_id: number; reaction_type: string }
   reaction_remove: { record_id: number; reaction_type: string }
-  follow: { target_user_id: number }
-  unfollow: { target_user_id: number }
+  follow: { target_user_id: number; source?: FollowSource }
+  unfollow: { target_user_id: number; source?: FollowSource }
   report_submit: { target_type: string }
   record_photo_add: { added: number; photo_count: number }
   record_location_search_open: Record<string, never>
@@ -138,6 +140,37 @@ interface AnalyticsEvents {
   record_edit_start: { record_id: number }
   record_edit: { record_id: number }
   record_delete: { record_id: number }
+  // ── 피드 v8 (SCR-023, Figma 📊 Events). plant 는 꽃 키(CHERRY 등)다 ──
+  // 피드 탭 진입. Figma 이름은 feed_view 지만 그 이름은 기록 상세 진입으로 이미 쓰고 있어 나눴다(사용자 결정 2026-12-08).
+  feed_list_view: { filter_plant?: string }
+  // 카드가 절반 이상 1초 보임. 카드당 1회. plant 는 기록에 붙은 식물 이름 목록이다(기록에는 꽃 키가 없다).
+  feed_record_impression: { record_id: number; plant: string[]; visit_year?: number }
+  feed_place_click: { record_id: number; place_id: number }
+  feed_author_click: { author_id: number }
+  feed_link_click: { record_id: number; source: 'card' | 'sheet' }
+  // source: 본문 '더보기'(more) · 반응 '+N'(reaction_more)
+  feed_record_sheet_open: { record_id: number; source: 'more' | 'reaction_more' }
+  feed_filter_open: { current_plant?: string }
+  feed_filter_select: { plant: string; index: number }
+  feed_filter_dismiss: Record<string, never>
+  // source: 칩의 ✕(x) · 저장돼 있던 필터의 시즌이 끝나 자동 해제(season_end)
+  feed_filter_clear: { plant: string; source: 'x' | 'season_end' }
+  feed_lastseason_view: { plant: string }
+  feed_lastseason_notify_click: { plant: string }
+  feed_lastseason_dismiss: { plant: string }
+  // ── 계절 도감 (SCR-024, Figma 📊 Events) ──
+  my_view: Record<string, never>
+  profile_view: { owner_id: number }
+  dogam_card_click: { year: number; collected_count: number }
+  dogam_item_click: { plant: string; year: number; collected: boolean; source: 'my' | 'dogam' }
+  dogam_view: { year: number; collected_count: number; total: number }
+  dogam_year_select: { year: number }
+  dogam_plant_view: { plant: string; year: number; record_count: number }
+  dogam_plant_year_select: { plant: string; year: number }
+  dogam_plant_record_click: { record_id: number; plant: string }
+  // source: 기록 있음 화면의 '다른 사람 기록'(collected) · 기록 없음 화면의 '작년 기록 보기'(empty_lastyear)
+  dogam_plant_feed_click: { plant: string; source: 'collected' | 'empty_lastyear' }
+  dogam_plant_notify_click: { plant: string }
   // 앱을 백그라운드에서 다시 연 것. 새로 켠 경우는 페이지뷰가 잡으므로 보내지 않는다.
   app_open: Record<string, never>
   // 실사용자 성능(Core Web Vitals). metric_value 는 ms 단위, CLS 만 1000배 한 정수다(GA value 는 정수 집계).
@@ -224,6 +257,30 @@ const MIXPANEL_EVENT_NAMES: Record<keyof AnalyticsEvents, string | null> = {
   record_edit_start: 'Record Edit Started',
   record_edit: 'Record Edited',
   record_delete: 'Record Deleted',
+  feed_list_view: 'Feed List Viewed',
+  feed_record_impression: 'Feed Record Impression',
+  feed_place_click: 'Feed Place Clicked',
+  feed_author_click: 'Feed Author Clicked',
+  feed_link_click: 'Feed Link Clicked',
+  feed_record_sheet_open: 'Feed Record Sheet Opened',
+  feed_filter_open: 'Feed Filter Opened',
+  feed_filter_select: 'Feed Filter Selected',
+  feed_filter_dismiss: 'Feed Filter Dismissed',
+  feed_filter_clear: 'Feed Filter Cleared',
+  feed_lastseason_view: 'Feed Last Season Banner Viewed',
+  feed_lastseason_notify_click: 'Feed Last Season Notify Clicked',
+  feed_lastseason_dismiss: 'Feed Last Season Banner Dismissed',
+  my_view: 'My Viewed',
+  profile_view: 'Profile Viewed',
+  dogam_card_click: 'Dogam Card Clicked',
+  dogam_item_click: 'Dogam Item Clicked',
+  dogam_view: 'Dogam Viewed',
+  dogam_year_select: 'Dogam Year Selected',
+  dogam_plant_view: 'Dogam Plant Viewed',
+  dogam_plant_year_select: 'Dogam Plant Year Selected',
+  dogam_plant_record_click: 'Dogam Plant Record Clicked',
+  dogam_plant_feed_click: 'Dogam Plant Feed Clicked',
+  dogam_plant_notify_click: 'Dogam Plant Notify Clicked',
   app_open: 'App Opened',
   web_vitals: null,
 }

@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { ChevronRight } from 'lucide-react'
@@ -19,6 +19,7 @@ import { useInfiniteScroll } from '@/hooks/useInfiniteScroll'
 import { FLOWER_TINT, findFeedFlower } from '@/constants/flower'
 import { collectionFlowerHref, toMonthDay } from '@/lib/utils/collection'
 import { shouldLoadMore } from '@/lib/utils/myRecords'
+import { track } from '@/lib/analytics'
 import { cn } from '@/lib/utils/cn'
 
 interface CollectionFlowerClientProps {
@@ -56,10 +57,21 @@ export function CollectionFlowerClient({ flower, year }: CollectionFlowerClientP
     shouldLoadMore(hasNextPage, isFetchingNextPage, isFetchNextPageError)
   )
 
+  // 기록을 받았을 때·해를 바꿔 새로 받았을 때 한 번씩 보낸다(dogam_plant_view). 기록 없음 화면은 record_count 0.
+  const viewedYear = head?.year
+  const recordCount = head?.recordCount
+  useEffect(() => {
+    if (viewedYear == null || recordCount == null) return
+    track('dogam_plant_view', { plant: flower, year: viewedYear, record_count: recordCount })
+  }, [flower, viewedYear, recordCount])
+
   const label = head?.displayName ?? meta?.label ?? ''
   const yearHref = (target: number) => collectionFlowerHref(flower, target)
   // '다른 사람 기록'(→ SCR-023d)·'작년 기록 보기'(→ SCR-023e)는 피드에 이 꽃 필터를 걸어 연다.
-  const openFeedWithFlower = () => {
+  const selectYear = (target: number) =>
+    track('dogam_plant_year_select', { plant: flower, year: target })
+  const openFeedWithFlower = (source: 'collected' | 'empty_lastyear') => {
+    track('dogam_plant_feed_click', { plant: flower, source })
     useFeedFlowerStore.getState().select(flower)
     router.push('/feed')
   }
@@ -80,13 +92,18 @@ export function CollectionFlowerClient({ flower, year }: CollectionFlowerClientP
         />
       ) : head.recordCount === 0 ? (
         <div className="flex flex-1 flex-col px-4 pt-4">
-          <CollectionYearChips years={head.years} selected={head.year} hrefFor={yearHref} />
+          <CollectionYearChips
+            years={head.years}
+            selected={head.year}
+            hrefFor={yearHref}
+            onSelect={selectYear}
+          />
           <CollectionFlowerEmpty
             flower={flower}
             label={label}
             image={meta?.image}
             typicalPeakFrom={head.typicalPeakFrom}
-            onViewLastYear={openFeedWithFlower}
+            onViewLastYear={() => openFeedWithFlower('empty_lastyear')}
           />
         </div>
       ) : (
@@ -127,11 +144,16 @@ export function CollectionFlowerClient({ flower, year }: CollectionFlowerClientP
           </div>
 
           <div className="flex h-9 items-center justify-between">
-            <CollectionYearChips years={head.years} selected={head.year} hrefFor={yearHref} />
+            <CollectionYearChips
+              years={head.years}
+              selected={head.year}
+              hrefFor={yearHref}
+              onSelect={selectYear}
+            />
             <button
               type="button"
               className="flex h-9 cursor-pointer items-center px-4 text-sm leading-normal font-medium text-gray-700"
-              onClick={openFeedWithFlower}
+              onClick={() => openFeedWithFlower('collected')}
             >
               다른 사람 기록
               <ChevronRight className="size-6" aria-hidden />
@@ -141,7 +163,13 @@ export function CollectionFlowerClient({ flower, year }: CollectionFlowerClientP
           <div>
             <div className="grid grid-cols-3 gap-1.5">
               {records.map((record) => (
-                <CollectionRecordThumb key={record.id} record={record} />
+                <CollectionRecordThumb
+                  key={record.id}
+                  record={record}
+                  onOpen={() =>
+                    track('dogam_plant_record_click', { record_id: record.id, plant: flower })
+                  }
+                />
               ))}
             </div>
             <InfiniteScrollFooter

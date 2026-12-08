@@ -41,6 +41,7 @@ export default function MyPage() {
   useEffect(() => {
     trackNotificationBadgeShown(unreadCount)
   }, [unreadCount])
+  useEffect(() => track('my_view', {}), [])
   const { data: favoriteData } = useFavoriteList()
   const savedSpots = (favoriteData?.favorites ?? []).slice(0, 3).map(toFavoriteSpotProps)
   const safeProfileImageUrl = toHttpsImageUrl(myPage?.profileImageUrl)

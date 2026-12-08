@@ -6,6 +6,7 @@ import { CollectionGrid } from '@/app/my/_components/CollectionGrid'
 import { useCollectionFlowers, useUserCollection } from '@/api/facades/collection'
 import type { CollectionItem } from '@/api/facades/collection'
 import { collectionFlowerHref, currentKoreaYear } from '@/lib/utils/collection'
+import { track } from '@/lib/analytics'
 import { cn } from '@/lib/utils/cn'
 
 interface CollectionSectionProps {
@@ -29,15 +30,21 @@ export function CollectionSection({ userId, isMine = false }: CollectionSectionP
   const items: CollectionItem[] =
     data?.items ?? (flowers ?? []).map((flower) => ({ ...flower, collected: false }))
 
-  const title = `${data?.year ?? currentKoreaYear()} 계절 도감`
+  const year = data?.year ?? currentKoreaYear()
+  const collectedCount = data?.collectedCount ?? 0
+  const title = `${year} 계절 도감`
   // 19종 목록도 못 받았으면(오프라인 등) '0 / 0' 대신 숫자를 비운다.
   const total = data?.totalCount ?? items.length
-  const count = total > 0 ? `${data?.collectedCount ?? 0} / ${total}` : ''
+  const count = total > 0 ? `${collectedCount} / ${total}` : ''
 
   return (
     <section className="mt-5 flex flex-col gap-2 px-4">
       {isMine ? (
-        <Link href="/my/collection" className="flex h-6 items-center justify-between">
+        <Link
+          href="/my/collection"
+          className="flex h-6 items-center justify-between"
+          onClick={() => track('dogam_card_click', { year, collected_count: collectedCount })}
+        >
           <h2 className={TITLE}>{title}</h2>
           <span className={cn('flex items-center gap-0.5', COUNT)}>
             {count}
@@ -51,7 +58,18 @@ export function CollectionSection({ userId, isMine = false }: CollectionSectionP
         </div>
       )}
       <div className="min-h-89">
-        <CollectionGrid items={items} hrefFor={isMine ? mineHref : undefined} />
+        <CollectionGrid
+          items={items}
+          hrefFor={isMine ? mineHref : undefined}
+          onItemClick={(item) =>
+            track('dogam_item_click', {
+              plant: item.flower,
+              year,
+              collected: item.collected,
+              source: 'my',
+            })
+          }
+        />
       </div>
       {!isMine && (
         <p className="text-xs leading-[1.4] tracking-[-0.02em] text-gray-500">

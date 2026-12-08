@@ -1,5 +1,5 @@
 import { type InfiniteData, useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
-import { track } from '@/lib/analytics'
+import { track, type FollowSource } from '@/lib/analytics'
 import { setAuthorFollowingInPages } from '@/lib/utils/feed'
 import {
   postUsersByUserIdFollow,
@@ -92,28 +92,29 @@ const setFeedAuthorFollowing = (
     (data) => setAuthorFollowingInPages(data, userId, following)
   )
 
-export const useFollow = () => {
+// source: 어느 화면의 팔로우 버튼인지(피드 카드·프로필). 분석 이벤트에만 쓴다.
+export const useFollow = (source?: FollowSource) => {
   const queryClient = useQueryClient()
   return useFollowGen({
     mutation: {
       onMutate: ({ userId }) => setFeedAuthorFollowing(queryClient, userId, true),
       onError: (_error, { userId }) => setFeedAuthorFollowing(queryClient, userId, false),
       onSuccess: (_res, { userId }) => {
-        track('follow', { target_user_id: userId })
+        track('follow', { target_user_id: userId, source })
         invalidateFollow(queryClient)
       },
     },
   })
 }
 
-export const useUnfollow = () => {
+export const useUnfollow = (source?: FollowSource) => {
   const queryClient = useQueryClient()
   return useUnfollowGen({
     mutation: {
       onMutate: ({ userId }) => setFeedAuthorFollowing(queryClient, userId, false),
       onError: (_error, { userId }) => setFeedAuthorFollowing(queryClient, userId, true),
       onSuccess: (_res, { userId }) => {
-        track('unfollow', { target_user_id: userId })
+        track('unfollow', { target_user_id: userId, source })
         invalidateFollow(queryClient)
       },
     },

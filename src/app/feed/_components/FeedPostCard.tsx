@@ -12,11 +12,13 @@ import { FeedLinkChip } from '@/app/feed/_components/FeedLinkChip'
 import { FeedReactionRow } from '@/app/feed/_components/FeedReactionRow'
 import { useReport } from '@/api/facades/report'
 import { useCarousel } from '@/hooks/useEmblaCarousel'
+import { useImpression } from '@/hooks/useImpression'
 import { useNearViewport } from '@/hooks/useNearViewport'
 import { usePhotoCarouselImages } from '@/hooks/usePhotoCarouselImages'
 import { useReactionToggle } from '@/hooks/useReactionToggle'
 import { useTrackPhotoSwipe } from '@/hooks/useTrackPhotoSwipe'
 import { useDrawerStore } from '@/stores/useDrawerStore'
+import { track } from '@/lib/analytics'
 import { buildReportRequest, isFollowingAuthor } from '@/lib/utils/feed'
 import { formatPostedAt, formatVisitDate } from '@/lib/utils/feedDate'
 import { BLOOM_LABEL, toSummaryImages } from '@/lib/utils/spotRecordToFeed'
@@ -63,6 +65,13 @@ export const FeedPostCard = memo(function FeedPostCard({
   const { emblaRef, selectedIndex, scrollSnaps } = useCarousel({ loop: true, active: isNear })
   const { shouldRenderImage, onImageSettled } = usePhotoCarouselImages(images.length, selectedIndex)
   useTrackPhotoSwipe(selectedIndex, record.id, images.length, 'feed_list')
+  useImpression(visibilityRef, () =>
+    track('feed_record_impression', {
+      record_id: record.id,
+      plant: record.plants.map((plant) => plant.name),
+      visit_year: record.visitedDate ? Number(record.visitedDate.slice(0, 4)) : undefined,
+    })
+  )
 
   // 서버가 사진 크기를 주지 않아 첫 사진을 받은 뒤에 가로 사진인지 안다. 받기 전에는 세로(글이 사진 위)로 둔다.
   const [isLandscape, setLandscape] = useState(false)
@@ -75,7 +84,8 @@ export const FeedPostCard = memo(function FeedPostCard({
   const postedAt = formatPostedAt(record.publishedAt ?? record.createdAt)
   const visitDate = formatVisitDate(record.visitedDate ?? record.createdAt)
 
-  const openSheet = () =>
+  const openSheet = (source: 'more' | 'reaction_more') => {
+    track('feed_record_sheet_open', { record_id: record.id, source })
     openFeedRecordDrawer({
       record,
       isOwner,
@@ -84,6 +94,7 @@ export const FeedPostCard = memo(function FeedPostCard({
       onDelete: () => onDelete(record.id),
       onReport: () => setReportModalOpen(true),
     })
+  }
 
   const handleReportSubmit = (reason: CreateReportRequestReason, detail?: string) => {
     report.mutate(
@@ -107,6 +118,7 @@ export const FeedPostCard = memo(function FeedPostCard({
             href={`/users/${record.user.id}`}
             rel="nofollow"
             className="flex h-11 min-w-0 items-center gap-2"
+            onClick={() => track('feed_author_click', { author_id: record.user.id })}
           >
             <span className="relative flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gray-800">
               {authorImageUrl ? (
@@ -129,7 +141,11 @@ export const FeedPostCard = memo(function FeedPostCard({
         </div>
 
         {record.memo && (
-          <button type="button" onClick={openSheet} className="flex w-full cursor-pointer text-left">
+          <button
+            type="button"
+            onClick={() => openSheet('more')}
+            className="flex w-full cursor-pointer text-left"
+          >
             {/* 2줄 말줄임 끝에 '더보기'를 붙인다: 왼쪽 float 높이를 (2줄 - 1줄)로 잡아 '더보기'를 마지막 줄 오른쪽에 내린다. */}
             <span className="line-clamp-2 text-sm leading-normal tracking-[-0.02em] wrap-anywhere text-white before:float-right before:h-[calc(100%-1.5em)] before:content-['']">
               <span className="float-right clear-both pl-1 text-gray-400">더보기</span>
@@ -142,14 +158,14 @@ export const FeedPostCard = memo(function FeedPostCard({
       <div className="flex flex-col gap-2">
         {record.contentLink && (
           <div className="no-scrollbar flex w-full gap-1 overflow-x-auto">
-            <FeedLinkChip link={record.contentLink} enabled={isNear} />
+            <FeedLinkChip recordId={record.id} link={record.contentLink} enabled={isNear} />
           </div>
         )}
         <FeedReactionRow
           recordId={record.id}
           overview={overview}
           onToggle={toggle}
-          onOpenSheet={openSheet}
+          onOpenSheet={() => openSheet('reaction_more')}
         />
       </div>
     </div>
@@ -216,7 +232,13 @@ export const FeedPostCard = memo(function FeedPostCard({
 
         {/* 장소 · 방문일 · 상태 — 어떤 비율에서도 위쪽 12px */}
         <div className="absolute top-3 right-14 left-3 flex items-center gap-1.5">
-          <Link href={`/spot/${record.spotId}`} className={cn(OVERLAY_CHIP, 'min-w-0 pr-3')}>
+          <Link
+            href={`/spot/${record.spotId}`}
+            className={cn(OVERLAY_CHIP, 'min-w-0 pr-3')}
+            onClick={() =>
+              track('feed_place_click', { record_id: record.id, place_id: record.spotId })
+            }
+          >
             <Image
               src="/icons/Pin.svg"
               alt=""

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button/Button'
 import { useFlowerAlerts, useSubscribeFlowerAlert } from '@/api/facades/flower-alert'
 import type { CollectionFlower } from '@/api/facades/collection'
 import { toPeakLabel, withTopicParticle } from '@/lib/utils/collection'
+import { track } from '@/lib/analytics'
 
 interface CollectionFlowerEmptyProps {
   flower: CollectionFlower
@@ -34,8 +35,10 @@ export function CollectionFlowerEmpty({
   const showsNotify =
     !!alerts && !alerts.includes(flower) && !subscribe.isPending && !subscribe.isSuccess
 
-  const handleNotify = () =>
+  const handleNotify = () => {
+    track('dogam_plant_notify_click', { plant: flower })
     subscribe.mutate({ flower }, { onError: () => toast.error('알림을 신청하지 못했어요') })
+  }
 
   return (
     <>

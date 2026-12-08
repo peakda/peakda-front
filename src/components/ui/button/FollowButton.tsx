@@ -5,16 +5,19 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button/Button'
 import { useFollow, useUnfollow } from '@/api/facades/user-follow'
 import { useRequireLogin } from '@/hooks/useRequireLogin'
+import type { FollowSource } from '@/lib/analytics'
 
 interface Props {
   userId?: number
   initialFollowing?: boolean
+  // 분석 이벤트(follow·unfollow)에 붙일 화면 구분
+  source?: FollowSource
 }
 
-export function FollowButton({ userId, initialFollowing = false }: Props) {
+export function FollowButton({ userId, initialFollowing = false, source }: Props) {
   const [following, setFollowing] = useState(initialFollowing)
-  const followMutation = useFollow()
-  const unfollowMutation = useUnfollow()
+  const followMutation = useFollow(source)
+  const unfollowMutation = useUnfollow(source)
   const requireLogin = useRequireLogin()
 
   useEffect(() => setFollowing(initialFollowing), [initialFollowing, userId])

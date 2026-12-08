@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import { X } from 'lucide-react'
 import { toast } from 'sonner'
@@ -8,6 +8,7 @@ import type { CollectionFlower } from '@/api/facades/collection'
 import { useSubscribeFlowerAlert } from '@/api/facades/flower-alert'
 import { useRequireLogin } from '@/hooks/useRequireLogin'
 import { dismissLastSeasonBanner, isLastSeasonBannerDismissed } from '@/lib/utils/feedSeason'
+import { track } from '@/lib/analytics'
 
 interface FeedSeasonBannerProps {
   flower: CollectionFlower
@@ -25,17 +26,28 @@ export function FeedSeasonBanner({ flower, image, seasonStart, alertSubscribed }
   const subscribe = useSubscribeFlowerAlert()
   const requireLogin = useRequireLogin()
 
+  // 배너가 실제로 보일 때만(이미 닫은 시즌이면 제외) 한 번 보낸다.
+  useEffect(() => {
+    if (!isLastSeasonBannerDismissed(flower, seasonStart)) track('feed_lastseason_view', { plant: flower })
+  }, [flower, seasonStart])
+
   if (isDismissed) return null
 
   // 구독하면 버튼만 숨긴다(사용자 결정 2026-12-07 — 토스트·구독 후 화면이 Figma 에 없다).
   // 응답 전부터 숨기고, 실패하면 다시 보인다.
   const showsNotify = !alertSubscribed && !subscribe.isPending && !subscribe.isSuccess
 
+  // 누른 순간 보낸다(로그인 여부 무관). 비로그인은 이후 로그인 시트로 간다.
+  const handleNotifyClick = () => {
+    track('feed_lastseason_notify_click', { plant: flower })
+    requireLogin(handleNotify)
+  }
   const handleNotify = () =>
     subscribe.mutate({ flower }, { onError: () => toast.error('소식 받기를 신청하지 못했어요') })
 
   // 닫아도 작년 기록 피드는 그대로다.
   const handleDismiss = () => {
+    track('feed_lastseason_dismiss', { plant: flower })
     dismissLastSeasonBanner(flower, seasonStart)
     setIsDismissed(true)
   }
@@ -52,7 +64,7 @@ export function FeedSeasonBanner({ flower, image, seasonStart, alertSubscribed }
         {showsNotify && (
           <button
             type="button"
-            onClick={() => requireLogin(handleNotify)}
+            onClick={handleNotifyClick}
             className="relative cursor-pointer text-[13px] leading-[1.4] font-semibold tracking-[0.01em] text-green-300 after:absolute after:-inset-y-2 after:right-0 after:-left-2"
           >
             소식 받기

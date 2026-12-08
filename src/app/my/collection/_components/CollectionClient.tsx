@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect } from 'react'
 import { Header } from '@/components/ui/layout/Header'
 import { LeftArrow } from '@/components/ui/button/LeftArrow'
 import { QueryFeedback } from '@/components/ui/display/QueryFeedback'
@@ -9,6 +10,7 @@ import { useCurrentUser } from '@/api/facades/auth'
 import { useUserCollection } from '@/api/facades/collection'
 import type { CollectionItem } from '@/api/facades/collection'
 import { collectionFlowerHref, groupBySeason } from '@/lib/utils/collection'
+import { track } from '@/lib/analytics'
 import { cn } from '@/lib/utils/cn'
 
 interface CollectionClientProps {
@@ -25,6 +27,15 @@ export function CollectionClient({ year }: CollectionClientProps) {
   const { data, isError: isCollectionError, refetch } = useUserCollection(me?.id, year)
   const isError = isMeError || isCollectionError
   const retry = () => void (isMeError ? refetchMe() : refetch())
+
+  // 도감을 받았을 때·해를 바꿔 새로 받았을 때 한 번씩 보낸다(dogam_view).
+  const viewedYear = data?.year
+  const collectedCount = data?.collectedCount
+  const totalCount = data?.totalCount
+  useEffect(() => {
+    if (viewedYear == null || collectedCount == null || totalCount == null) return
+    track('dogam_view', { year: viewedYear, collected_count: collectedCount, total: totalCount })
+  }, [viewedYear, collectedCount, totalCount])
 
   // 연도 칩은 최신순이고 올해가 항상 들어 있다 — 맨 앞이 올해다.
   const isThisYear = !!data && data.year === data.years[0]
@@ -50,7 +61,12 @@ export function CollectionClient({ year }: CollectionClientProps) {
         />
       ) : (
         <div className="flex flex-col gap-7 px-4 pt-3">
-          <CollectionYearChips years={data.years} selected={data.year} hrefFor={yearHref} />
+          <CollectionYearChips
+            years={data.years}
+            selected={data.year}
+            hrefFor={yearHref}
+            onSelect={(selected) => track('dogam_year_select', { year: selected })}
+          />
 
           <div className="flex flex-col gap-2.5">
             <p className="text-xl leading-[1.4] font-semibold tracking-[-0.01em] text-gray-950">
@@ -83,7 +99,18 @@ export function CollectionClient({ year }: CollectionClientProps) {
                   {group.collectedCount} / {group.items.length}
                 </span>
               </h2>
-              <CollectionGrid items={group.items} hrefFor={hrefFor} />
+              <CollectionGrid
+                items={group.items}
+                hrefFor={hrefFor}
+                onItemClick={(item) =>
+                  track('dogam_item_click', {
+                    plant: item.flower,
+                    year: data.year,
+                    collected: item.collected,
+                    source: 'dogam',
+                  })
+                }
+              />
             </section>
           ))}
         </div>

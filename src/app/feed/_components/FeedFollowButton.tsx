@@ -14,8 +14,8 @@ interface FeedFollowButtonProps {
 // 팔로우 상태는 피드 목록 캐시가 들고 있고, useFollow·useUnfollow 가 응답 전에 캐시를 먼저 바꾼다.
 // '팔로잉'을 누르면 확인 시트 없이 바로 취소한다(사용자 결정 2026-12-06).
 export function FeedFollowButton({ userId, following }: FeedFollowButtonProps) {
-  const follow = useFollow()
-  const unfollow = useUnfollow()
+  const follow = useFollow('feed')
+  const unfollow = useUnfollow('feed')
   const requireLogin = useRequireLogin()
   const isPending = follow.isPending || unfollow.isPending
 

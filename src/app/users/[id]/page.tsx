@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import { useParams } from 'next/navigation'
 import { toast } from 'sonner'
@@ -16,11 +16,13 @@ import { useBlockUser, useUnblockUser } from '@/api/facades/user-block'
 import { toProfileStats } from '@/lib/utils/userProfile'
 import { toMyRecordThumb } from '@/lib/utils/spotRecordToFeed'
 import { toHttpsImageUrl } from '@/lib/utils/imageUrl'
+import { track } from '@/lib/analytics'
 
 export default function UserProfilePage() {
   const params = useParams<{ id: string }>()
   const userId = Number(params.id)
   const { data: profile } = useUserProfile(userId)
+  useEffect(() => track('profile_view', { owner_id: userId }), [userId])
 
   const [menuOpen, setMenuOpen] = useState(false)
   // 차단 여부는 프로필 응답(blocked)을 따르고, 이 화면에서 차단/해제한 뒤에만 로컬 값으로 덮어쓴다.
@@ -109,7 +111,7 @@ export default function UserProfilePage() {
         <span className="text-text-primary flex-1 text-lg font-semibold">
           {profile?.nickname ?? ''}
         </span>
-        {profile && <FollowButton userId={userId} initialFollowing={profile.following} />}
+        {profile && <FollowButton userId={userId} initialFollowing={profile.following} source="profile" />}
       </div>
 
       {/* 통계 */}

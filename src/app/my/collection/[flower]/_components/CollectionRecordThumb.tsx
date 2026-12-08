@@ -7,6 +7,8 @@ import { cn } from '@/lib/utils/cn'
 
 interface CollectionRecordThumbProps {
   record: CollectionRecord
+  // 칸을 눌렀을 때. 분석 이벤트용이다.
+  onOpen?: () => void
 }
 
 const BADGE = 'absolute flex items-center text-xs leading-[1.4] font-medium tracking-[0.01em]'
@@ -20,11 +22,12 @@ const STAGE_BADGE: Record<keyof typeof BLOOM_LABEL, string> = {
 }
 
 // 꽃별 기록 그리드 한 칸 (SCR-024l my_feed). 누르면 기록 상세로 간다.
-export function CollectionRecordThumb({ record }: CollectionRecordThumbProps) {
+export function CollectionRecordThumb({ record, onOpen }: CollectionRecordThumbProps) {
   const photo = record.coverPhoto
   return (
     <Link
       href={`/feed/${record.id}`}
+      onClick={onOpen}
       className="relative block aspect-square overflow-hidden rounded-lg bg-gray-200 drop-shadow-[0px_6px_8px_rgba(0,0,0,0.08)]"
     >
       {photo && (

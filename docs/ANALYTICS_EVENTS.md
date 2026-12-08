@@ -86,8 +86,32 @@ PM 공유용 전체 설계(퍼널·대시보드·예정 이벤트 포함): https
 | `feed_view` | Feed Viewed | 기록 상세 진입 | `record_id`, `spot_id` |
 | ~~`feed_tab_change`~~ | Feed Tab Changed | **2026-12 폐기** — 피드 v8(SCR-023)에서 상단 탭(전체·관심 식물·팔로잉)이 없어졌다. 이전 데이터 조회용으로만 남긴다 | `tab` |
 | `feed_photo_swipe` | Feed Photos Swiped | 기록 사진을 넘김. 기록(카드)당 처음 1회만 | `record_id`, `photo_count`, `surface`(feed_list/feed_detail) |
+| `feed_list_view` | Feed List Viewed | 피드 탭 진입 | `filter_plant`(걸려 있던 꽃 필터의 꽃 키. 없으면 생략) |
+| `feed_record_impression` | Feed Record Impression | 피드 카드가 절반 이상, 1초 동안 보임. 카드당 1회 (`src/hooks/useImpression.ts`) | `record_id`, `plant`(목록, 기록에 붙은 식물 이름), `visit_year` |
+| `feed_author_click` | Feed Author Clicked | 피드 카드의 작성자(프로필·닉네임)를 눌러 프로필로 | `author_id` |
+| `feed_place_click` | Feed Place Clicked | 피드 카드 사진 위 장소 칩을 눌러 명소 상세로 | `record_id`, `place_id` |
+| `feed_link_click` | Feed Link Clicked | 기록의 링크를 눌러 외부로 이동 | `record_id`, `source`(card: 카드의 링크 칩 / sheet: 기록 정보 시트) |
+| `feed_record_sheet_open` | Feed Record Sheet Opened | 피드 카드에서 기록 정보 시트(SCR-023a)를 엶 | `record_id`, `source`(more: 본문 '더보기' / reaction_more: 반응 '+N') |
+| `feed_filter_open` | Feed Filter Opened | 피드 헤더의 꽃 필터 칩을 눌러 '식물 종류' 시트를 엶 | `current_plant`(걸려 있는 꽃 키. 없으면 생략) |
+| `feed_filter_select` | Feed Filter Selected | '식물 종류' 시트에서 꽃을 고름 | `plant`(꽃 키), `index`(시트 안 순서, 0부터) |
+| `feed_filter_dismiss` | Feed Filter Dismissed | '식물 종류' 시트를 고르지 않고 닫음 | — |
+| `feed_filter_clear` | Feed Filter Cleared | 꽃 필터 해제 | `plant`, `source`(x: 칩의 ✕ / season_end: 저장돼 있던 필터의 시즌이 끝나 자동 해제) |
+| `feed_lastseason_view` | Feed Last Season Banner Viewed | 작년 기록 배너(SCR-023e)가 보임. 이미 닫은 시즌이면 보내지 않는다 | `plant` |
+| `feed_lastseason_notify_click` | Feed Last Season Notify Clicked | 배너의 '소식 받기'를 누른 순간 (로그인 여부 무관, 신청 성공과 별개) | `plant` |
+| `feed_lastseason_dismiss` | Feed Last Season Banner Dismissed | 배너 닫기 | `plant` |
 | `reaction_add` / `reaction_remove` | Reaction Added / Reaction Removed | 리액션 성공 | `record_id`, `reaction_type`(이모지 키, 예: `u:2764-fe0f`. 2026-11 v2 전환 전 값은 `HEART`·`SMILE`) |
-| `follow` / `unfollow` | User Followed / User Unfollowed | 팔로우 성공 | `target_user_id` |
+| `follow` / `unfollow` | User Followed / User Unfollowed | 팔로우 성공 | `target_user_id`, `source`(feed: 피드 카드 / profile: 타인 프로필. 그 밖의 화면은 생략) |
+| `my_view` | My Viewed | 마이 화면 진입 | — |
+| `profile_view` | Profile Viewed | 타인 프로필 진입 | `owner_id` |
+| `dogam_card_click` | Dogam Card Clicked | 마이의 계절 도감 제목 줄을 눌러 도감 전체로 | `year`, `collected_count` |
+| `dogam_item_click` | Dogam Item Clicked | 도감의 꽃 칸을 눌러 꽃별 기록으로 (눌리지 않는 칸은 세지 않음) | `plant`(꽃 키), `year`, `collected`, `source`(my: 마이 카드 / dogam: 도감 전체) |
+| `dogam_view` | Dogam Viewed | 도감 전체(SCR-024j·k)를 받았을 때. 해를 바꿔 새로 받으면 다시 보낸다 | `year`, `collected_count`, `total` |
+| `dogam_year_select` | Dogam Year Selected | 도감 전체에서 다른 해를 고름 | `year` |
+| `dogam_plant_view` | Dogam Plant Viewed | 꽃별 기록(SCR-024l·m)을 받았을 때. 해를 바꿔 새로 받으면 다시 보낸다. 기록 없음 화면은 `record_count` 0 | `plant`, `year`, `record_count` |
+| `dogam_plant_year_select` | Dogam Plant Year Selected | 꽃별 기록에서 다른 해를 고름 | `plant`, `year` |
+| `dogam_plant_record_click` | Dogam Plant Record Clicked | 꽃별 기록의 사진 칸을 눌러 기록 상세로 | `record_id`, `plant` |
+| `dogam_plant_feed_click` | Dogam Plant Feed Clicked | 꽃별 기록에서 이 꽃 필터를 건 피드로 이동 | `plant`, `source`(collected: '다른 사람 기록' / empty_lastyear: 기록 없음 화면의 '작년 기록 보기') |
+| `dogam_plant_notify_click` | Dogam Plant Notify Clicked | 기록 없음 화면의 '피기 시작하면 알림 받기'를 누른 순간 (신청 성공과 별개) | `plant` |
 | `report_submit` | Report Submitted | 신고 성공 | `target_type` |
 | `push_permission` | Push Permission Responded | 앱 알림 권한 응답 | `result` |
 | `push_open` | Push Opened | 앱 푸시를 눌러 들어옴 | `notification_type` |
@@ -99,6 +123,22 @@ PM 공유용 전체 설계(퍼널·대시보드·예정 이벤트 포함): https
 | `app_open` | App Opened | 앱을 백그라운드에 30분 이상 두었다가 다시 엶 (새로 켜면 페이지뷰가 잡음) | — |
 | `web_vitals` | (보내지 않음) | Core Web Vitals. GA 전용 | `metric_name`, `metric_value`, `metric_rating`, `metric_id`, `navigation_type` |
 | (Mixpanel 전용) | Activation Action | `spot_save`·`bloom_alert_on`·`record_create`를 보낼 때 함께 보낸다 (`track()` 안의 `ACTIVATION_ACTIONS`) | `action`(spot_saved/bloom_alert_enabled/record_created) |
+
+### 피드 v8·계절 도감 — Figma 명세와 다른 점
+
+Figma SCR-023·024 의 📊 Events 를 기준으로 넣었고(2026-12-08), 아래만 다르다.
+
+| Figma | 코드 | 이유 |
+| --- | --- | --- |
+| `feed_view` (피드 탭 진입) | `feed_list_view` | `feed_view`는 기록 상세 진입으로 이미 쓰고 있어 이름을 나눴다 |
+| `feed_reaction_add` / `feed_reaction_remove` | `reaction_add` / `reaction_remove` | 기존 이벤트 유지 |
+| `follow_click` / `unfollow_click` | `follow` / `unfollow` + `source` | 기존 이벤트 유지, 속성만 추가 |
+| `feed_place_save` / `feed_place_alert` | `spot_save`·`spot_unsave` / `bloom_alert_on`·`bloom_alert_off` | 기존 이벤트 유지 |
+| `feed_photo_swipe`의 `index` | 보내지 않음 | 기존 이벤트 유지(카드당 첫 1회, `photo_count`·`surface`) |
+| `feed_chrome_hidden` / `feed_chrome_shown` | 보내지 않음 | 스크롤할 때마다 생겨 양이 많다(무료 한도 월 100만 이벤트) |
+| `feed_reaction_list_open`, `profile_dogam_item_click` | 보내지 않음 | 해당 동작이 아직 구현되지 않았다(반응 남긴 사람 목록, 타인 도감 칸 이동) |
+| `feed_record_impression`의 `has_ad_link`, `feed_link_click`의 `link_type`·`is_ad`, `dogam_plant_view`의 `in_season` | 보내지 않음 | 프론트가 받는 데이터에 해당 값이 없다 |
+| `feed_record_sheet_open`의 `source`(더보기·링크+N) | `more` / `reaction_more` | 링크는 하나만 보여 '+N'이 없고, 시트를 여는 '+N'은 반응 쪽에 있다 |
 
 ## 지표 정의 (Mixpanel 에서 설정)
 
