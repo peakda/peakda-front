@@ -107,7 +107,7 @@ PM 공유용 전체 설계(퍼널·대시보드·예정 이벤트 포함): https
 | `dogam_item_click` | Dogam Item Clicked | 도감의 꽃 칸을 눌러 꽃별 기록으로 (눌리지 않는 칸은 세지 않음) | `plant`(꽃 키), `year`, `collected`, `source`(my: 마이 카드 / dogam: 도감 전체) |
 | `dogam_view` | Dogam Viewed | 도감 전체(SCR-024j·k)를 받았을 때. 해를 바꿔 새로 받으면 다시 보낸다 | `year`, `collected_count`, `total` |
 | `dogam_year_select` | Dogam Year Selected | 도감 전체에서 다른 해를 고름 | `year` |
-| `dogam_plant_view` | Dogam Plant Viewed | 꽃별 기록(SCR-024l·m)을 받았을 때. 해를 바꿔 새로 받으면 다시 보낸다. 기록 없음 화면은 `record_count` 0 | `plant`, `year`, `record_count` |
+| `dogam_plant_view` | Dogam Plant Viewed | 꽃별 기록(SCR-024l·m)을 받았을 때. 해를 바꿔 새로 받으면 다시 보낸다. 기록 없음 화면은 `record_count` 0이고, 꽃 시즌 상태를 받은 뒤에 보낸다 | `plant`, `year`, `record_count`, `in_season`(기록 없음 화면만. 오늘이 그 꽃의 이번 시즌 안인지, `GET /api/v2/feed/season`의 `inSeason`. 시즌 조회 실패 시 생략) |
 | `dogam_plant_year_select` | Dogam Plant Year Selected | 꽃별 기록에서 다른 해를 고름 | `plant`, `year` |
 | `dogam_plant_record_click` | Dogam Plant Record Clicked | 꽃별 기록의 사진 칸을 눌러 기록 상세로 | `record_id`, `plant` |
 | `dogam_plant_feed_click` | Dogam Plant Feed Clicked | 꽃별 기록에서 이 꽃 필터를 건 피드로 이동 | `plant`, `source`(collected: '다른 사람 기록' / empty_lastyear: 기록 없음 화면의 '작년 기록 보기') |
@@ -137,7 +137,7 @@ Figma SCR-023·024 의 📊 Events 를 기준으로 넣었고(2026-12-08), 아�
 | `feed_photo_swipe`의 `index` | 보내지 않음 | 기존 이벤트 유지(카드당 첫 1회, `photo_count`·`surface`) |
 | `feed_chrome_hidden` / `feed_chrome_shown` | 보내지 않음 | 스크롤할 때마다 생겨 양이 많다(무료 한도 월 100만 이벤트) |
 | `feed_reaction_list_open`, `profile_dogam_item_click` | 보내지 않음 | 해당 동작이 아직 구현되지 않았다(반응 남긴 사람 목록, 타인 도감 칸 이동) |
-| `feed_record_impression`의 `has_ad_link`, `feed_link_click`의 `link_type`·`is_ad`, `dogam_plant_view`의 `in_season` | 보내지 않음 | 프론트가 받는 데이터에 해당 값이 없다 |
+| `feed_record_impression`의 `has_ad_link`, `feed_link_click`의 `link_type`·`is_ad` | 보내지 않음 | 프론트가 받는 데이터에 해당 값이 없다 |
 | `feed_record_sheet_open`의 `source`(더보기·링크+N) | `more` / `reaction_more` | 링크는 하나만 보여 '+N'이 없고, 시트를 여는 '+N'은 반응 쪽에 있다 |
 
 ## 지표 정의 (Mixpanel 에서 설정)

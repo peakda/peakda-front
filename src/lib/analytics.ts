@@ -165,7 +165,8 @@ interface AnalyticsEvents {
   dogam_item_click: { plant: string; year: number; collected: boolean; source: 'my' | 'dogam' }
   dogam_view: { year: number; collected_count: number; total: number }
   dogam_year_select: { year: number }
-  dogam_plant_view: { plant: string; year: number; record_count: number }
+  // in_season 은 기록 없음 화면(SCR-024m)에서만 보낸다(Figma 024m 에만 있다). 오늘이 그 꽃의 이번 시즌 안인지.
+  dogam_plant_view: { plant: string; year: number; record_count: number; in_season?: boolean }
   dogam_plant_year_select: { plant: string; year: number }
   dogam_plant_record_click: { record_id: number; plant: string }
   // source: 기록 있음 화면의 '다른 사람 기록'(collected) · 기록 없음 화면의 '작년 기록 보기'(empty_lastyear)

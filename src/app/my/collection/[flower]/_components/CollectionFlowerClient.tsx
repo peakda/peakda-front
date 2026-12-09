@@ -13,6 +13,7 @@ import { CollectionFlowerEmpty } from '@/app/my/collection/[flower]/_components/
 import { CollectionRecordThumb } from '@/app/my/collection/[flower]/_components/CollectionRecordThumb'
 import { useCurrentUser } from '@/api/facades/auth'
 import { useUserCollectionFlowerInfinite } from '@/api/facades/collection'
+import { useFeedSeason } from '@/api/facades/feed'
 import type { CollectionFlower } from '@/api/facades/collection'
 import { useFeedFlowerStore } from '@/stores/useFeedFlowerStore'
 import { useInfiniteScroll } from '@/hooks/useInfiniteScroll'
@@ -58,12 +59,22 @@ export function CollectionFlowerClient({ flower, year }: CollectionFlowerClientP
   )
 
   // 기록을 받았을 때·해를 바꿔 새로 받았을 때 한 번씩 보낸다(dogam_plant_view). 기록 없음 화면은 record_count 0.
+  // 기록 없음 화면에서는 꽃 시즌 상태(in_season)를 받은 뒤에 보낸다. 시즌 조회가 실패하면 in_season 없이 보낸다.
   const viewedYear = head?.year
   const recordCount = head?.recordCount
+  const isEmpty = recordCount === 0
+  const season = useFeedSeason(isEmpty ? flower : null)
+  const inSeason = isEmpty ? season.data?.inSeason : undefined
+  const isSeasonPending = isEmpty && season.isPending
   useEffect(() => {
-    if (viewedYear == null || recordCount == null) return
-    track('dogam_plant_view', { plant: flower, year: viewedYear, record_count: recordCount })
-  }, [flower, viewedYear, recordCount])
+    if (viewedYear == null || recordCount == null || isSeasonPending) return
+    track('dogam_plant_view', {
+      plant: flower,
+      year: viewedYear,
+      record_count: recordCount,
+      in_season: inSeason,
+    })
+  }, [flower, viewedYear, recordCount, isSeasonPending, inSeason])
 
   const label = head?.displayName ?? meta?.label ?? ''
   const yearHref = (target: number) => collectionFlowerHref(flower, target)
