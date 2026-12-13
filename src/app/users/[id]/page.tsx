@@ -6,6 +6,7 @@ import { useParams } from 'next/navigation'
 import { toast } from 'sonner'
 import { MoreHorizontal } from 'lucide-react'
 import { Header } from '@/components/ui/layout/Header'
+import { LazyDrawer } from '@/components/ui/layout/LazyDrawer'
 import { LeftArrow } from '@/components/ui/button/LeftArrow'
 import { ProfileStats } from '@/app/my/_components/ProfileStats'
 import { CollectionSection } from '@/app/my/_components/CollectionSection'
@@ -127,6 +128,9 @@ export default function UserProfilePage() {
 
       {/* 내 기록 */}
       <MyRecordSection records={records} count={profile?.stats.recordCount} canRecord={false} />
+
+      {/* 팔로우 취소 확인 시트(SCR-023i 와 같은 모달) */}
+      <LazyDrawer />
     </div>
   )
 }

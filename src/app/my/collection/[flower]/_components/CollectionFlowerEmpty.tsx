@@ -1,8 +1,8 @@
 'use client'
 
 import Image from 'next/image'
+import Link from 'next/link'
 import { toast } from 'sonner'
-import { Button } from '@/components/ui/button/Button'
 import { useFlowerAlerts, useSubscribeFlowerAlert } from '@/api/facades/flower-alert'
 import type { CollectionFlower } from '@/api/facades/collection'
 import { toPeakLabel, withTopicParticle } from '@/lib/utils/collection'
@@ -14,21 +14,26 @@ interface CollectionFlowerEmptyProps {
   image: string | undefined
   // 평년 절정 시작(MM-dd). 없는 꽃(튤립·메밀꽃·은행나무·트리 명소)은 시기 문구를 숨긴다.
   typicalPeakFrom: string | null | undefined
-  onViewLastYear: () => void
+  // 이 꽃의 이번 시즌 기록(전체 사용자)이 있는지. 시즌 조회 전이면 undefined — 버튼이 바뀌지 않게 그리지 않는다.
+  // 시즌 기간이 없는 꽃(서버 null)은 false 로 넘어와 '작년 기록 보기'다(기획 확인 대기 — FEED_V8_DOGAM_PLANNING_REVIEW).
+  hasThisSeasonRecords: boolean | undefined
+  onViewFeed: (source: 'empty_lastyear' | 'empty_thisseason') => void
 }
 
-// 꽃별 기록 — 기록 없음 (SCR-024m). 그림·문구는 남은 공간 가운데, 버튼은 하단 고정.
-// 제철 여부는 구분하지 않고 같은 화면을 쓴다(사용자 결정 2026-12-07).
+// 꽃별 기록 — 기록 없음 (SCR-024m·m-1·m-2). 그림·문구는 남은 공간 가운데, 버튼은 하단 고정.
+// 버튼 위계: 주 '이미 다녀왔다면 기록하기'(lg Primary) → 보조 '피기 시작하면 알림 받기'(lg Outline)
+// → 링크 '작년 기록 보기'·'이번 시즌 기록 보기'(sm Ghost). 제철인 꽃도 기록이 없으면 이 화면이다.
 export function CollectionFlowerEmpty({
   flower,
   label,
   image,
   typicalPeakFrom,
-  onViewLastYear,
+  hasThisSeasonRecords,
+  onViewFeed,
 }: CollectionFlowerEmptyProps) {
   const peak = toPeakLabel(typicalPeakFrom)
 
-  // 알림을 이미 신청했거나 방금 신청하면 주 버튼만 숨긴다 — 피드 '소식 받기'와 같다(사용자 결정 2026-12-07).
+  // 알림을 이미 신청했거나 방금 신청하면 알림 버튼만 숨긴다 — 피드 '소식 받기'와 같다.
   // 구독 목록을 받기 전에는 버튼이 떴다 사라지지 않게 그리지 않는다.
   const { data: alerts } = useFlowerAlerts(true)
   const subscribe = useSubscribeFlowerAlert()
@@ -37,12 +42,19 @@ export function CollectionFlowerEmpty({
 
   const handleNotify = () => {
     track('dogam_plant_notify_click', { plant: flower })
-    subscribe.mutate({ flower }, { onError: () => toast.error('알림을 신청하지 못했어요') })
+    // 신청하면 버튼을 숨기고 Success 토스트(2.5초)를 띄운다(SCR-024m-1).
+    subscribe.mutate(
+      { flower },
+      {
+        onSuccess: () => toast.success('피기 시작하면 알려드릴게요', { duration: 2500 }),
+        onError: () => toast.error('알림을 신청하지 못했어요'),
+      }
+    )
   }
 
   return (
     <>
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 pb-40 text-center">
+      <div className="flex flex-1 flex-col items-center justify-center gap-4 pb-52 text-center">
         <span className="flex size-18 items-center justify-center rounded-full bg-gray-50">
           {image && (
             <Image
@@ -66,21 +78,31 @@ export function CollectionFlowerEmpty({
         </div>
       </div>
 
-      <div className="fixed right-0 bottom-0 left-0 z-10 mx-auto flex max-w-107.5 flex-col gap-2 bg-white px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+      <div className="bg-bg-primary fixed right-0 bottom-0 left-0 z-10 mx-auto flex max-w-107.5 flex-col gap-2 px-4 pt-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
+        <Link
+          href="/record"
+          className="flex h-12 w-full items-center justify-center rounded-2xl bg-green-300 px-4 text-[15px] leading-[1.4] font-medium text-gray-50"
+        >
+          이미 다녀왔다면 기록하기
+        </Link>
         {showsNotify && (
-          <Button
-            variant="filled"
-            color="primary"
-            size="lg"
-            className="rounded-2xl"
+          <button
+            type="button"
             onClick={handleNotify}
+            className="border-border-secondary bg-bg-primary text-text-tertiary flex h-12 w-full cursor-pointer items-center justify-center rounded-2xl border px-4 text-[15px] leading-[1.4] font-medium"
           >
             피기 시작하면 알림 받기
-          </Button>
+          </button>
         )}
-        <Button size="lg" className="rounded-2xl text-gray-500" onClick={onViewLastYear}>
-          작년 기록 보기
-        </Button>
+        {hasThisSeasonRecords !== undefined && (
+          <button
+            type="button"
+            onClick={() => onViewFeed(hasThisSeasonRecords ? 'empty_thisseason' : 'empty_lastyear')}
+            className="text-text-secondary flex h-9 w-full cursor-pointer items-center justify-center rounded-[10px] px-4 text-sm leading-[1.4] font-medium"
+          >
+            {hasThisSeasonRecords ? '이번 시즌 기록 보기' : '작년 기록 보기'}
+          </button>
+        )}
       </div>
     </>
   )

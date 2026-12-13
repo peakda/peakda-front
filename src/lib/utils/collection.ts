@@ -8,8 +8,14 @@ export const currentKoreaYear = (now = Date.now()) =>
   new Date(now + 9 * 60 * 60 * 1000).getUTCFullYear()
 
 // 꽃별 기록 화면 주소. 꽃 키는 소문자로 쓴다(/my/collection/cherry). year 를 빼면 서버가 올해로 준다.
-export function collectionFlowerHref(flower: CollectionFlower, year?: number): string {
-  const path = `/my/collection/${flower.toLowerCase()}`
+// ownerId 를 주면 그 사람의 꽃별 기록(SCR-024o, /users/{id}/collection/cherry)이다.
+export function collectionFlowerHref(
+  flower: CollectionFlower,
+  year?: number,
+  ownerId?: number
+): string {
+  const base = ownerId ? `/users/${ownerId}/collection` : '/my/collection'
+  const path = `${base}/${flower.toLowerCase()}`
   return year ? `${path}?year=${year}` : path
 }
 

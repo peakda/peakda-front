@@ -11,6 +11,7 @@ import { LogoutDrawerContent } from './LogoutDrawerContent'
 import { WithdrawDrawerContent } from './WithdrawDrawerContent'
 import { SaveSpotDrawerContent } from './SaveSpotDrawerContent'
 import { DeleteConfirmDrawerContent } from './DeleteConfirmDrawerContent'
+import { UnfollowConfirmDrawerContent } from '@/components/ui/layout/UnfollowConfirmDrawerContent'
 import { ReactionDrawerContent } from './ReactionDrawerContent'
 import { ReactionAllDrawerContent } from './ReactionAllDrawerContent'
 import { FeedRecordDrawerContent } from './FeedRecordDrawerContent'
@@ -59,6 +60,7 @@ export function Drawer() {
     saveSpotData,
     dateSelectData,
     deleteConfirmData,
+    unfollowConfirmData,
     reactionData,
     reactionAllData,
     feedRecordData,
@@ -73,6 +75,7 @@ export function Drawer() {
       saveSpotData: s.saveSpotData,
       dateSelectData: s.dateSelectData,
       deleteConfirmData: s.deleteConfirmData,
+      unfollowConfirmData: s.unfollowConfirmData,
       reactionData: s.reactionData,
       reactionAllData: s.reactionAllData,
       feedRecordData: s.feedRecordData,
@@ -198,20 +201,22 @@ export function Drawer() {
           ? snap
           : 400
 
-  // 로그아웃 / 회원탈퇴 / 찜 확인 / 촬영일자 선택 / 삭제 확인 / 반응 추가 / 전체 반응 / 피드 기록 시트 / 피드 식물 종류 시트: snap 없이 콘텐츠 높이에 맞춰 올라오는 바텀시트
+  // 로그아웃 / 회원탈퇴 / 찜 확인 / 촬영일자 선택 / 삭제 확인 / 팔로우 취소 확인 / 반응 추가 / 전체 반응 / 피드 기록 시트 / 피드 식물 종류 시트: snap 없이 콘텐츠 높이에 맞춰 올라오는 바텀시트
   if (
     type === 'logout' ||
     type === 'withdraw' ||
     type === 'save-spot' ||
     type === 'date-select' ||
     type === 'delete-confirm' ||
+    type === 'unfollow-confirm' ||
     type === 'reaction' ||
     type === 'reaction-all' ||
     type === 'feed-record' ||
     type === 'feed-flower'
   ) {
-    // 피드 식물 종류 시트만 어두운 배경이다 (SCR-023c).
-    const isDark = type === 'feed-flower'
+    // 피드 식물 종류 시트(SCR-023c)와 피드에서 연 팔로우 취소 확인(SCR-023i)은 어두운 배경이다.
+    const isDark =
+      type === 'feed-flower' || (type === 'unfollow-confirm' && !!unfollowConfirmData?.isDark)
     const title =
       type === 'logout'
         ? '로그아웃'
@@ -221,7 +226,9 @@ export function Drawer() {
             ? '촬영일자 선택'
             : type === 'delete-confirm'
               ? '삭제 확인'
-              : type === 'reaction'
+              : type === 'unfollow-confirm'
+                ? '팔로우 취소 확인'
+                : type === 'reaction'
                 ? '반응 추가'
                 : type === 'reaction-all'
                   ? '전체 반응'
@@ -239,7 +246,9 @@ export function Drawer() {
             ? '방문 기록에 사용할 촬영일자를 선택합니다.'
             : type === 'delete-confirm'
               ? '선택한 항목을 삭제할지 확인합니다.'
-              : type === 'reaction'
+              : type === 'unfollow-confirm'
+                ? '이 사용자의 팔로우를 취소할지 확인합니다.'
+                : type === 'reaction'
                 ? '기록에 남길 이모지 반응을 선택합니다.'
                 : type === 'reaction-all'
                   ? '기록에 남겨진 모든 이모지 반응입니다.'
@@ -284,6 +293,12 @@ export function Drawer() {
               <DeleteConfirmDrawerContent
                 onConfirm={deleteConfirmData.onConfirm}
                 onClose={closeDrawer}
+              />
+            ) : type === 'unfollow-confirm' && unfollowConfirmData ? (
+              <UnfollowConfirmDrawerContent
+                onConfirm={unfollowConfirmData.onConfirm}
+                onClose={closeDrawer}
+                isDark={unfollowConfirmData.isDark}
               />
             ) : type === 'reaction' && reactionData ? (
               <ReactionDrawerContent

@@ -164,13 +164,28 @@ interface AnalyticsEvents {
   dogam_card_click: { year: number; collected_count: number }
   dogam_item_click: { plant: string; year: number; collected: boolean; source: 'my' | 'dogam' }
   dogam_view: { year: number; collected_count: number; total: number }
-  dogam_year_select: { year: number }
+  // 연도 목록(SCR-024n) 진입 · 연도 행 누름. 도감 화면의 연도 칩(dogam_year_select)은 없어졌다(기획 답변 2026-12-11).
+  dogam_year_list_view: Record<string, never>
+  dogam_year_click: { year: number; is_current_year: boolean }
+  // 타인 프로필 도감 칸(SCR-024h). 미수집 칸도 collected=false 로 보낸다(사용자 결정 2026-12-13).
+  profile_dogam_item_click: { owner_id: number; plant: string; collected: boolean }
   // in_season 은 기록 없음 화면(SCR-024m)에서만 보낸다(Figma 024m 에만 있다). 오늘이 그 꽃의 이번 시즌 안인지.
-  dogam_plant_view: { plant: string; year: number; record_count: number; in_season?: boolean }
+  // owner_id 는 타인 꽃별 기록(SCR-024o)일 때만.
+  dogam_plant_view: {
+    plant: string
+    year: number
+    record_count: number
+    in_season?: boolean
+    owner_id?: number
+  }
   dogam_plant_year_select: { plant: string; year: number }
   dogam_plant_record_click: { record_id: number; plant: string }
   // source: 기록 있음 화면의 '다른 사람 기록'(collected) · 기록 없음 화면의 '작년 기록 보기'(empty_lastyear)
-  dogam_plant_feed_click: { plant: string; source: 'collected' | 'empty_lastyear' }
+  //   · '이번 시즌 기록 보기'(empty_thisseason, SCR-024m-2)
+  dogam_plant_feed_click: {
+    plant: string
+    source: 'collected' | 'empty_lastyear' | 'empty_thisseason'
+  }
   dogam_plant_notify_click: { plant: string }
   // 앱을 백그라운드에서 다시 연 것. 새로 켠 경우는 페이지뷰가 잡으므로 보내지 않는다.
   app_open: Record<string, never>
@@ -276,7 +291,9 @@ const MIXPANEL_EVENT_NAMES: Record<keyof AnalyticsEvents, string | null> = {
   dogam_card_click: 'Dogam Card Clicked',
   dogam_item_click: 'Dogam Item Clicked',
   dogam_view: 'Dogam Viewed',
-  dogam_year_select: 'Dogam Year Selected',
+  dogam_year_list_view: 'Dogam Year List Viewed',
+  dogam_year_click: 'Dogam Year Clicked',
+  profile_dogam_item_click: 'Profile Dogam Item Clicked',
   dogam_plant_view: 'Dogam Plant Viewed',
   dogam_plant_year_select: 'Dogam Plant Year Selected',
   dogam_plant_record_click: 'Dogam Plant Record Clicked',

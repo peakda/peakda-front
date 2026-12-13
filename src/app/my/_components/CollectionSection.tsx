@@ -12,7 +12,8 @@ import { cn } from '@/lib/utils/cn'
 interface CollectionSectionProps {
   // 도감 주인. 비로그인 My 처럼 아직 모르면 19칸을 회색으로 보여준다.
   userId: number | undefined
-  // 내 도감이면 제목 줄·칸이 계절 도감 화면으로 이어진다. 남의 프로필(SCR-024h)에서는 보기만 한다.
+  // 내 도감이면 제목 줄·칸이 계절 도감 화면으로 이어진다.
+  // 남의 프로필(SCR-024h)에서는 수집 칸만 그 사람의 꽃별 기록(SCR-024o)으로 가고, 미수집 칸은 동작 없다.
   isMine?: boolean
 }
 
@@ -36,21 +37,29 @@ export function CollectionSection({ userId, isMine = false }: CollectionSectionP
   // 19종 목록도 못 받았으면(오프라인 등) '0 / 0' 대신 숫자를 비운다.
   const total = data?.totalCount ?? items.length
   const count = total > 0 ? `${collectedCount} / ${total}` : ''
+  const othersHref = (item: CollectionItem) =>
+    item.collected && userId ? collectionFlowerHref(item.flower, year, userId) : undefined
 
   return (
     <section className="mt-5 flex flex-col gap-2 px-4">
       {isMine ? (
-        <Link
-          href="/my/collection"
-          className="flex h-6 items-center justify-between"
-          onClick={() => track('dogam_card_click', { year, collected_count: collectedCount })}
-        >
-          <h2 className={TITLE}>{title}</h2>
-          <span className={cn('flex items-center gap-0.5', COUNT)}>
+        // 제목(올해) → 올해 도감(SCR-024j) · 개수 '6 / 19 >'(전체 보기) → 연도 목록(SCR-024n)
+        <div className="flex h-6 items-center justify-between">
+          <Link
+            href="/my/collection"
+            onClick={() => track('dogam_card_click', { year, collected_count: collectedCount })}
+          >
+            <h2 className={TITLE}>{title}</h2>
+          </Link>
+          <Link
+            href="/my/collection/years"
+            aria-label="계절 도감 전체 보기"
+            className={cn('flex items-center gap-0.5', COUNT)}
+          >
             {count}
             <ChevronRight className="size-4" aria-hidden />
-          </span>
-        </Link>
+          </Link>
+        </div>
       ) : (
         <div className="flex h-6 items-center justify-between">
           <h2 className={TITLE}>{title}</h2>
@@ -60,14 +69,27 @@ export function CollectionSection({ userId, isMine = false }: CollectionSectionP
       <div className="min-h-89">
         <CollectionGrid
           items={items}
-          hrefFor={isMine ? mineHref : undefined}
-          onItemClick={(item) =>
-            track('dogam_item_click', {
-              plant: item.flower,
-              year,
-              collected: item.collected,
-              source: 'my',
-            })
+          hrefFor={isMine ? mineHref : othersHref}
+          onItemClick={
+            isMine
+              ? (item) =>
+                  track('dogam_item_click', {
+                    plant: item.flower,
+                    year,
+                    collected: item.collected,
+                    source: 'my',
+                  })
+              : undefined
+          }
+          onAnyItemClick={
+            !isMine && userId
+              ? (item) =>
+                  track('profile_dogam_item_click', {
+                    owner_id: userId,
+                    plant: item.flower,
+                    collected: item.collected,
+                  })
+              : undefined
           }
         />
       </div>

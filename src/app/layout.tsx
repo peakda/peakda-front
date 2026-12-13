@@ -79,8 +79,10 @@ export default function RootLayout({
       </head>
       <body vaul-drawer-wrapper="" className="bg-gray-100" suppressHydrationWarning>
         {/* 앱 화면은 430px 모바일 틀로 감싼다. 반응형인 랜딩 페이지(data-landing)만 틀을 풀고,
-            overflow-hidden 이 있으면 sticky 헤더가 붙지 않아 overflow 도 함께 푼다. */}
-        <div className="relative mx-auto flex min-h-dvh w-full max-w-107.5 flex-col overflow-hidden bg-[#FFFFFF] has-[[data-landing]]:max-w-none has-[[data-landing]]:overflow-visible">
+            overflow-hidden 이 있으면 sticky 헤더가 붙지 않아 overflow 도 함께 푼다.
+            릴스형 피드(data-feed-reels)는 창 스크롤에 스냅을 거는데, overflow-hidden 틀은 스크롤 컨테이너라 스냅을 가로챈다 —
+            스크롤 컨테이너를 만들지 않는 clip 으로 바꾼다. */}
+        <div className="relative mx-auto flex min-h-dvh w-full max-w-107.5 flex-col overflow-hidden bg-[#FFFFFF] has-[[data-feed-reels]]:overflow-clip has-[[data-landing]]:max-w-none has-[[data-landing]]:overflow-visible">
           <Providers>
             <main className="flex flex-1 flex-col">{children}</main>
           </Providers>

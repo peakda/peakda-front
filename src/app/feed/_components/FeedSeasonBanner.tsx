@@ -33,7 +33,7 @@ export function FeedSeasonBanner({ flower, image, seasonStart, alertSubscribed }
 
   if (isDismissed) return null
 
-  // 구독하면 버튼만 숨긴다(사용자 결정 2026-12-07 — 토스트·구독 후 화면이 Figma 에 없다).
+  // 구독하면 버튼만 숨긴다(배너는 그대로). 성공 토스트는 handleNotify 에서 띄운다(SCR-023e-1).
   // 응답 전부터 숨기고, 실패하면 다시 보인다.
   const showsNotify = !alertSubscribed && !subscribe.isPending && !subscribe.isSuccess
 
@@ -42,8 +42,15 @@ export function FeedSeasonBanner({ flower, image, seasonStart, alertSubscribed }
     track('feed_lastseason_notify_click', { plant: flower })
     requireLogin(handleNotify)
   }
+  // 신청하면 버튼을 숨기고 Success 토스트(2.5초)를 띄운다(SCR-023e-1).
   const handleNotify = () =>
-    subscribe.mutate({ flower }, { onError: () => toast.error('소식 받기를 신청하지 못했어요') })
+    subscribe.mutate(
+      { flower },
+      {
+        onSuccess: () => toast.success('피기 시작하면 알려드릴게요', { duration: 2500 }),
+        onError: () => toast.error('알림을 신청하지 못했어요'),
+      }
+    )
 
   // 닫아도 작년 기록 피드는 그대로다.
   const handleDismiss = () => {

@@ -19,7 +19,7 @@ export interface TimingMeta {
  */
 export const TIMINGS: TimingMeta[] = [
   { key: 'PEAK_NOW', label: '절정', subLabel: '지금 피크에요!', status: 'PEAK' },
-  { key: 'STARTING', label: '피기시작', subLabel: '1~2주 내 절정', status: 'STARTED' },
+  { key: 'STARTING', label: '피기 시작', subLabel: '1~2주 내 절정', status: 'STARTED' },
   { key: 'EARLY', label: '이르다', subLabel: '미리 계획 중', status: 'PREPARING' },
 ]
 

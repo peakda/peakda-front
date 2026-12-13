@@ -5,7 +5,6 @@ import { Header } from '@/components/ui/layout/Header'
 import { LeftArrow } from '@/components/ui/button/LeftArrow'
 import { QueryFeedback } from '@/components/ui/display/QueryFeedback'
 import { CollectionGrid } from '@/app/my/_components/CollectionGrid'
-import { CollectionYearChips } from '@/app/my/collection/_components/CollectionYearChips'
 import { useCurrentUser } from '@/api/facades/auth'
 import { useUserCollection } from '@/api/facades/collection'
 import type { CollectionItem } from '@/api/facades/collection'
@@ -18,9 +17,8 @@ interface CollectionClientProps {
   year: number | undefined
 }
 
-const yearHref = (year: number) => `/my/collection?year=${year}`
-
 // 계절 도감 (SCR-024j 올해 · SCR-024k 지난 해). 도감은 해마다 새로 시작하고 지난 해는 읽기 전용이다.
+// 헤더는 'YYYY 계절 도감'이고 연도 칩은 없다 — 다른 해는 연도 목록(SCR-024n)에서 고른다(기획 답변 2026-12-11).
 export function CollectionClient({ year }: CollectionClientProps) {
   // 도감 API 는 주인 id 가 필요하다. 내 정보를 못 받으면 도감 조회가 시작되지 않으므로 그 실패도 오류로 보여준다.
   const { data: me, isError: isMeError, refetch: refetchMe } = useCurrentUser()
@@ -37,7 +35,7 @@ export function CollectionClient({ year }: CollectionClientProps) {
     track('dogam_view', { year: viewedYear, collected_count: collectedCount, total: totalCount })
   }, [viewedYear, collectedCount, totalCount])
 
-  // 연도 칩은 최신순이고 올해가 항상 들어 있다 — 맨 앞이 올해다.
+  // 서버의 연도 목록은 최신순이고 올해가 항상 들어 있다 — 맨 앞이 올해다.
   const isThisYear = !!data && data.year === data.years[0]
   // 수집한 칸은 그해 기록(SCR-024l)으로. 미수집 칸은 올해만 SCR-024m 으로 가고 지난 해에는 눌리지 않는다(사용자 결정 2026-12-07).
   const hrefFor = (item: CollectionItem) =>
@@ -50,7 +48,11 @@ export function CollectionClient({ year }: CollectionClientProps) {
       <div className="h-14">
         <Header
           left={<LeftArrow />}
-          center={<div className="text-[15px] font-medium text-[#000000]">계절 도감</div>}
+          center={
+            <div className="text-[15px] font-medium text-[#000000]">
+              {data ? `${data.year} 계절 도감` : '계절 도감'}
+            </div>
+          }
         />
       </div>
 
@@ -61,13 +63,6 @@ export function CollectionClient({ year }: CollectionClientProps) {
         />
       ) : (
         <div className="flex flex-col gap-7 px-4 pt-3">
-          <CollectionYearChips
-            years={data.years}
-            selected={data.year}
-            hrefFor={yearHref}
-            onSelect={(selected) => track('dogam_year_select', { year: selected })}
-          />
-
           <div className="flex flex-col gap-2.5">
             <p className="text-xl leading-[1.4] font-semibold tracking-[-0.01em] text-gray-950">
               {data.year}년에 {data.collectedCount}종을 만났어요

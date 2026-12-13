@@ -33,7 +33,9 @@ interface FeedClientProps {
 }
 
 // 피드 v8 (SCR-023). 전체·관심 식물·팔로잉 탭은 없어졌다 — 헤더는 '피드' + 꽃 필터 칩 + 검색.
+// 한 화면에 기록 1개(릴스형) — 창 스크롤에 위아래 스냅을 건다(globals.css 의 html:has([data-feed-reels])).
 // 아래로 스크롤하면 헤더·내비를 숨기고, 위로 올리거나 맨 위에 닿으면 다시 보인다(SCR-023b).
+// 숨김 여부는 data-chrome 으로 내려 카드의 미디어 영역이 CSS 로 넓어진다(카드 memo 를 깨지 않으려고 prop 으로 넘기지 않는다).
 export function FeedClient({ initialPage }: FeedClientProps) {
   const router = useRouter()
   const isChromeHidden = useHideOnScroll()
@@ -106,9 +108,23 @@ export function FeedClient({ initialPage }: FeedClientProps) {
     [openDeleteConfirmDrawer, deleteRecord]
   )
 
+  const banner = showsLastSeasonBanner && flowerMeta && (
+    <FeedSeasonBanner
+      key={`${flower}:${season.seasonStart}`}
+      flower={flower}
+      image={flowerMeta.image}
+      seasonStart={season.seasonStart ?? ''}
+      alertSubscribed={season.alertSubscribed}
+    />
+  )
+
   return (
-    <div className="relative flex min-h-screen flex-col bg-gray-950 pt-12 pb-[calc(6rem+env(safe-area-inset-bottom))]">
-      {/* 루트 레이아웃 틀이 overflow-hidden 이라 sticky 는 붙지 않는다. Nav 처럼 fixed 로 두고 pt-12 로 자리를 비운다. */}
+    <div
+      data-feed-reels
+      data-chrome={isChromeHidden ? 'hidden' : 'shown'}
+      className="group/feed relative flex min-h-dvh flex-col bg-gray-950"
+    >
+      {/* 헤더는 Nav 처럼 fixed 로 카드 위에 얹는다. 카드의 미디어 영역이 헤더 아래(top-12)에서 시작한다. */}
       <header
         inert={isChromeHidden}
         className={cn(
@@ -140,25 +156,20 @@ export function FeedClient({ initialPage }: FeedClientProps) {
         </div>
       </header>
 
-      {showsLastSeasonBanner && flowerMeta && (
-        <FeedSeasonBanner
-          key={`${flower}:${season.seasonStart}`}
-          flower={flower}
-          image={flowerMeta.image}
-          seasonStart={season.seasonStart ?? ''}
-          alertSubscribed={season.alertSubscribed}
-        />
-      )}
-
       {isLoading ? (
-        <div aria-busy="true" aria-label="피드 불러오는 중">
+        <div aria-busy="true" aria-label="피드 불러오는 중" className="pt-12">
           <FeedCardSkeleton />
           <FeedCardSkeleton />
         </div>
       ) : isError && records.length === 0 ? (
-        <QueryFeedback state="error" onRetry={() => void refetch()} />
+        <div className="pt-12">
+          <QueryFeedback state="error" onRetry={() => void refetch()} />
+        </div>
       ) : records.length === 0 ? (
-        <p className="py-10 text-center text-sm text-gray-400">아직 피드가 없어요</p>
+        <div className="pt-12">
+          {banner}
+          <p className="py-10 text-center text-sm text-gray-400">아직 피드가 없어요</p>
+        </div>
       ) : (
         <>
           <div>
@@ -170,14 +181,24 @@ export function FeedClient({ initialPage }: FeedClientProps) {
                 isOwner={record.user.id === currentUser?.id}
                 onEdit={handleEdit}
                 onDelete={handleDelete}
+                banner={idx === 0 ? banner : undefined}
               />
             ))}
           </div>
-          <InfiniteScrollFooter
-            sentinelRef={sentinelRef}
-            isLoading={isFetchingNextPage}
-            onRetry={isFetchNextPageError ? () => void fetchNextPage() : undefined}
-          />
+          {/* 마지막 카드 다음 자리. 불러오는 중·다시 시도가 있을 때만 스냅 자리를 주고 내비 높이만큼 띄운다.
+              평소에는 스냅 자리가 없어 마지막 카드에서 멈춘다(빈 여백에 멈추지 않게). */}
+          <div
+            className={cn(
+              (isFetchingNextPage || isFetchNextPageError) &&
+                'snap-end pb-[calc(6rem+env(safe-area-inset-bottom))]'
+            )}
+          >
+            <InfiniteScrollFooter
+              sentinelRef={sentinelRef}
+              isLoading={isFetchingNextPage}
+              onRetry={isFetchNextPageError ? () => void fetchNextPage() : undefined}
+            />
+          </div>
         </>
       )}
 

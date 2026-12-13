@@ -16,6 +16,7 @@ type DrawerType =
   | 'reaction-all'
   | 'feed-record'
   | 'feed-flower'
+  | 'unfollow-confirm'
 
 export interface SaveSpotData {
   spotId: number
@@ -36,6 +37,12 @@ export interface DeleteConfirmData {
   onConfirm: () => void
 }
 
+/** 팔로우 취소 확인 (SCR-023i). '팔로우 취소'를 눌렀을 때만 onConfirm 이 불린다 */
+export interface UnfollowConfirmData {
+  onConfirm: () => void
+  isDark: boolean
+}
+
 export interface ReactionData {
   recordId: number
   /** 내가 이미 남긴 리액션의 이모지 키 — 시트에서 선택 상태로 표시한다 */
@@ -51,7 +58,8 @@ export interface ReactionAllData {
 
 /** 피드 v8 카드의 '더보기'·반응 +N 으로 여는 기록 시트 (SCR-023a) */
 export interface FeedRecordData {
-  record: FeedRecordSummaryResponse
+  // 시트가 쓰는 값만 받는다 — 도감 타인 꽃별 기록(SCR-024o)은 기록 상세 응답에서 이 값을 채워 연다.
+  record: Pick<FeedRecordSummaryResponse, 'id' | 'spotId' | 'spotName' | 'memo' | 'contentLink'>
   isOwner: boolean
   // 시트의 반응 칩은 카드의 반응 상태를 바꾼다(카드가 낙관적 반영·롤백을 맡는다).
   onReact: ReactionData['onSelect']
@@ -70,6 +78,7 @@ interface DrawerState {
   saveSpotData: SaveSpotData | null
   dateSelectData: DateSelectData | null
   deleteConfirmData: DeleteConfirmData | null
+  unfollowConfirmData: UnfollowConfirmData | null
   reactionData: ReactionData | null
   reactionAllData: ReactionAllData | null
   feedRecordData: FeedRecordData | null
@@ -81,6 +90,7 @@ interface DrawerState {
   openSaveSpotDrawer: (data: SaveSpotData) => void
   openDateSelectDrawer: (value: string, onSelect: (value: string) => void) => void
   openDeleteConfirmDrawer: (onConfirm: () => void) => void
+  openUnfollowConfirmDrawer: (data: UnfollowConfirmData) => void
   openReactionDrawer: (data: ReactionData) => void
   openReactionAllDrawer: (data: ReactionAllData) => void
   openFeedRecordDrawer: (data: FeedRecordData) => void
@@ -101,6 +111,7 @@ export const useDrawerStore = create<DrawerState>((set) => ({
   saveSpotData: null,
   dateSelectData: null,
   deleteConfirmData: null,
+  unfollowConfirmData: null,
   reactionData: null,
   reactionAllData: null,
   feedRecordData: null,
@@ -121,6 +132,8 @@ export const useDrawerStore = create<DrawerState>((set) => ({
     set({ isOpen: true, type: 'date-select', dateSelectData: { value, onSelect }, snapHeight: 0 }),
   openDeleteConfirmDrawer: (onConfirm) =>
     set({ isOpen: true, type: 'delete-confirm', deleteConfirmData: { onConfirm }, snapHeight: 0 }),
+  openUnfollowConfirmDrawer: (data) =>
+    set({ isOpen: true, type: 'unfollow-confirm', unfollowConfirmData: data, snapHeight: 0 }),
   openReactionDrawer: (data) =>
     set({ isOpen: true, type: 'reaction', reactionData: data, snapHeight: 0 }),
   openReactionAllDrawer: (data) =>

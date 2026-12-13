@@ -97,6 +97,17 @@ export const useFeedDetail = (id: number | undefined, initialRecord?: FeedRecord
   })
 }
 
+// 기록 상세를 필요할 때 한 번 받는다 — 도감 타인 꽃별 기록(SCR-024o)에서 기록 시트(SCR-023a)를 열 때.
+// 상세 화면(useFeedDetail)과 같은 캐시를 쓰므로 5분 안에 다시 열면 새로 받지 않는다.
+export const useFetchFeedDetail = () => {
+  const queryClient = useQueryClient()
+  return (id: number) =>
+    queryClient.fetchQuery({
+      queryKey: getGetV2FeedByIdQueryKey(id),
+      queryFn: ({ signal }) => feedDetailApi(id, { signal }),
+    })
+}
+
 // 꽃 필터의 이번 시즌 상태(SCR-023e 작년 기록 배너·시즌 종료 시 필터 해제·'소식 받기' 상태). 비로그인 호출 가능.
 // hasCurrentSeasonRecords 는 다른 사용자가 첫 기록을 올리면 바뀌므로 전역 5분을 따르지 않는다 (CLAUDE.md API 호출 규칙).
 export const useFeedSeason = (flower: CollectionFlower | null) =>

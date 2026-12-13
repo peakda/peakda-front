@@ -5,15 +5,19 @@ import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { ChevronRight } from 'lucide-react'
 import { Header } from '@/components/ui/layout/Header'
+import { LazyDrawer } from '@/components/ui/layout/LazyDrawer'
+import { ReportModal } from '@/components/ui/card/ReportModal'
 import { LeftArrow } from '@/components/ui/button/LeftArrow'
 import { InfiniteScrollFooter } from '@/components/ui/display/InfiniteScrollFooter'
 import { QueryFeedback } from '@/components/ui/display/QueryFeedback'
 import { CollectionYearChips } from '@/app/my/collection/_components/CollectionYearChips'
 import { CollectionFlowerEmpty } from '@/app/my/collection/[flower]/_components/CollectionFlowerEmpty'
 import { CollectionRecordThumb } from '@/app/my/collection/[flower]/_components/CollectionRecordThumb'
+import { useRecordSheetFromDetail } from '@/app/my/collection/[flower]/_components/useRecordSheetFromDetail'
 import { useCurrentUser } from '@/api/facades/auth'
 import { useUserCollectionFlowerInfinite } from '@/api/facades/collection'
 import { useFeedSeason } from '@/api/facades/feed'
+import { useUserProfile } from '@/api/facades/user-profile'
 import type { CollectionFlower } from '@/api/facades/collection'
 import { useFeedFlowerStore } from '@/stores/useFeedFlowerStore'
 import { useInfiniteScroll } from '@/hooks/useInfiniteScroll'
@@ -27,14 +31,21 @@ interface CollectionFlowerClientProps {
   flower: CollectionFlower
   // 주소의 ?year=. 없으면 서버가 올해로 준다.
   year: number | undefined
+  // 다른 사람의 꽃별 기록(SCR-024o)이면 그 사람 id. 없으면 내 기록이다.
+  ownerId?: number
 }
 
-// 꽃별 기록 (SCR-024l 기록 있음 · SCR-024m 기록 없음).
-export function CollectionFlowerClient({ flower, year }: CollectionFlowerClientProps) {
+// 꽃별 기록 (SCR-024l 기록 있음 · SCR-024m 기록 없음 · SCR-024o 타인).
+// 타인 화면은 내 화면과 같은 양식이고 제목만 '닉네임님의 꽃 기록'이다. 기록을 누르면 상세 대신 기록 시트(SCR-023a)를 연다.
+export function CollectionFlowerClient({ flower, year, ownerId }: CollectionFlowerClientProps) {
   const router = useRouter()
   const meta = findFeedFlower(flower)
   // 도감 API 는 주인 id 가 필요하다. 내 정보를 못 받으면 기록 조회가 시작되지 않으므로 그 실패도 오류로 보여준다.
-  const { data: me, isError: isMeError, refetch: refetchMe } = useCurrentUser()
+  // 타인 화면은 주인 id 가 주소에 있어 내 정보를 기다리지 않는다.
+  const { data: me, isError: isMyInfoError, refetch: refetchMe } = useCurrentUser()
+  const isMeError = !ownerId && isMyInfoError
+  const { data: owner } = useUserProfile(ownerId)
+  const sheet = useRecordSheetFromDetail()
   const {
     data,
     isError: isRecordsError,
@@ -43,7 +54,7 @@ export function CollectionFlowerClient({ flower, year }: CollectionFlowerClientP
     isFetchingNextPage,
     isFetchNextPageError,
     fetchNextPage,
-  } = useUserCollectionFlowerInfinite(me?.id, flower, year)
+  } = useUserCollectionFlowerInfinite(ownerId ?? me?.id, flower, year)
   const isError = isMeError || isRecordsError
   const retry = () => void (isMeError ? refetchMe() : refetch())
 
@@ -62,7 +73,8 @@ export function CollectionFlowerClient({ flower, year }: CollectionFlowerClientP
   // 기록 없음 화면에서는 꽃 시즌 상태(in_season)를 받은 뒤에 보낸다. 시즌 조회가 실패하면 in_season 없이 보낸다.
   const viewedYear = head?.year
   const recordCount = head?.recordCount
-  const isEmpty = recordCount === 0
+  // 기록 없음(SCR-024m)은 내 화면에만 있다 — 타인 화면은 기록이 있는 꽃 칸에서만 들어온다.
+  const isEmpty = recordCount === 0 && !ownerId
   const season = useFeedSeason(isEmpty ? flower : null)
   const inSeason = isEmpty ? season.data?.inSeason : undefined
   const isSeasonPending = isEmpty && season.isPending
@@ -73,15 +85,17 @@ export function CollectionFlowerClient({ flower, year }: CollectionFlowerClientP
       year: viewedYear,
       record_count: recordCount,
       in_season: inSeason,
+      owner_id: ownerId,
     })
-  }, [flower, viewedYear, recordCount, isSeasonPending, inSeason])
+  }, [flower, viewedYear, recordCount, isSeasonPending, inSeason, ownerId])
 
   const label = head?.displayName ?? meta?.label ?? ''
-  const yearHref = (target: number) => collectionFlowerHref(flower, target)
-  // '다른 사람 기록'(→ SCR-023d)·'작년 기록 보기'(→ SCR-023e)는 피드에 이 꽃 필터를 걸어 연다.
+  const title = ownerId && owner ? `${owner.nickname}님의 ${label} 기록` : `${label} 기록`
+  const yearHref = (target: number) => collectionFlowerHref(flower, target, ownerId)
+  // '다른 사람 기록'·'이번 시즌 기록 보기'(→ SCR-023d)·'작년 기록 보기'(→ SCR-023e)는 피드에 이 꽃 필터를 걸어 연다.
   const selectYear = (target: number) =>
     track('dogam_plant_year_select', { plant: flower, year: target })
-  const openFeedWithFlower = (source: 'collected' | 'empty_lastyear') => {
+  const openFeedWithFlower = (source: 'collected' | 'empty_lastyear' | 'empty_thisseason') => {
     track('dogam_plant_feed_click', { plant: flower, source })
     useFeedFlowerStore.getState().select(flower)
     router.push('/feed')
@@ -92,7 +106,7 @@ export function CollectionFlowerClient({ flower, year }: CollectionFlowerClientP
       <div className="h-14">
         <Header
           left={<LeftArrow />}
-          center={<div className="text-[15px] font-medium text-[#000000]">{label} 기록</div>}
+          center={<div className="text-[15px] font-medium text-[#000000]">{title}</div>}
         />
       </div>
 
@@ -101,6 +115,11 @@ export function CollectionFlowerClient({ flower, year }: CollectionFlowerClientP
           state={isError ? 'error' : 'loading'}
           onRetry={isError ? retry : undefined}
         />
+      ) : head.recordCount === 0 && ownerId ? (
+        // Figma 에 타인 기록 없음 화면이 없다(기획 확인 대기). 버튼 없이 문구만 둔다.
+        <p className="py-20 text-center text-base leading-normal text-gray-500">
+          아직 {label} 기록이 없어요
+        </p>
       ) : head.recordCount === 0 ? (
         <div className="flex flex-1 flex-col px-4 pt-4">
           <CollectionYearChips
@@ -114,7 +133,10 @@ export function CollectionFlowerClient({ flower, year }: CollectionFlowerClientP
             label={label}
             image={meta?.image}
             typicalPeakFrom={head.typicalPeakFrom}
-            onViewLastYear={() => openFeedWithFlower('empty_lastyear')}
+            hasThisSeasonRecords={
+              season.isPending ? undefined : season.data?.hasCurrentSeasonRecords === true
+            }
+            onViewFeed={openFeedWithFlower}
           />
         </div>
       ) : (
@@ -180,6 +202,7 @@ export function CollectionFlowerClient({ flower, year }: CollectionFlowerClientP
                   onOpen={() =>
                     track('dogam_plant_record_click', { record_id: record.id, plant: flower })
                   }
+                  onSelect={ownerId ? () => void sheet.open(record.id) : undefined}
                 />
               ))}
             </div>
@@ -190,6 +213,19 @@ export function CollectionFlowerClient({ flower, year }: CollectionFlowerClientP
             />
           </div>
         </div>
+      )}
+
+      {ownerId && (
+        <>
+          {sheet.reportRecordId != null && (
+            <ReportModal
+              onSubmit={sheet.submitReport}
+              onCancel={sheet.closeReport}
+              isSubmitting={sheet.isReporting}
+            />
+          )}
+          <LazyDrawer />
+        </>
       )}
     </div>
   )

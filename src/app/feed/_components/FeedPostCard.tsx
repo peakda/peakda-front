@@ -1,6 +1,6 @@
 'use client'
 
-import { memo, useState } from 'react'
+import { memo, useState, type ReactNode } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { toast } from 'sonner'
@@ -21,7 +21,7 @@ import { useDrawerStore } from '@/stores/useDrawerStore'
 import { track } from '@/lib/analytics'
 import { buildReportRequest, isFollowingAuthor } from '@/lib/utils/feed'
 import { formatPostedAt, formatVisitDate } from '@/lib/utils/feedDate'
-import { BLOOM_LABEL, toSummaryImages } from '@/lib/utils/spotRecordToFeed'
+import { BLOOM_LABEL, BLOOM_STAGE_BADGE, toSummaryImages } from '@/lib/utils/spotRecordToFeed'
 import { toHttpsImageUrl } from '@/lib/utils/imageUrl'
 import { cn } from '@/lib/utils/cn'
 import type {
@@ -29,16 +29,9 @@ import type {
   FeedRecordSummaryResponse,
 } from '@/api/facades/generated/peakdaApi.schemas'
 
-// 기록자가 고른 상태 Badge (Figma Component › Badge: 이르다·피기시작·절정·종료).
-const STAGE_BADGE: Record<keyof typeof BLOOM_LABEL, string> = {
-  EARLY: 'bg-green-50 text-green-300',
-  STARTING: 'bg-pink-50 text-pink-300',
-  PEAK: 'bg-pink-300 text-white',
-  LATE: 'bg-pink-50 text-pink-600',
-}
-
+// Chip_오버레이: Background/Quaternary 80%(#1A1D24) · Text/Primary inverse(#F8F9FB) — 기획 답변 7절
 const OVERLAY_CHIP =
-  'flex h-7 shrink-0 items-center gap-1.5 rounded-md bg-gray-950/80 pl-2 text-[13px] leading-[1.4] font-semibold tracking-[0.01em] text-white'
+  'flex h-7 shrink-0 items-center gap-1.5 rounded-md bg-gray-950/80 pl-2 text-[13px] leading-[1.4] font-semibold tracking-[0.01em] text-gray-50'
 
 interface FeedPostCardProps {
   record: FeedRecordSummaryResponse
@@ -48,10 +41,14 @@ interface FeedPostCardProps {
   onDelete: (id: number) => void
   // 목록 첫 카드만 true — 첫 사진(LCP 후보)을 lazy 대신 우선 로드한다.
   priority?: boolean
+  // 미디어 영역 맨 위에 얹는 안내 바(SCR-023e 작년 기록 배너). 사진 위 칩은 그 아래 12px 로 내려간다.
+  banner?: ReactNode
 }
 
-// 피드 v8 카드 (SCR-023). 너비는 화면 폭, 높이는 첫 사진 비율(4:5~1.91:1, 넘으면 가운데 잘림)을 따른다.
-// 세로·정사각 사진은 사진 아래쪽 그라데이션 위에, 가로 사진은 사진 아래에 작성자·본문·링크·반응을 둔다.
+// 피드 v8 카드 (SCR-023 · 📐 사진 비율 규칙, 기획 답변 2026-12-11). 한 화면에 기록 1개(위아래 스냅).
+// 미디어 영역 = 헤더와 내비 사이 남는 높이 전체(헤더·내비가 숨으면 커진다 — FeedClient 의 data-chrome).
+// 사진은 너비 맞춤, 영역보다 길면 영역 높이에 맞춰 줄이고 자르지 않는다. 남는 곳은 같은 사진을 흐리게 깐다(장마다 같은 규칙).
+// 세로·정사각 사진은 사진 아래쪽 그라데이션 위에, 가로 사진은 사진 아래 흐린 배경 위에 작성자·본문·링크·반응을 둔다.
 // 무한 스크롤로 수백 장이 쌓이므로 memo 로 감싸고, 화면 밖 카드는 content-visibility 로 그리기를 건너뛴다.
 export const FeedPostCard = memo(function FeedPostCard({
   record,
@@ -59,6 +56,7 @@ export const FeedPostCard = memo(function FeedPostCard({
   onEdit,
   onDelete,
   priority = false,
+  banner,
 }: FeedPostCardProps) {
   const images = toSummaryImages(record)
   const { ref: visibilityRef, isNear } = useNearViewport<HTMLElement>(false)
@@ -74,6 +72,7 @@ export const FeedPostCard = memo(function FeedPostCard({
   )
 
   // 서버가 사진 크기를 주지 않아 첫 사진을 받은 뒤에 가로 사진인지 안다. 받기 전에는 세로(글이 사진 위)로 둔다.
+  // 글 위치는 첫 사진 기준이다 — 넘겨도 글은 그대로 있다.
   const [isLandscape, setLandscape] = useState(false)
   const { overview, toggle } = useReactionToggle(record.id, record.reactions)
   const openFeedRecordDrawer = useDrawerStore((s) => s.openFeedRecordDrawer)
@@ -171,106 +170,126 @@ export const FeedPostCard = memo(function FeedPostCard({
     </div>
   )
 
+  const mediaAlt = (i: number) => `${record.user.nickname}님의 기록 사진 ${i + 1}`
+
   return (
     <article
       ref={visibilityRef}
-      className="@container border-b border-white/8 bg-gray-950 [contain-intrinsic-size:auto_520px] [content-visibility:auto]"
+      className="relative h-dvh snap-start snap-always bg-gray-950 [contain-intrinsic-size:auto_100dvh] [content-visibility:auto]"
     >
-      <div className="relative overflow-hidden">
+      {/* 미디어 영역 — 헤더(48px)와 내비 사이. 헤더·내비가 숨으면(SCR-023b) 같은 200ms 로 넓어진다. */}
+      <div className="absolute inset-x-0 top-12 bottom-[calc(6rem+env(safe-area-inset-bottom))] overflow-hidden transition-[top,bottom] duration-200 group-data-[chrome=hidden]/feed:top-0 group-data-[chrome=hidden]/feed:bottom-0">
         {/* 사진이 1장이면 캐러셀이 필요 없다. ref 를 안 달면 Embla 인스턴스(측정·옵저버)를 만들지 않는다 */}
         <div
           ref={images.length > 1 && (isNear || scrollSnaps.length > 0) ? emblaRef : undefined}
-          className="mp-no-track overflow-hidden"
+          className="mp-no-track h-full overflow-hidden"
         >
-          <div className="flex touch-pan-y">
-            {images.map((src, i) =>
-              i === 0 ? (
-                // 첫 장이 카드 높이를 정한다. width·height 는 받기 전 자리(4:5)이고, 받은 뒤엔 실제 비율을 따른다.
-                <div key={i} className="min-w-0 flex-[0_0_100%] bg-gray-900">
-                  <Image
-                    src={src}
-                    alt={`${record.user.nickname}님의 기록 사진 1`}
-                    width={1080}
-                    height={1350}
-                    sizes="(max-width: 430px) 100vw, 430px"
-                    priority={priority}
-                    className="block h-auto max-h-[125cqw] min-h-[52.36cqw] w-full object-cover"
-                    onLoad={(event) => {
-                      const { naturalWidth, naturalHeight } = event.currentTarget
-                      setLandscape(naturalWidth > naturalHeight)
-                      onImageSettled()
-                    }}
-                    onError={onImageSettled}
-                  />
-                </div>
-              ) : (
-                // 나머지는 첫 장 높이에 맞춰 가운데를 자른다(넘길 때 카드 높이가 흔들리지 않게).
-                <div key={i} className="relative min-w-0 flex-[0_0_100%] bg-gray-900">
-                  {shouldRenderImage(i) && (
+          <div className="flex h-full touch-pan-y">
+            {images.map((src, i) => (
+              <div key={i} className="relative h-full min-w-0 flex-[0_0_100%] overflow-hidden">
+                {(i === 0 || shouldRenderImage(i)) && (
+                  <>
+                    {/* 사진이 차지하지 않는 곳에 까는 같은 사진(흐리게) */}
                     <Image
                       src={src}
-                      alt={`${record.user.nickname}님의 기록 사진 ${i + 1}`}
+                      alt=""
                       fill
                       sizes="(max-width: 430px) 100vw, 430px"
-                      className="object-cover"
-                      onLoad={onImageSettled}
+                      priority={priority && i === 0}
+                      className="scale-110 object-cover opacity-70 blur-2xl"
+                    />
+                    {/* 너비 맞춤 · 길면 영역 높이에 맞춰 줄임(자르지 않음) · 위쪽 기준, 좁아지면 가운데 */}
+                    <Image
+                      src={src}
+                      alt={mediaAlt(i)}
+                      width={1080}
+                      height={1350}
+                      sizes="(max-width: 430px) 100vw, 430px"
+                      priority={priority && i === 0}
+                      className="relative block h-auto max-h-full w-full object-contain"
+                      onLoad={(event) => {
+                        if (i === 0) {
+                          const { naturalWidth, naturalHeight } = event.currentTarget
+                          setLandscape(naturalWidth > naturalHeight)
+                        }
+                        onImageSettled()
+                      }}
                       onError={onImageSettled}
                     />
-                  )}
-                </div>
-              )
+                  </>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* 글 자리 — 첫 사진과 같은 크기의 보이지 않는 사진으로 사진 아래 끝을 잡는다(인라인 style 없이 위치를 맞추려고).
+            세로·정사각은 그 끝 위 그라데이션에, 가로는 그 끝 아래 흐린 배경에 둔다. 사진을 넘길 수 있게 빈 곳은 터치를 통과시킨다. */}
+        <div className="pointer-events-none absolute inset-0 flex flex-col">
+          <Image
+            src={images[0]}
+            alt=""
+            aria-hidden
+            width={1080}
+            height={1350}
+            sizes="(max-width: 430px) 100vw, 430px"
+            className="invisible block h-auto max-h-full w-full shrink-0 object-contain"
+          />
+          <div className="relative h-0">
+            {isLandscape ? (
+              <div className="pointer-events-auto absolute inset-x-4 top-4">{content}</div>
+            ) : (
+              <>
+                <div className="absolute inset-x-0 bottom-0 h-[200px] bg-linear-to-b from-transparent to-black/80" />
+                <div className="pointer-events-auto absolute inset-x-4 bottom-4">{content}</div>
+              </>
             )}
           </div>
         </div>
 
-        {!isLandscape && (
-          <>
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[200px] bg-linear-to-b from-transparent to-black/80" />
-            <div className="absolute inset-x-4 bottom-4">{content}</div>
-          </>
-        )}
-
-        {/* 장소 · 방문일 · 상태 — 어떤 비율에서도 위쪽 12px */}
-        <div className="absolute top-3 right-14 left-3 flex items-center gap-1.5">
-          <Link
-            href={`/spot/${record.spotId}`}
-            className={cn(OVERLAY_CHIP, 'min-w-0 pr-3')}
-            onClick={() =>
-              track('feed_place_click', { record_id: record.id, place_id: record.spotId })
-            }
-          >
-            <Image
-              src="/icons/Pin.svg"
-              alt=""
-              width={16}
-              height={16}
-              className="shrink-0 brightness-0 invert"
-            />
-            <span className="truncate">{record.spotName}</span>
-          </Link>
-          <span className={cn(OVERLAY_CHIP, record.bloomStage ? 'pr-1' : 'pr-3')}>
-            <TimeAgoText text={visitDate} />
-            {record.bloomStage && (
-              <span
-                className={cn(
-                  'flex h-5 items-center rounded px-1.5 text-xs leading-[1.4] font-medium tracking-[0.01em]',
-                  STAGE_BADGE[record.bloomStage]
-                )}
+        {/* 작년 기록 배너(있으면) → 장소 · 방문일 · 상태 · n/N. 칩은 어떤 비율에서도 위쪽 12px */}
+        <div className="absolute inset-x-0 top-0">
+          {banner}
+          <div className="mx-3 mt-3 flex items-center gap-1.5">
+            <div className="flex min-w-0 flex-1 items-center gap-1.5">
+              <Link
+                href={`/spot/${record.spotId}`}
+                className={cn(OVERLAY_CHIP, 'min-w-0 pr-3')}
+                onClick={() =>
+                  track('feed_place_click', { record_id: record.id, place_id: record.spotId })
+                }
               >
-                {BLOOM_LABEL[record.bloomStage]}
+                <Image
+                  src="/icons/Pin.svg"
+                  alt=""
+                  width={16}
+                  height={16}
+                  className="shrink-0 brightness-0 invert"
+                />
+                <span className="truncate">{record.spotName}</span>
+              </Link>
+              <span className={cn(OVERLAY_CHIP, record.bloomStage ? 'pr-1' : 'pr-3')}>
+                <TimeAgoText text={visitDate} />
+                {record.bloomStage && (
+                  <span
+                    className={cn(
+                      'flex h-5 items-center rounded px-1.5 text-xs leading-[1.4] font-medium tracking-[0.01em]',
+                      BLOOM_STAGE_BADGE[record.bloomStage]
+                    )}
+                  >
+                    {BLOOM_LABEL[record.bloomStage]}
+                  </span>
+                )}
+              </span>
+            </div>
+            {images.length > 1 && (
+              <span className="shrink-0 rounded-full bg-gray-950/80 px-2.5 py-1 text-[11px] leading-[1.4] font-semibold tracking-[0.01em] text-gray-50">
+                {selectedIndex + 1}/{images.length}
               </span>
             )}
-          </span>
+          </div>
         </div>
-
-        {images.length > 1 && (
-          <span className="absolute top-3 right-3 rounded-full bg-gray-950/80 px-2.5 py-1 text-[11px] leading-[1.4] font-semibold tracking-[0.01em] text-gray-50">
-            {selectedIndex + 1}/{images.length}
-          </span>
-        )}
       </div>
-
-      {isLandscape && <div className="p-4">{content}</div>}
 
       {/* v8 카드에는 상세로 가는 화면 요소가 없다. 검색엔진·스크린리더가 상세를 찾도록 링크만 남긴다(사용자 결정 2026-12-06). */}
       <Link href={`/feed/${record.id}`} className="sr-only">

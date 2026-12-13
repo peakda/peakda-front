@@ -20,6 +20,10 @@ describe('utils/collection', () => {
     )
   })
 
+  it('collectionFlowerHref — 주인 id 를 주면 그 사람의 꽃별 기록(SCR-024o)이다', () => {
+    expect(collectionFlowerHref('CHERRY', 2026, 57)).toBe('/users/57/collection/cherry?year=2026')
+  })
+
   it('currentKoreaYear — 한국 시간으로 해를 센다', () => {
     expect(currentKoreaYear(Date.UTC(2026, 11, 31, 14, 59))).toBe(2026)
     expect(currentKoreaYear(Date.UTC(2026, 11, 31, 15, 0))).toBe(2027)

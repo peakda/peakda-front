@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button/Button'
 import { useFollow, useUnfollow } from '@/api/facades/user-follow'
 import { useRequireLogin } from '@/hooks/useRequireLogin'
+import { useDrawerStore } from '@/stores/useDrawerStore'
 import type { FollowSource } from '@/lib/analytics'
 
 interface Props {
@@ -22,8 +23,11 @@ export function FollowButton({ userId, initialFollowing = false, source }: Props
 
   useEffect(() => setFollowing(initialFollowing), [initialFollowing, userId])
 
+  const openUnfollowConfirmDrawer = useDrawerStore((s) => s.openUnfollowConfirmDrawer)
+  const closeDrawer = useDrawerStore((s) => s.closeDrawer)
+
   // 낙관적 토글 + userId 가 있으면 실제 mutation 호출(실패 시 원복). userId 없으면 로컬 토글만.
-  const handleToggle = () => {
+  const toggle = () => {
     if (followMutation.isPending || unfollowMutation.isPending) return
     const next = !following
     setFollowing(next)
@@ -39,6 +43,22 @@ export function FollowButton({ userId, initialFollowing = false, source }: Props
         },
       }
     )
+  }
+
+  // 타인 프로필(SCR-024h)의 '팔로잉'은 확인 시트(SCR-023i 와 같은 모달)를 거친다. 검색·팔로워 목록은 기획 범위 밖이라 그대로 바로 바꾼다.
+  const handleToggle = () => {
+    if (followMutation.isPending || unfollowMutation.isPending) return
+    if (!following || source !== 'profile') {
+      toggle()
+      return
+    }
+    openUnfollowConfirmDrawer({
+      isDark: false,
+      onConfirm: () => {
+        closeDrawer()
+        toggle()
+      },
+    })
   }
 
   return following ? (

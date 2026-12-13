@@ -102,7 +102,7 @@ export const FEED_FLOWERS: FeedFlowerMeta[] = [
 
 /**
  * 도감 수집 칸 바탕 (SCR-024, Flower_tint/{꽃} = Flower_colors 25%). Tailwind 가 찾도록 클래스 전체를 적는다.
- * 은행나무·트리 명소는 Figma 에 꽃 색 토큰이 없어 임시로 노랑·초록을 쓴다(사용자 결정 2026-12-07) — 확정되면 값만 바꾼다.
+ * 연한 색은 따로 저장하지 않고 강조색에 /25 를 붙여 계산한다 — 강조색만 바꾸면 함께 바뀐다(기획 답변 2026-12-11).
  */
 export const FLOWER_TINT: Record<CollectionFlowerResponseFlower, string> = {
   PLUM: 'bg-flower-plum/25',
@@ -121,9 +121,9 @@ export const FLOWER_TINT: Record<CollectionFlowerResponseFlower, string> = {
   SILVERGRASS: 'bg-flower-pampas-grass/25',
   CHRYSANTHEMUM: 'bg-flower-chrysanthemum/25',
   MAPLE: 'bg-flower-autumn-maple/25',
-  GINKGO: 'bg-yellow-300/25',
+  GINKGO: 'bg-flower-ginkgo/25',
   CAMELLIA: 'bg-flower-camellia/25',
-  CHRISTMAS_TREE: 'bg-green-300/25',
+  CHRISTMAS_TREE: 'bg-flower-christmas-tree/25',
 }
 
 export function findFeedFlower(value: string | null): FeedFlowerMeta | undefined {

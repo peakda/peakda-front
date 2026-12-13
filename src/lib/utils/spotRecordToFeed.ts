@@ -18,6 +18,14 @@ export const BLOOM_LABEL = {
   LATE: '늦었다',
 } as const
 
+// 기록 상태 뱃지 색 (Figma Badge, 기획 답변 2026-12-11 — 밝은·어두운 화면 같음). 피드 카드·my_feed·도감 썸네일이 함께 쓴다.
+export const BLOOM_STAGE_BADGE: Record<keyof typeof BLOOM_LABEL, string> = {
+  EARLY: 'bg-green-50 text-green-300',
+  STARTING: 'bg-pink-50 text-pink-300',
+  PEAK: 'bg-pink-300 text-white',
+  LATE: 'bg-pink-50 text-pink-600',
+}
+
 const BLOOM_VARIANT: Record<keyof typeof BLOOM_LABEL, FeedCardProps['statusVariant']> = {
   EARLY: 'green',
   STARTING: 'starting',
@@ -113,6 +121,7 @@ export function toMyRecordThumb(record: SpotRecordSummaryResponse): MyRecord {
       ? recordPhotoUrl(record.coverPhoto, 'thumbnail')
       : '/images/explore.png',
     date: toDot(record.visitedDate ?? record.createdAt),
+    bloomStage: record.bloomStage ?? undefined,
   }
 }
 

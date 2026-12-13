@@ -1,7 +1,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import type { CollectionRecord } from '@/api/facades/collection'
-import { BLOOM_LABEL } from '@/lib/utils/spotRecordToFeed'
+import { BLOOM_LABEL, BLOOM_STAGE_BADGE } from '@/lib/utils/spotRecordToFeed'
 import { toShortDate } from '@/lib/utils/collection'
 import { cn } from '@/lib/utils/cn'
 
@@ -9,27 +9,20 @@ interface CollectionRecordThumbProps {
   record: CollectionRecord
   // 칸을 눌렀을 때. 분석 이벤트용이다.
   onOpen?: () => void
+  // 주면 상세로 가지 않고 이걸 부른다(타인 꽃별 기록 SCR-024o → 기록 시트).
+  onSelect?: () => void
 }
 
 const BADGE = 'absolute flex items-center text-xs leading-[1.4] font-medium tracking-[0.01em]'
 
-// 절정은 Figma my_feed 뱃지(Pink/400) 그대로, 나머지 단계는 기존 개화 단계 뱃지 색을 따른다.
-const STAGE_BADGE: Record<keyof typeof BLOOM_LABEL, string> = {
-  EARLY: 'bg-green-50 text-green-300',
-  STARTING: 'bg-pink-50 text-pink-300',
-  PEAK: 'bg-pink-400 text-gray-50',
-  LATE: 'bg-pink-50 text-pink-600',
-}
+const CELL =
+  'relative block aspect-square w-full overflow-hidden rounded-lg bg-gray-200 drop-shadow-[0px_6px_8px_rgba(0,0,0,0.08)]'
 
-// 꽃별 기록 그리드 한 칸 (SCR-024l my_feed). 누르면 기록 상세로 간다.
-export function CollectionRecordThumb({ record, onOpen }: CollectionRecordThumbProps) {
+// 꽃별 기록 그리드 한 칸 (SCR-024l my_feed). 누르면 기록 상세로 간다(onSelect 가 있으면 그걸 부른다).
+export function CollectionRecordThumb({ record, onOpen, onSelect }: CollectionRecordThumbProps) {
   const photo = record.coverPhoto
-  return (
-    <Link
-      href={`/feed/${record.id}`}
-      onClick={onOpen}
-      className="relative block aspect-square overflow-hidden rounded-lg bg-gray-200 drop-shadow-[0px_6px_8px_rgba(0,0,0,0.08)]"
-    >
+  const content = (
+    <>
       {photo && (
         <Image
           src={photo.variants.thumbnail || photo.url}
@@ -44,7 +37,7 @@ export function CollectionRecordThumb({ record, onOpen }: CollectionRecordThumbP
           className={cn(
             BADGE,
             'top-2 right-2 h-6 rounded-full px-1.5',
-            STAGE_BADGE[record.bloomStage]
+            BLOOM_STAGE_BADGE[record.bloomStage]
           )}
         >
           {BLOOM_LABEL[record.bloomStage]}
@@ -57,6 +50,23 @@ export function CollectionRecordThumb({ record, onOpen }: CollectionRecordThumbP
           {toShortDate(record.visitedDate)}
         </span>
       )}
+    </>
+  )
+
+  return onSelect ? (
+    <button
+      type="button"
+      className={cn(CELL, 'cursor-pointer')}
+      onClick={() => {
+        onOpen?.()
+        onSelect()
+      }}
+    >
+      {content}
+    </button>
+  ) : (
+    <Link href={`/feed/${record.id}`} onClick={onOpen} className={CELL}>
+      {content}
     </Link>
   )
 }

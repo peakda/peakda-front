@@ -29,7 +29,7 @@ const TABS: TabItem[] = [
 ]
 
 const EMPTY_TEXT: Record<string, string> = {
-  all: '타이밍 알림은 만개가 가까워지면 알려드려요',
+  all: '타이밍 알림은 절정이 가까워지면 알려드려요',
   activity: '다른 사용자를 팔로우하거나\n기록을 남기면 알림이 와요',
   announcement: '서비스 업데이트나\n시즌 안내가 도착하면 알려드려요',
 }
