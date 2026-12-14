@@ -8,15 +8,23 @@ import { IconBtn } from '@/components/ui/button/IconBtn'
 import { Tag } from '@/components/ui/display/Tag'
 import { SPOTProps } from '@/app/search/_components/SpotPanel'
 import { SafeImage } from '@/components/ui/display/SafeImage'
+import { cn } from '@/lib/utils/cn'
 import { useDrawerStore } from '@/stores/useDrawerStore'
 
 interface Props {
   spot: SPOTProps
   // 상세로 이동할 때 (분석 이벤트용)
   onOpen?: () => void
+  // false 면 사진 자리를 그리지 않는다(사진 값이 없는 응답용).
+  showImage?: boolean
+  // 하트·종을 누른 순간 (분석 이벤트용). 로그인 여부와 상관없이 불린다.
+  onAction?: (action: 'save' | 'unsave' | 'alert_on' | 'alert_off') => void
+  // true 면 행 전체(가장 가까운 relative 조상까지)를 눌러 상세로 간다. 하트·종은 버튼 동작만 한다.
+  // 부르는 쪽이 행을 감싸는 요소에 relative 를 줘야 한다.
+  rowLink?: boolean
 }
 
-export function SpotCard({ spot, onOpen }: Props) {
+export function SpotCard({ spot, onOpen, showImage = true, onAction, rowLink = false }: Props) {
   // 알림은 찜에 종속이라, 이 자리에서 하트를 누르면 종도 같이 켜지고 꺼져야 한다.
   const [favorited, setFavorited] = useState(spot.favorited ?? false)
   const [notifyEnabled, setNotifyEnabled] = useState(spot.notifyEnabled ?? false)
@@ -51,17 +59,19 @@ export function SpotCard({ spot, onOpen }: Props) {
 
   const info = (
     <>
-      <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-gray-200">
-        {spot.imageUrl && (
-          <SafeImage
-            src={spot.imageUrl}
-            alt={spot.name}
-            fill
-            className="object-cover"
-            sizes="80px"
-          />
-        )}
-      </div>
+      {showImage && (
+        <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-gray-200">
+          {spot.imageUrl && (
+            <SafeImage
+              src={spot.imageUrl}
+              alt={spot.name}
+              fill
+              className="object-cover"
+              sizes="80px"
+            />
+          )}
+        </div>
+      )}
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-text-primary text-base font-semibold">{spot.name}</span>
         <span className="text-text-secondary text-sm">{spot.location}</span>
@@ -94,36 +104,46 @@ export function SpotCard({ spot, onOpen }: Props) {
         <Link
           href={`/spot/${spot.id}`}
           onClick={onOpen}
-          className="flex min-w-0 flex-1 items-center gap-3"
+          className={cn(
+            'flex min-w-0 flex-1 items-center gap-3',
+            rowLink && 'after:absolute after:inset-0'
+          )}
         >
           {info}
         </Link>
       ) : (
         <div className="flex min-w-0 flex-1 items-center gap-3">{info}</div>
       )}
-      <div className="flex items-center gap-2">
-        <IconBtn size="md">
-          <HeartBtn
-            InitFavorite={favorited}
-            spotId={spotId}
-            onRequestSave={requestSave}
-            onToggle={(next) => {
-              setFavorited(next)
-              setNotifyEnabled(next)
-            }}
-            className="h-5 w-5"
-          />
-        </IconBtn>
-        <IconBtn size="md">
-          <BellBtn
-            InitEnabled={notifyEnabled}
-            spotId={spotId}
-            favorited={favorited}
-            onRequestSave={requestSave}
-            onToggle={setNotifyEnabled}
-            className="h-5 w-5"
-          />
-        </IconBtn>
+      <div className={cn('flex items-center gap-2', rowLink && 'relative z-10')}>
+        <span className="contents" onClickCapture={() => onAction?.(favorited ? 'unsave' : 'save')}>
+          <IconBtn size="md">
+            <HeartBtn
+              InitFavorite={favorited}
+              spotId={spotId}
+              onRequestSave={requestSave}
+              onToggle={(next) => {
+                setFavorited(next)
+                setNotifyEnabled(next)
+              }}
+              className="h-5 w-5"
+            />
+          </IconBtn>
+        </span>
+        <span
+          className="contents"
+          onClickCapture={() => onAction?.(favorited && notifyEnabled ? 'alert_off' : 'alert_on')}
+        >
+          <IconBtn size="md">
+            <BellBtn
+              InitEnabled={notifyEnabled}
+              spotId={spotId}
+              favorited={favorited}
+              onRequestSave={requestSave}
+              onToggle={setNotifyEnabled}
+              className="h-5 w-5"
+            />
+          </IconBtn>
+        </span>
       </div>
     </div>
   )

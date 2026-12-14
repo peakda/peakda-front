@@ -133,7 +133,7 @@ export type getAdminPlantsResponseSuccess = (getAdminPlantsResponse200) & {
 
 export type getAdminPlantsResponse = (getAdminPlantsResponseSuccess)
 
-export const getGetAdminPlantsUrl = (params: GetAdminPlantsParams,) => {
+export const getGetAdminPlantsUrl = (params?: GetAdminPlantsParams,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -160,7 +160,7 @@ export const getGetAdminPlantsUrl = (params: GetAdminPlantsParams,) => {
  * 기본으로 사용자가 제안한 식물을 상태와 관계없이 최신순으로 조회한다.
  * @summary 식물 검수 목록 조회
  */
-export const getAdminPlants = async (params: GetAdminPlantsParams, options?: RequestInit): Promise<getAdminPlantsResponse> => {
+export const getAdminPlants = async (params?: GetAdminPlantsParams, options?: RequestInit): Promise<getAdminPlantsResponse> => {
 
   return customInstance<getAdminPlantsResponse>(getGetAdminPlantsUrl(params),
   {
@@ -182,7 +182,7 @@ export const getGetAdminPlantsQueryKey = (params?: GetAdminPlantsParams,) => {
     }
 
 
-export const getGetAdminPlantsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminPlants>>, TError = unknown>(params: GetAdminPlantsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminPlants>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+export const getGetAdminPlantsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminPlants>>, TError = unknown>(params?: GetAdminPlantsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminPlants>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -205,7 +205,7 @@ export type GetAdminPlantsQueryError = unknown
 
 
 export function useGetAdminPlants<TData = Awaited<ReturnType<typeof getAdminPlants>>, TError = unknown>(
- params: GetAdminPlantsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminPlants>>, TError, TData>> & Pick<
+ params: undefined |  GetAdminPlantsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminPlants>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getAdminPlants>>,
           TError,
@@ -215,7 +215,7 @@ export function useGetAdminPlants<TData = Awaited<ReturnType<typeof getAdminPlan
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetAdminPlants<TData = Awaited<ReturnType<typeof getAdminPlants>>, TError = unknown>(
- params: GetAdminPlantsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminPlants>>, TError, TData>> & Pick<
+ params?: GetAdminPlantsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminPlants>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getAdminPlants>>,
           TError,
@@ -225,7 +225,7 @@ export function useGetAdminPlants<TData = Awaited<ReturnType<typeof getAdminPlan
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetAdminPlants<TData = Awaited<ReturnType<typeof getAdminPlants>>, TError = unknown>(
- params: GetAdminPlantsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminPlants>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ params?: GetAdminPlantsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminPlants>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
@@ -233,7 +233,7 @@ export function useGetAdminPlants<TData = Awaited<ReturnType<typeof getAdminPlan
  */
 
 export function useGetAdminPlants<TData = Awaited<ReturnType<typeof getAdminPlants>>, TError = unknown>(
- params: GetAdminPlantsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminPlants>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ params?: GetAdminPlantsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminPlants>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 

@@ -22,9 +22,11 @@ import type {
 
 import type {
   ApiResponseExploreFestivalListResponse,
+  ApiResponseExplorePastFestivalResponse,
   ApiResponseExploreResponse,
   ApiResponsePageResponseExploreSpotItem,
   GetExploreFestivalsParams,
+  GetExploreFestivalsPastParams,
   GetExploreParams,
   GetExploreSpotsParams
 } from '../peakdaApi.schemas';
@@ -72,7 +74,7 @@ export const getGetExploreUrl = (params?: GetExploreParams,) => {
 }
 
 /**
- * 지금이 절정(최신 산출일 status=PEAK), 다음 주에 가면 좋을 곳(status=STARTED, 기본 5건), 지금 열리는 축제(오늘 진행 중인 꽃축제, 종료 임박순), 큐레이션 카드(발행된 최신 주차순)를 조회한다. 개화 추정이 없으면 두 스팟 섹션은 빈 목록이다. 비로그인은 찜·알림 상태가 false이다. 명소 노출 여부는 개화 추정과 다른 도메인에서 관리하므로 비노출 명소가 포함된 페이지는 응답 카드 수가 페이지 명소 수보다 적을 수 있다.
+ * 지금이 절정(최신 산출일 status=PEAK), 다음 주에 가면 좋을 곳(status=STARTED, 기본 5건), 지금 열리는 축제(진행 중이거나 14일 안에 시작하는 꽃, 트리, 일출, 빛, 눈, 얼음 축제. 날짜 미정 행사는 뺀다), 큐레이션 카드(발행된 최신 주차순), 카드뉴스(이번 주 가볼 곳, 이번 주 계절 이야기, 알고 가면 다른 계절)를 조회한다. 개화 추정이 없으면 두 스팟 섹션은 빈 목록이다. 비로그인은 찜·알림 상태가 false이다. 명소 노출 여부는 개화 추정과 다른 도메인에서 관리하므로 비노출 명소가 포함된 페이지는 응답 카드 수가 페이지 명소 수보다 적을 수 있다.
  * @summary 탐색 큐레이션 조회
  */
 export const getExplore = async (params?: GetExploreParams, options?: RequestInit): Promise<getExploreResponse> => {
@@ -328,8 +330,8 @@ export const getGetExploreFestivalsUrl = (params?: GetExploreFestivalsParams,) =
 }
 
 /**
- * 오늘 진행 중인 축제 후보에서 꽃 이름이 매칭되는 축제를 종료 임박순으로 전량 조회한다.
- * @summary 진행 중 꽃축제 전체 보기
+ * 진행 중이거나 14일 안에 시작하는 꽃, 트리, 일출, 빛, 눈, 얼음 축제를 고정, 진행 중(종료일 순), 시작 전(시작일 순) 다음에 날짜 미정 행사(시작일 순)로 조회한다.
+ * @summary 탐색 축제 전체 보기
  */
 export const getExploreFestivals = async (params?: GetExploreFestivalsParams, options?: RequestInit): Promise<getExploreFestivalsResponse> => {
 
@@ -400,7 +402,7 @@ export function useGetExploreFestivals<TData = Awaited<ReturnType<typeof getExpl
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary 진행 중 꽃축제 전체 보기
+ * @summary 탐색 축제 전체 보기
  */
 
 export function useGetExploreFestivals<TData = Awaited<ReturnType<typeof getExploreFestivals>>, TError = unknown>(
@@ -409,6 +411,134 @@ export function useGetExploreFestivals<TData = Awaited<ReturnType<typeof getExpl
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetExploreFestivalsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+export type getExploreFestivalsPastResponse200 = {
+  data: ApiResponseExplorePastFestivalResponse
+  status: 200
+}
+
+export type getExploreFestivalsPastResponseSuccess = (getExploreFestivalsPastResponse200) & {
+  headers: Headers;
+};
+;
+
+export type getExploreFestivalsPastResponse = (getExploreFestivalsPastResponseSuccess)
+
+export const getGetExploreFestivalsPastUrl = (params: GetExploreFestivalsPastParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
+        Object.entries(value).forEach(([nestedKey, nestedValue]) => {
+          if (nestedValue !== undefined && nestedValue !== null) {
+            normalizedParams.append(nestedKey, nestedValue.toString())
+          }
+        })
+      } else {
+        normalizedParams.append(key, value === null ? 'null' : value.toString())
+      }
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/explore/festivals/past?${stringifiedParams}` : `/api/explore/festivals/past`
+}
+
+/**
+ * 최근 1년 안에 끝난 탐색 축제를 종료일(없으면 시작일)이 속한 연도와 달로 고른다. year, month 를 빼면 가장 최근에 축제가 끝난 연도와 달로 응답한다. 날짜 미정 행사는 뺀다.
+ * @summary 지난 축제 목록
+ */
+export const getExploreFestivalsPast = async (params: GetExploreFestivalsPastParams, options?: RequestInit): Promise<getExploreFestivalsPastResponse> => {
+
+  return customInstance<getExploreFestivalsPastResponse>(getGetExploreFestivalsPastUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetExploreFestivalsPastQueryKey = (params?: GetExploreFestivalsPastParams,) => {
+    return [
+    `/api/explore/festivals/past`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetExploreFestivalsPastQueryOptions = <TData = Awaited<ReturnType<typeof getExploreFestivalsPast>>, TError = unknown>(params: GetExploreFestivalsPastParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExploreFestivalsPast>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetExploreFestivalsPastQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getExploreFestivalsPast>>> = ({ signal }) => getExploreFestivalsPast(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getExploreFestivalsPast>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetExploreFestivalsPastQueryResult = NonNullable<Awaited<ReturnType<typeof getExploreFestivalsPast>>>
+export type GetExploreFestivalsPastQueryError = unknown
+
+
+export function useGetExploreFestivalsPast<TData = Awaited<ReturnType<typeof getExploreFestivalsPast>>, TError = unknown>(
+ params: GetExploreFestivalsPastParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExploreFestivalsPast>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getExploreFestivalsPast>>,
+          TError,
+          Awaited<ReturnType<typeof getExploreFestivalsPast>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetExploreFestivalsPast<TData = Awaited<ReturnType<typeof getExploreFestivalsPast>>, TError = unknown>(
+ params: GetExploreFestivalsPastParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExploreFestivalsPast>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getExploreFestivalsPast>>,
+          TError,
+          Awaited<ReturnType<typeof getExploreFestivalsPast>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetExploreFestivalsPast<TData = Awaited<ReturnType<typeof getExploreFestivalsPast>>, TError = unknown>(
+ params: GetExploreFestivalsPastParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExploreFestivalsPast>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary 지난 축제 목록
+ */
+
+export function useGetExploreFestivalsPast<TData = Awaited<ReturnType<typeof getExploreFestivalsPast>>, TError = unknown>(
+ params: GetExploreFestivalsPastParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExploreFestivalsPast>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetExploreFestivalsPastQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
