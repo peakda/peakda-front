@@ -246,7 +246,7 @@ export type getAdminNoticesResponseSuccess = (getAdminNoticesResponse200) & {
 
 export type getAdminNoticesResponse = (getAdminNoticesResponseSuccess)
 
-export const getGetAdminNoticesUrl = (params: GetAdminNoticesParams,) => {
+export const getGetAdminNoticesUrl = (params?: GetAdminNoticesParams,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -273,7 +273,7 @@ export const getGetAdminNoticesUrl = (params: GetAdminNoticesParams,) => {
  * 공지 상태를 선택적으로 필터링해 최신순으로 조회한다.
  * @summary 공지 목록 조회
  */
-export const getAdminNotices = async (params: GetAdminNoticesParams, options?: RequestInit): Promise<getAdminNoticesResponse> => {
+export const getAdminNotices = async (params?: GetAdminNoticesParams, options?: RequestInit): Promise<getAdminNoticesResponse> => {
 
   return customInstance<getAdminNoticesResponse>(getGetAdminNoticesUrl(params),
   {
@@ -295,7 +295,7 @@ export const getGetAdminNoticesQueryKey = (params?: GetAdminNoticesParams,) => {
     }
 
 
-export const getGetAdminNoticesQueryOptions = <TData = Awaited<ReturnType<typeof getAdminNotices>>, TError = unknown>(params: GetAdminNoticesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminNotices>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+export const getGetAdminNoticesQueryOptions = <TData = Awaited<ReturnType<typeof getAdminNotices>>, TError = unknown>(params?: GetAdminNoticesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminNotices>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -318,7 +318,7 @@ export type GetAdminNoticesQueryError = unknown
 
 
 export function useGetAdminNotices<TData = Awaited<ReturnType<typeof getAdminNotices>>, TError = unknown>(
- params: GetAdminNoticesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminNotices>>, TError, TData>> & Pick<
+ params: undefined |  GetAdminNoticesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminNotices>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getAdminNotices>>,
           TError,
@@ -328,7 +328,7 @@ export function useGetAdminNotices<TData = Awaited<ReturnType<typeof getAdminNot
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetAdminNotices<TData = Awaited<ReturnType<typeof getAdminNotices>>, TError = unknown>(
- params: GetAdminNoticesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminNotices>>, TError, TData>> & Pick<
+ params?: GetAdminNoticesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminNotices>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getAdminNotices>>,
           TError,
@@ -338,7 +338,7 @@ export function useGetAdminNotices<TData = Awaited<ReturnType<typeof getAdminNot
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetAdminNotices<TData = Awaited<ReturnType<typeof getAdminNotices>>, TError = unknown>(
- params: GetAdminNoticesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminNotices>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ params?: GetAdminNoticesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminNotices>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
@@ -346,7 +346,7 @@ export function useGetAdminNotices<TData = Awaited<ReturnType<typeof getAdminNot
  */
 
 export function useGetAdminNotices<TData = Awaited<ReturnType<typeof getAdminNotices>>, TError = unknown>(
- params: GetAdminNoticesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminNotices>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ params?: GetAdminNoticesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminNotices>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 

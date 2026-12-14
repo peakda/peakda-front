@@ -13,6 +13,7 @@ const festival: FestivalDetailResponse = {
   startsOn: '2026-09-18',
   endsOn: '2026-10-04',
   phase: 'ENDING_SOON',
+  isDateConfirmed: true,
   editorial: null,
 }
 

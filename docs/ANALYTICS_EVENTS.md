@@ -63,7 +63,7 @@ PM 공유용 전체 설계(퍼널·대시보드·예정 이벤트 포함): https
 | `map_filter_apply` | Filter Applied | 필터 적용. 지도는 목록 결과가 나온 뒤 보낸다 | `surface`, `region`, `timing`, `categories`(목록, 미선택은 `['all']`), `flower_count`, `result_count`(지도만, 0 포함) |
 | `map_my_location_click` | My Location Clicked | 지도 "내 위치" 버튼 | `permission`(granted/denied/app_off) |
 | `location_permission` | Location Permission Responded | 위치 권한 결과가 **이 기기에서 마지막으로 보낸 값과 다를 때만** | `result`(granted/denied), `trigger`(map_open/my_location_button) |
-| `explore_card_click` | Explore Card Clicked | 탐색 카드 클릭 | `section`(peak_now/next_week/festival/creator/weekly_pick/season_story/season_more — 뒤 셋은 탐색 메인 v4의 이번 주 가볼 곳·계절 이야기·알고 가면 다른 계절), `item_id`, `position`, `view`(main/list) |
+| `explore_card_click` | Explore Card Clicked | 탐색 카드 클릭 | `section`(peak_now/next_week/festival/creator/weekly_pick/season_story/season_more/weekly_peak — weekly_pick·season_story·season_more 는 탐색 메인 v4의 이번 주 가볼 곳·계절 이야기·알고 가면 다른 계절, weekly_peak 는 이번 주 가볼 곳 목록(SCR-022g)의 '지금 절정이에요'), `item_id`(weekly_pick·season_story·season_more 는 카드뉴스 id, weekly_peak 는 명소 id), `position`, `view`(main/list — list 의 weekly_pick 은 이번 주 가볼 곳 목록·주차별 목록의 카드) |
 | `explore_see_all` | Explore See All Clicked | 탐색 섹션 "전체 보기" | `section` |
 | `spot_view` | Spot Viewed | 명소 상세 진입 | `spot_id`, `spot_name`, `spot_type`, `bloom_category`, `bloom_status` |
 | `spot_action_click` | Spot Action Clicked | 명소 상세의 하트·종·"방문 기록 남기기"를 누른 순간 (로그인 여부 무관) | `action`(save/unsave/alert_on/alert_off/record), `spot_id` |
@@ -72,6 +72,11 @@ PM 공유용 전체 설계(퍼널·대시보드·예정 이벤트 포함): https
 | `bloom_alert_off` | Bloom Alert Disabled | 만개 알림 끄기 성공 (찜 시트에서 알림을 끄고 찜한 경우 포함) | `spot_id` |
 | `festival_view` | Festival Viewed | 축제 상세 진입 | `festival_id`, `festival_name` |
 | `festival_homepage_click` | Festival Homepage Clicked | 축제 공식 홈페이지 링크 (외부 이동) | `festival_id` |
+| `card_news_view` | Card News Viewed | 카드뉴스 상세(SCR-022a·022c) 진입 | `card_news_id`, `card_news_type`(SPOT_RECOMMENDATION/SEASON_STORY), `source`(main/archive/weekly_list/link — 탐색 메인/계절 이야기 모음/이번 주 가볼 곳 목록/링크·알림) |
+| `card_news_last_slide` | Card News Last Slide Reached | 계절 이야기의 마지막 슬라이드 또는 행동 카드(SCR-022b)가 보인 순간. 상세를 열 때마다 한 번 | `card_news_id` |
+| `card_news_spot_click` | Card News Spot Clicked | 카드뉴스에서 명소 상세(SCR-025)로 이동 | `card_news_id`, `spot_id`, `chip_order`, `position`(main_chip/detail/action_card — 메인 '이번 주 가볼 곳' 칩/상세 목록·하단 버튼/행동 카드) |
+| `card_news_spot_action` | Card News Spot Action Clicked | 카드뉴스 상세·행동 카드에서 찜·알림을 켜고 끄는 버튼을 누른 순간 (로그인 여부 무관). 하단 '알림 받기'는 대상 명소마다 한 번씩 | `card_news_id`, `spot_id`, `action`(save/unsave/alert_on/alert_off) |
+| `card_news_direction_click` | Card News Direction Clicked | 행동 카드의 길찾기 (외부 지도 앱) | `card_news_id`, `spot_id` |
 | `record_start` | Record Started | 기록 작성 화면 진입 | `spot_id` |
 | `record_photo_add` | Record Photo Added | 사진 추가 완료(압축 후) | `added`, `photo_count` |
 | `record_location_search_open` | Record Location Search Opened | 장소 검색 화면 열기 | — |

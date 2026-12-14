@@ -178,7 +178,7 @@ export const getPutAdminFestivalsByFestivalIdUrl = (festivalId: number,) => {
 
 /**
  * 직접 등록한 축제의 기본 정보를 요청 값으로 전부 교체한다. 공공데이터 축제는 수정할 수 없다.
- * @summary 직접 등록 축제·트리 명소 수정
+ * @summary 직접 등록 축제·트리·일출 명소 수정
  */
 export const putAdminFestivalsByFestivalId = async (festivalId: number,
     saveFestivalRequest: SaveFestivalRequest, options?: RequestInit): Promise<putAdminFestivalsByFestivalIdResponse> => {
@@ -227,7 +227,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PutAdminFestivalsByFestivalIdMutationError = unknown
 
     /**
- * @summary 직접 등록 축제·트리 명소 수정
+ * @summary 직접 등록 축제·트리·일출 명소 수정
  */
 export const usePutAdminFestivalsByFestivalId = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putAdminFestivalsByFestivalId>>, TError,{festivalId: number;data: SaveFestivalRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
@@ -261,7 +261,7 @@ export const getDeleteAdminFestivalsByFestivalIdUrl = (festivalId: number,) => {
 
 /**
  * 직접 등록한 축제를 에디토리얼·주요 볼거리와 함께 삭제한다. 공공데이터 축제는 삭제할 수 없다.
- * @summary 직접 등록 축제·트리 명소 삭제
+ * @summary 직접 등록 축제·트리·일출 명소 삭제
  */
 export const deleteAdminFestivalsByFestivalId = async (festivalId: number, options?: RequestInit): Promise<deleteAdminFestivalsByFestivalIdResponse> => {
 
@@ -309,7 +309,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DeleteAdminFestivalsByFestivalIdMutationError = unknown
 
     /**
- * @summary 직접 등록 축제·트리 명소 삭제
+ * @summary 직접 등록 축제·트리·일출 명소 삭제
  */
 export const useDeleteAdminFestivalsByFestivalId = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminFestivalsByFestivalId>>, TError,{festivalId: number}, TContext>, request?: SecondParameter<typeof customInstance>}
@@ -774,7 +774,7 @@ export type getAdminFestivalsResponseSuccess = (getAdminFestivalsResponse200) & 
 
 export type getAdminFestivalsResponse = (getAdminFestivalsResponseSuccess)
 
-export const getGetAdminFestivalsUrl = (params: GetAdminFestivalsParams,) => {
+export const getGetAdminFestivalsUrl = (params?: GetAdminFestivalsParams,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -801,7 +801,7 @@ export const getGetAdminFestivalsUrl = (params: GetAdminFestivalsParams,) => {
  * 축제명 부분 검색(q)은 대소문자를 구분하지 않는다. q가 없으면 전체 축제를 최신 id 순으로 조회한다. kind를 주면 해당 종류만 조회한다.
  * @summary 관리자 축제 목록 조회
  */
-export const getAdminFestivals = async (params: GetAdminFestivalsParams, options?: RequestInit): Promise<getAdminFestivalsResponse> => {
+export const getAdminFestivals = async (params?: GetAdminFestivalsParams, options?: RequestInit): Promise<getAdminFestivalsResponse> => {
 
   return customInstance<getAdminFestivalsResponse>(getGetAdminFestivalsUrl(params),
   {
@@ -823,7 +823,7 @@ export const getGetAdminFestivalsQueryKey = (params?: GetAdminFestivalsParams,) 
     }
 
 
-export const getGetAdminFestivalsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminFestivals>>, TError = unknown>(params: GetAdminFestivalsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminFestivals>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+export const getGetAdminFestivalsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminFestivals>>, TError = unknown>(params?: GetAdminFestivalsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminFestivals>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -846,7 +846,7 @@ export type GetAdminFestivalsQueryError = unknown
 
 
 export function useGetAdminFestivals<TData = Awaited<ReturnType<typeof getAdminFestivals>>, TError = unknown>(
- params: GetAdminFestivalsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminFestivals>>, TError, TData>> & Pick<
+ params: undefined |  GetAdminFestivalsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminFestivals>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getAdminFestivals>>,
           TError,
@@ -856,7 +856,7 @@ export function useGetAdminFestivals<TData = Awaited<ReturnType<typeof getAdminF
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetAdminFestivals<TData = Awaited<ReturnType<typeof getAdminFestivals>>, TError = unknown>(
- params: GetAdminFestivalsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminFestivals>>, TError, TData>> & Pick<
+ params?: GetAdminFestivalsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminFestivals>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getAdminFestivals>>,
           TError,
@@ -866,7 +866,7 @@ export function useGetAdminFestivals<TData = Awaited<ReturnType<typeof getAdminF
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetAdminFestivals<TData = Awaited<ReturnType<typeof getAdminFestivals>>, TError = unknown>(
- params: GetAdminFestivalsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminFestivals>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ params?: GetAdminFestivalsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminFestivals>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
@@ -874,7 +874,7 @@ export function useGetAdminFestivals<TData = Awaited<ReturnType<typeof getAdminF
  */
 
 export function useGetAdminFestivals<TData = Awaited<ReturnType<typeof getAdminFestivals>>, TError = unknown>(
- params: GetAdminFestivalsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminFestivals>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ params?: GetAdminFestivalsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminFestivals>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
@@ -911,8 +911,8 @@ export const getPostAdminFestivalsUrl = () => {
 }
 
 /**
- * 공공데이터에 없는 축제나 트리 명소를 등록한다. 직접 등록한 행은 공공데이터 동기화가 덮어쓰지 않는다.
- * @summary 축제·트리 명소 직접 등록
+ * 공공데이터에 없는 축제나 트리·일출 명소를 등록한다. 직접 등록한 행은 공공데이터 동기화가 덮어쓰지 않는다.
+ * @summary 축제·트리·일출 명소 직접 등록
  */
 export const postAdminFestivals = async (saveFestivalRequest: SaveFestivalRequest, options?: RequestInit): Promise<postAdminFestivalsResponse> => {
 
@@ -960,7 +960,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PostAdminFestivalsMutationError = unknown
 
     /**
- * @summary 축제·트리 명소 직접 등록
+ * @summary 축제·트리·일출 명소 직접 등록
  */
 export const usePostAdminFestivals = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postAdminFestivals>>, TError,{data: SaveFestivalRequest}, TContext>, request?: SecondParameter<typeof customInstance>}

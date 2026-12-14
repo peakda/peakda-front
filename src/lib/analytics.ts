@@ -7,15 +7,21 @@ export type SearchTrigger = 'typed' | 'hot' | 'recent'
 export type FilterSurface = 'map' | 'explore'
 export type LocationPermission = 'granted' | 'denied'
 // weekly_pick·season_story·season_more: 탐색 메인 v4 섹션(이번 주 가볼 곳·계절 이야기·알고 가면 다른 계절)
+// weekly_peak: 이번 주 가볼 곳 목록(SCR-022g)의 '지금 절정이에요'
 export type ExploreSection =
   | 'peak_now'
   | 'next_week'
   | 'festival'
   | 'creator'
   | 'weekly_pick'
+  | 'weekly_peak'
   | 'season_story'
   | 'season_more'
 export type SpotAction = 'save' | 'unsave' | 'alert_on' | 'alert_off' | 'record'
+// 카드뉴스 상세(SCR-022a~c)에 어디서 들어왔는지: 탐색 메인 / 계절 이야기 모음 / 이번 주 가볼 곳 목록 / 링크·알림
+export type CardNewsSource = 'main' | 'archive' | 'weekly_list' | 'link'
+// 카드뉴스에서 명소 상세로 간 위치: 메인 '이번 주 가볼 곳' 칩 / 상세 / 행동 카드
+export type CardNewsSpotPosition = 'main_chip' | 'detail' | 'action_card'
 export type RecordLocationMethod = 'typed' | 'search' | 'from_spot'
 // 기록 작성 중 마지막으로 한 행동. 등록하지 않고 나갈 때(record_abandon) 어디서 멈췄는지 본다.
 export type RecordAction =
@@ -101,6 +107,24 @@ interface AnalyticsEvents {
   festival_view: { festival_id: number; festival_name: string }
   // 공식 홈페이지 — 서비스 밖으로 나가는 지점
   festival_homepage_click: { festival_id: number }
+  // 카드뉴스(기획 회신 2026-12-12). 모든 이벤트에 card_news_id, 명소 관련 이벤트에는 spot_id 를 붙인다.
+  // 제휴 링크 클릭은 서버가 기록하므로 앱에서 보내지 않는다.
+  card_news_view: { card_news_id: number; card_news_type: string; source: CardNewsSource }
+  // 계절 이야기의 마지막 슬라이드 또는 행동 카드가 보인 순간. 상세를 한 번 열 때 한 번만 보낸다.
+  card_news_last_slide: { card_news_id: number }
+  card_news_spot_click: {
+    card_news_id: number
+    spot_id: number
+    chip_order: number
+    position: CardNewsSpotPosition
+  }
+  // 상세·행동 카드에서 찜·알림을 켜고 끌 때. 로그인 여부와 상관없이 누른 순간 보낸다(spot_action_click 과 같은 기준).
+  card_news_spot_action: {
+    card_news_id: number
+    spot_id: number
+    action: 'save' | 'unsave' | 'alert_on' | 'alert_off'
+  }
+  card_news_direction_click: { card_news_id: number; spot_id: number }
   spot_save: { spot_id: number }
   spot_unsave: { spot_id: number }
   login_prompt: { reason: string }
@@ -202,6 +226,11 @@ const MIXPANEL_EVENT_NAMES: Record<keyof AnalyticsEvents, string | null> = {
   spot_action_click: 'Spot Action Clicked',
   festival_view: 'Festival Viewed',
   festival_homepage_click: 'Festival Homepage Clicked',
+  card_news_view: 'Card News Viewed',
+  card_news_last_slide: 'Card News Last Slide Reached',
+  card_news_spot_click: 'Card News Spot Clicked',
+  card_news_spot_action: 'Card News Spot Action Clicked',
+  card_news_direction_click: 'Card News Direction Clicked',
   spot_save: 'Spot Saved',
   spot_unsave: 'Spot Unsaved',
   login_prompt: 'Login Prompt Shown',
