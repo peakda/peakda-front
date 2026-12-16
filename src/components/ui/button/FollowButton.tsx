@@ -45,10 +45,11 @@ export function FollowButton({ userId, initialFollowing = false, source }: Props
     )
   }
 
-  // 타인 프로필(SCR-024h)의 '팔로잉'은 확인 시트(SCR-023i 와 같은 모달)를 거친다. 검색·팔로워 목록은 기획 범위 밖이라 그대로 바로 바꾼다.
+  // '팔로잉'은 어디서 눌러도 확인 시트(SCR-023i 와 같은 모달)를 거친다 — 타인 프로필·검색 결과·팔로워·팔로잉 목록(기획 답변 2026-12-14 2-8).
+  // 이 버튼이 쓰이는 화면은 모두 밝은 배경이라 밝은 모달이다(모달 색은 화면 배경을 따름).
   const handleToggle = () => {
     if (followMutation.isPending || unfollowMutation.isPending) return
-    if (!following || source !== 'profile') {
+    if (!following) {
       toggle()
       return
     }

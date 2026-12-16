@@ -24,6 +24,7 @@ interface FeedRecordDrawerContentProps extends FeedRecordData {
 }
 
 // 피드 기록 시트 (SCR-023a). 장소 카드 → 본문 전체 → 반응 전체 → 링크.
+// 어두운 시트다(기획 답변 2026-12-14 2-1) — Drawer 가 .dark 를 붙여 semantic 토큰이 Dark 값으로 칠해진다.
 // 서버에 광고·제휴 데이터가 없어 '광고 포함' 표시·구분선 없이 링크 1개만 보여 준다(사용자 결정 2026-12-06).
 // 수정·삭제·신고 ⋯ 는 Figma 에 없지만 피드 탭의 유일한 신고 경로라 시트 오른쪽 위에 둔다(사용자 결정 2026-12-06).
 export function FeedRecordDrawerContent({
@@ -46,6 +47,7 @@ export function FeedRecordDrawerContent({
     >
       <div className="absolute top-0 right-3">
         <MoreMenu
+          isLight
           isOwner={isOwner}
           onEdit={() => {
             onClose()
@@ -99,10 +101,10 @@ function SpotSection({ spotId, spotName, onOpen }: SpotSectionProps) {
   if (isLoading) {
     return (
       <div className="-mx-4 flex items-center gap-3 border-b border-border-primary px-4 py-3">
-        <div className="size-20 animate-pulse rounded-lg bg-gray-200" />
+        <div className="size-20 animate-pulse rounded-lg bg-bg-tertiary" />
         <div className="flex flex-1 flex-col gap-2">
-          <div className="h-4 w-28 animate-pulse rounded bg-gray-200" />
-          <div className="h-3.5 w-20 animate-pulse rounded bg-gray-100" />
+          <div className="h-4 w-28 animate-pulse rounded bg-bg-tertiary" />
+          <div className="h-3.5 w-20 animate-pulse rounded bg-bg-secondary" />
         </div>
       </div>
     )
@@ -168,8 +170,8 @@ function ReactionSection({ recordId, onReact }: ReactionSectionProps) {
               className={cn(
                 'flex h-8 cursor-pointer items-center gap-0.5 rounded-full border p-2 text-sm leading-[1.4] font-medium',
                 item.reactedByMe
-                  ? 'border-green-300 bg-white bg-[linear-gradient(rgb(141_196_104/0.2),rgb(141_196_104/0.2))] text-text-secondary'
-                  : 'border-border-primary bg-white text-text-tertiary'
+                  ? 'border-green-300 bg-bg-primary bg-[linear-gradient(rgb(141_196_104/0.2),rgb(141_196_104/0.2))] text-text-secondary'
+                  : 'border-border-primary bg-bg-primary text-text-tertiary'
               )}
             >
               <Image src={toTwemojiUrl(item.emoji)} alt={item.emoji} width={16} height={16} />
@@ -200,7 +202,7 @@ function ReactionSection({ recordId, onReact }: ReactionSectionProps) {
                 LOGIN_MESSAGE
               )
             }
-            className="flex size-8 cursor-pointer items-center justify-center rounded-full border border-border-primary bg-white text-text-tertiary"
+            className="flex size-8 cursor-pointer items-center justify-center rounded-full border border-border-primary bg-bg-primary text-text-tertiary"
           >
             <SmilePlus className="size-5" />
           </button>

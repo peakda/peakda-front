@@ -49,7 +49,7 @@ export function MoreMenu({ isOwner, onEdit, onDelete, onReport, isLight = false 
         />
       </button>
       {open && (
-        <div className="border-border-primary absolute top-9 right-0 z-20 min-w-[100px] overflow-hidden rounded-xl border bg-white shadow-lg">
+        <div className="border-border-primary absolute top-9 right-0 z-20 min-w-[100px] overflow-hidden rounded-xl border bg-bg-primary shadow-lg">
           {isOwner ? (
             <>
               <button

@@ -214,9 +214,12 @@ export function Drawer() {
     type === 'feed-record' ||
     type === 'feed-flower'
   ) {
-    // 피드 식물 종류 시트(SCR-023c)와 피드에서 연 팔로우 취소 확인(SCR-023i)은 어두운 배경이다.
+    // 피드 식물 종류 시트(SCR-023c), 기록 시트(SCR-023a), 피드에서 연 팔로우 취소 확인(SCR-023i)은 어두운 배경이다.
+    // 기록 시트는 어느 화면에서 열어도 어둡다(타인 꽃별 기록 SCR-024o 포함, 사용자 결정 2026-12-16).
     const isDark =
-      type === 'feed-flower' || (type === 'unfollow-confirm' && !!unfollowConfirmData?.isDark)
+      type === 'feed-flower' ||
+      type === 'feed-record' ||
+      (type === 'unfollow-confirm' && !!unfollowConfirmData?.isDark)
     const title =
       type === 'logout'
         ? '로그아웃'
@@ -266,7 +269,9 @@ export function Drawer() {
           <VaulDrawer.Content
             className={cn(
               'fixed right-0 bottom-0 left-0 z-100 mx-auto flex max-w-[430px] flex-col pb-[env(safe-area-inset-bottom)] outline-none',
-              isDark ? 'rounded-t-3xl bg-gray-900' : 'rounded-t-[20px] bg-white'
+              isDark ? 'rounded-t-3xl bg-gray-900' : 'rounded-t-[20px] bg-white',
+              // 기록 시트는 semantic 토큰(글자·테두리·바탕)을 Main UI Dark 값으로 칠한다(globals.css .dark).
+              type === 'feed-record' && 'dark'
             )}
           >
             <VaulDrawer.Title className="sr-only">{title}</VaulDrawer.Title>

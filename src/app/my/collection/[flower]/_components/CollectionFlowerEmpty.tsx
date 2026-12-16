@@ -8,6 +8,16 @@ import type { CollectionFlower } from '@/api/facades/collection'
 import { toPeakLabel, withTopicParticle } from '@/lib/utils/collection'
 import { track } from '@/lib/analytics'
 
+type ViewFeedSource = 'empty_lastyear' | 'empty_thisseason' | 'empty_all'
+
+// 세 번째 버튼(sm Ghost) — 이번 시즌 기록이 있으면 그 기록, 없으면 작년 기록, 시즌 기간이 없는 꽃은 시즌 구분 없이 최신순.
+// 어느 쪽이든 피드에 그 꽃 필터를 걸어 연다(시즌·작년 구분은 피드가 한다).
+const VIEW_FEED_BUTTON: Record<'true' | 'false' | 'null', { label: string; source: ViewFeedSource }> = {
+  true: { label: '이번 시즌 기록 보기', source: 'empty_thisseason' },
+  false: { label: '작년 기록 보기', source: 'empty_lastyear' },
+  null: { label: '기록 보기', source: 'empty_all' },
+}
+
 interface CollectionFlowerEmptyProps {
   flower: CollectionFlower
   label: string
@@ -15,14 +25,14 @@ interface CollectionFlowerEmptyProps {
   // 평년 절정 시작(MM-dd). 없는 꽃(튤립·메밀꽃·은행나무·트리 명소)은 시기 문구를 숨긴다.
   typicalPeakFrom: string | null | undefined
   // 이 꽃의 이번 시즌 기록(전체 사용자)이 있는지. 시즌 조회 전이면 undefined — 버튼이 바뀌지 않게 그리지 않는다.
-  // 시즌 기간이 없는 꽃(서버 null)은 false 로 넘어와 '작년 기록 보기'다(기획 확인 대기 — FEED_V8_DOGAM_PLANNING_REVIEW).
-  hasThisSeasonRecords: boolean | undefined
-  onViewFeed: (source: 'empty_lastyear' | 'empty_thisseason') => void
+  // 시즌 기간이 없는 꽃(튤립·메밀꽃·은행나무·트리 명소, 서버 null)은 null — '기록 보기'(기획 답변 2026-12-14 2-3).
+  hasThisSeasonRecords: boolean | null | undefined
+  onViewFeed: (source: ViewFeedSource) => void
 }
 
 // 꽃별 기록 — 기록 없음 (SCR-024m·m-1·m-2). 그림·문구는 남은 공간 가운데, 버튼은 하단 고정.
 // 버튼 위계: 주 '이미 다녀왔다면 기록하기'(lg Primary) → 보조 '피기 시작하면 알림 받기'(lg Outline)
-// → 링크 '작년 기록 보기'·'이번 시즌 기록 보기'(sm Ghost). 제철인 꽃도 기록이 없으면 이 화면이다.
+// → 링크 '작년 기록 보기'·'이번 시즌 기록 보기'·'기록 보기'(sm Ghost). 제철인 꽃도 기록이 없으면 이 화면이다.
 export function CollectionFlowerEmpty({
   flower,
   label,
@@ -32,6 +42,8 @@ export function CollectionFlowerEmpty({
   onViewFeed,
 }: CollectionFlowerEmptyProps) {
   const peak = toPeakLabel(typicalPeakFrom)
+  const viewFeed =
+    hasThisSeasonRecords === undefined ? undefined : VIEW_FEED_BUTTON[`${hasThisSeasonRecords}`]
 
   // 알림을 이미 신청했거나 방금 신청하면 알림 버튼만 숨긴다 — 피드 '소식 받기'와 같다.
   // 구독 목록을 받기 전에는 버튼이 떴다 사라지지 않게 그리지 않는다.
@@ -94,13 +106,13 @@ export function CollectionFlowerEmpty({
             피기 시작하면 알림 받기
           </button>
         )}
-        {hasThisSeasonRecords !== undefined && (
+        {viewFeed && (
           <button
             type="button"
-            onClick={() => onViewFeed(hasThisSeasonRecords ? 'empty_thisseason' : 'empty_lastyear')}
+            onClick={() => onViewFeed(viewFeed.source)}
             className="text-text-secondary flex h-9 w-full cursor-pointer items-center justify-center rounded-[10px] px-4 text-sm leading-[1.4] font-medium"
           >
-            {hasThisSeasonRecords ? '이번 시즌 기록 보기' : '작년 기록 보기'}
+            {viewFeed.label}
           </button>
         )}
       </div>

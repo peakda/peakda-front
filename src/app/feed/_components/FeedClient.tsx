@@ -157,8 +157,7 @@ export function FeedClient({ initialPage }: FeedClientProps) {
       </header>
 
       {isLoading ? (
-        <div aria-busy="true" aria-label="피드 불러오는 중" className="pt-12">
-          <FeedCardSkeleton />
+        <div aria-busy="true" aria-label="피드 불러오는 중">
           <FeedCardSkeleton />
         </div>
       ) : isError && records.length === 0 ? (

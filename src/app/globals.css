@@ -389,7 +389,21 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: #ff7f92;
-  --border-primary: #f0f2f5;
+
+  /* PEAKDA Semantic — Figma Main UI 변수 Dark 모드 값(SCR-023a 기록 시트에서 확인, 2026-12-14).
+     semantic 토큰은 @theme inline 이라 .dark 안에서는 아래 값으로 칠해진다. 꽃 색은 Light·Dark 같음. */
+  --bg-primary: #2c313a;
+  --bg-secondary: #1a1d24;
+  --bg-tertiary: #363d4a;
+  --bg-quaternary-80: rgba(26, 29, 36, 0.8);
+  --text-primary: #ffffff;
+  --text-secondary: #a8b0bc;
+  --text-tertiary: #8c95a4;
+  --text-primary-inverse: #f8f9fb;
+  --icon-secondary: #a8b0bc;
+  --icon-tertiary: #8c95a4;
+  --icon-quaternary: #6a7382;
+  --border-primary: #363d4a;
 }
 
 @layer base {

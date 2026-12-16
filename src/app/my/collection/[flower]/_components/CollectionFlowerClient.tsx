@@ -95,7 +95,9 @@ export function CollectionFlowerClient({ flower, year, ownerId }: CollectionFlow
   // '다른 사람 기록'·'이번 시즌 기록 보기'(→ SCR-023d)·'작년 기록 보기'(→ SCR-023e)는 피드에 이 꽃 필터를 걸어 연다.
   const selectYear = (target: number) =>
     track('dogam_plant_year_select', { plant: flower, year: target })
-  const openFeedWithFlower = (source: 'collected' | 'empty_lastyear' | 'empty_thisseason') => {
+  const openFeedWithFlower = (
+    source: 'collected' | 'empty_lastyear' | 'empty_thisseason' | 'empty_all'
+  ) => {
     track('dogam_plant_feed_click', { plant: flower, source })
     useFeedFlowerStore.getState().select(flower)
     router.push('/feed')
@@ -134,7 +136,12 @@ export function CollectionFlowerClient({ flower, year, ownerId }: CollectionFlow
             image={meta?.image}
             typicalPeakFrom={head.typicalPeakFrom}
             hasThisSeasonRecords={
-              season.isPending ? undefined : season.data?.hasCurrentSeasonRecords === true
+              // 서버 null = 시즌 기간이 없는 꽃. 조회에 실패하면 지금처럼 '작년 기록 보기'(false)로 둔다.
+              season.isPending
+                ? undefined
+                : season.data
+                  ? (season.data.hasCurrentSeasonRecords ?? null)
+                  : false
             }
             onViewFeed={openFeedWithFlower}
           />

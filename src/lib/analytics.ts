@@ -182,9 +182,10 @@ interface AnalyticsEvents {
   dogam_plant_record_click: { record_id: number; plant: string }
   // source: 기록 있음 화면의 '다른 사람 기록'(collected) · 기록 없음 화면의 '작년 기록 보기'(empty_lastyear)
   //   · '이번 시즌 기록 보기'(empty_thisseason, SCR-024m-2)
+  //   · 시즌 기간이 없는 꽃의 '기록 보기'(empty_all, 값 이름은 기획 확인 중 — 사용자 결정 2026-12-16)
   dogam_plant_feed_click: {
     plant: string
-    source: 'collected' | 'empty_lastyear' | 'empty_thisseason'
+    source: 'collected' | 'empty_lastyear' | 'empty_thisseason' | 'empty_all'
   }
   dogam_plant_notify_click: { plant: string }
   // 앱을 백그라운드에서 다시 연 것. 새로 켠 경우는 페이지뷰가 잡으므로 보내지 않는다.

@@ -112,7 +112,7 @@ PM 공유용 전체 설계(퍼널·대시보드·예정 이벤트 포함): https
 | `dogam_plant_view` | Dogam Plant Viewed | 꽃별 기록(SCR-024l·m·o)을 받았을 때. 해를 바꿔 새로 받으면 다시 보낸다. 기록 없음 화면은 `record_count` 0이고, 꽃 시즌 상태를 받은 뒤에 보낸다 | `plant`, `year`, `record_count`, `in_season`(기록 없음 화면만. 오늘이 그 꽃의 이번 시즌 안인지, `GET /api/v2/feed/season`의 `inSeason`. 시즌 조회 실패 시 생략), `owner_id`(타인 꽃별 기록 SCR-024o 만) |
 | `dogam_plant_year_select` | Dogam Plant Year Selected | 꽃별 기록에서 다른 해를 고름 | `plant`, `year` |
 | `dogam_plant_record_click` | Dogam Plant Record Clicked | 꽃별 기록의 사진 칸을 누름 — 내 기록은 기록 상세로, 타인 기록(SCR-024o)은 기록 시트로 | `record_id`, `plant` |
-| `dogam_plant_feed_click` | Dogam Plant Feed Clicked | 꽃별 기록에서 이 꽃 필터를 건 피드로 이동 | `plant`, `source`(collected: '다른 사람 기록' / empty_lastyear: 기록 없음 화면의 '작년 기록 보기' / empty_thisseason: 기록 없음 화면의 '이번 시즌 기록 보기') |
+| `dogam_plant_feed_click` | Dogam Plant Feed Clicked | 꽃별 기록에서 이 꽃 필터를 건 피드로 이동 | `plant`, `source`(collected: '다른 사람 기록' / empty_lastyear: 기록 없음 화면의 '작년 기록 보기' / empty_thisseason: 기록 없음 화면의 '이번 시즌 기록 보기' / empty_all: 시즌 기간이 없는 꽃(튤립·메밀꽃·은행나무·트리 명소)의 '기록 보기' — 값 이름은 기획 확인 중) |
 | `dogam_plant_notify_click` | Dogam Plant Notify Clicked | 기록 없음 화면의 '피기 시작하면 알림 받기'를 누른 순간 (신청 성공과 별개) | `plant` |
 | `report_submit` | Report Submitted | 신고 성공 | `target_type` |
 | `push_permission` | Push Permission Responded | 앱 알림 권한 응답 | `result` |
@@ -139,7 +139,7 @@ Figma SCR-023·024 의 📊 Events 를 기준으로 넣었고(2026-12-08, 기획
 | `feed_photo_swipe`의 `index` | 보내지 않음 | 기존 이벤트 유지(카드당 첫 1회, `photo_count`·`surface`) |
 | `feed_chrome_hidden` / `feed_chrome_shown` | 보내지 않음 | 스크롤할 때마다 생겨 양이 많다(무료 한도 월 100만 이벤트) |
 | `feed_reaction_list_open` | 보내지 않음 | 반응 남긴 사람 시트(SCR-023j)를 만들 API 가 없어 아직 구현하지 않았다(백엔드 회신 후) |
-| `feed_record_impression`의 `has_ad_link`, `feed_link_click`의 `link_type`·`is_ad`, `record_create`의 `has_link`·`link_type`·`is_ad` | 보내지 않음 | 링크 종류를 저장·응답하는 필드가 아직 없다(SCR-018b, 백엔드 회신 후) |
+| `feed_record_impression`의 `link_type`·`is_ad`·`has_ad_link`, `feed_link_click`의 `link_type`(general·ad·sponsored·affiliate)·`is_ad`, `record_create`의 `has_link`·`link_type`·`has_affiliate_link` | 보내지 않음 | 링크 종류·제휴 링크를 저장·응답하는 필드가 아직 없다. SCR-018b 기록 작성 화면과 함께 한 번에 넣는다(백엔드 회신 후, 사용자 결정 2026-12-16) |
 | `plant` 속성 값 | 피드는 식물 이름, 도감은 꽃 키 | 피드 기록 응답에 꽃 키가 없다 — 키가 생기기 전까지 이름(기획 답변 6-10) |
 | `feed_record_sheet_open`의 `source`(더보기·링크+N) | `more` / `reaction_more` | 링크는 하나만 보여 '+N'이 없고, 시트를 여는 '+N'은 반응 쪽에 있다 |
 
