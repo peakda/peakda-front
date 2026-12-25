@@ -44,7 +44,7 @@ export type getAdminLocationUsageLogsResponseSuccess = (getAdminLocationUsageLog
 
 export type getAdminLocationUsageLogsResponse = (getAdminLocationUsageLogsResponseSuccess)
 
-export const getGetAdminLocationUsageLogsUrl = (params: GetAdminLocationUsageLogsParams,) => {
+export const getGetAdminLocationUsageLogsUrl = (params?: GetAdminLocationUsageLogsParams,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -71,7 +71,7 @@ export const getGetAdminLocationUsageLogsUrl = (params: GetAdminLocationUsageLog
  * 개인위치정보를 이용한 요청 기록을 최신순으로 페이징 조회한다. 대상 이메일 검색어, 제공서비스, 이용일시 구간으로 좁힐 수 있다.
  * @summary 위치정보 이용·제공사실 확인자료 목록 조회
  */
-export const getAdminLocationUsageLogs = async (params: GetAdminLocationUsageLogsParams, options?: RequestInit): Promise<getAdminLocationUsageLogsResponse> => {
+export const getAdminLocationUsageLogs = async (params?: GetAdminLocationUsageLogsParams, options?: RequestInit): Promise<getAdminLocationUsageLogsResponse> => {
 
   return customInstance<getAdminLocationUsageLogsResponse>(getGetAdminLocationUsageLogsUrl(params),
   {
@@ -93,7 +93,7 @@ export const getGetAdminLocationUsageLogsQueryKey = (params?: GetAdminLocationUs
     }
 
 
-export const getGetAdminLocationUsageLogsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminLocationUsageLogs>>, TError = unknown>(params: GetAdminLocationUsageLogsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminLocationUsageLogs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+export const getGetAdminLocationUsageLogsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminLocationUsageLogs>>, TError = unknown>(params?: GetAdminLocationUsageLogsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminLocationUsageLogs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -116,7 +116,7 @@ export type GetAdminLocationUsageLogsQueryError = unknown
 
 
 export function useGetAdminLocationUsageLogs<TData = Awaited<ReturnType<typeof getAdminLocationUsageLogs>>, TError = unknown>(
- params: GetAdminLocationUsageLogsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminLocationUsageLogs>>, TError, TData>> & Pick<
+ params: undefined |  GetAdminLocationUsageLogsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminLocationUsageLogs>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getAdminLocationUsageLogs>>,
           TError,
@@ -126,7 +126,7 @@ export function useGetAdminLocationUsageLogs<TData = Awaited<ReturnType<typeof g
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetAdminLocationUsageLogs<TData = Awaited<ReturnType<typeof getAdminLocationUsageLogs>>, TError = unknown>(
- params: GetAdminLocationUsageLogsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminLocationUsageLogs>>, TError, TData>> & Pick<
+ params?: GetAdminLocationUsageLogsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminLocationUsageLogs>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getAdminLocationUsageLogs>>,
           TError,
@@ -136,7 +136,7 @@ export function useGetAdminLocationUsageLogs<TData = Awaited<ReturnType<typeof g
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetAdminLocationUsageLogs<TData = Awaited<ReturnType<typeof getAdminLocationUsageLogs>>, TError = unknown>(
- params: GetAdminLocationUsageLogsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminLocationUsageLogs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ params?: GetAdminLocationUsageLogsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminLocationUsageLogs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
@@ -144,7 +144,7 @@ export function useGetAdminLocationUsageLogs<TData = Awaited<ReturnType<typeof g
  */
 
 export function useGetAdminLocationUsageLogs<TData = Awaited<ReturnType<typeof getAdminLocationUsageLogs>>, TError = unknown>(
- params: GetAdminLocationUsageLogsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminLocationUsageLogs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ params?: GetAdminLocationUsageLogsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminLocationUsageLogs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 

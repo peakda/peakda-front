@@ -267,7 +267,7 @@ export type getAdminLaunchAlertsDispatchesResponseSuccess = (getAdminLaunchAlert
 
 export type getAdminLaunchAlertsDispatchesResponse = (getAdminLaunchAlertsDispatchesResponseSuccess)
 
-export const getGetAdminLaunchAlertsDispatchesUrl = (params: GetAdminLaunchAlertsDispatchesParams,) => {
+export const getGetAdminLaunchAlertsDispatchesUrl = (params?: GetAdminLaunchAlertsDispatchesParams,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -294,7 +294,7 @@ export const getGetAdminLaunchAlertsDispatchesUrl = (params: GetAdminLaunchAlert
  * 발송 요청을 최신순으로 조회한다. 보내는 중인 발송의 진행 수도 여기서 본다.
  * @summary 출시 안내 발송 이력 조회
  */
-export const getAdminLaunchAlertsDispatches = async (params: GetAdminLaunchAlertsDispatchesParams, options?: RequestInit): Promise<getAdminLaunchAlertsDispatchesResponse> => {
+export const getAdminLaunchAlertsDispatches = async (params?: GetAdminLaunchAlertsDispatchesParams, options?: RequestInit): Promise<getAdminLaunchAlertsDispatchesResponse> => {
 
   return customInstance<getAdminLaunchAlertsDispatchesResponse>(getGetAdminLaunchAlertsDispatchesUrl(params),
   {
@@ -316,7 +316,7 @@ export const getGetAdminLaunchAlertsDispatchesQueryKey = (params?: GetAdminLaunc
     }
 
 
-export const getGetAdminLaunchAlertsDispatchesQueryOptions = <TData = Awaited<ReturnType<typeof getAdminLaunchAlertsDispatches>>, TError = unknown>(params: GetAdminLaunchAlertsDispatchesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminLaunchAlertsDispatches>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+export const getGetAdminLaunchAlertsDispatchesQueryOptions = <TData = Awaited<ReturnType<typeof getAdminLaunchAlertsDispatches>>, TError = unknown>(params?: GetAdminLaunchAlertsDispatchesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminLaunchAlertsDispatches>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -339,7 +339,7 @@ export type GetAdminLaunchAlertsDispatchesQueryError = unknown
 
 
 export function useGetAdminLaunchAlertsDispatches<TData = Awaited<ReturnType<typeof getAdminLaunchAlertsDispatches>>, TError = unknown>(
- params: GetAdminLaunchAlertsDispatchesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminLaunchAlertsDispatches>>, TError, TData>> & Pick<
+ params: undefined |  GetAdminLaunchAlertsDispatchesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminLaunchAlertsDispatches>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getAdminLaunchAlertsDispatches>>,
           TError,
@@ -349,7 +349,7 @@ export function useGetAdminLaunchAlertsDispatches<TData = Awaited<ReturnType<typ
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetAdminLaunchAlertsDispatches<TData = Awaited<ReturnType<typeof getAdminLaunchAlertsDispatches>>, TError = unknown>(
- params: GetAdminLaunchAlertsDispatchesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminLaunchAlertsDispatches>>, TError, TData>> & Pick<
+ params?: GetAdminLaunchAlertsDispatchesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminLaunchAlertsDispatches>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getAdminLaunchAlertsDispatches>>,
           TError,
@@ -359,7 +359,7 @@ export function useGetAdminLaunchAlertsDispatches<TData = Awaited<ReturnType<typ
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetAdminLaunchAlertsDispatches<TData = Awaited<ReturnType<typeof getAdminLaunchAlertsDispatches>>, TError = unknown>(
- params: GetAdminLaunchAlertsDispatchesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminLaunchAlertsDispatches>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ params?: GetAdminLaunchAlertsDispatchesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminLaunchAlertsDispatches>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
@@ -367,7 +367,7 @@ export function useGetAdminLaunchAlertsDispatches<TData = Awaited<ReturnType<typ
  */
 
 export function useGetAdminLaunchAlertsDispatches<TData = Awaited<ReturnType<typeof getAdminLaunchAlertsDispatches>>, TError = unknown>(
- params: GetAdminLaunchAlertsDispatchesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminLaunchAlertsDispatches>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ params?: GetAdminLaunchAlertsDispatchesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminLaunchAlertsDispatches>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
@@ -641,7 +641,7 @@ export type getAdminLaunchAlertsResponseSuccess = (getAdminLaunchAlertsResponse2
 
 export type getAdminLaunchAlertsResponse = (getAdminLaunchAlertsResponseSuccess)
 
-export const getGetAdminLaunchAlertsUrl = (params: GetAdminLaunchAlertsParams,) => {
+export const getGetAdminLaunchAlertsUrl = (params?: GetAdminLaunchAlertsParams,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -668,7 +668,7 @@ export const getGetAdminLaunchAlertsUrl = (params: GetAdminLaunchAlertsParams,) 
  * 신청을 최신순으로 페이징 조회한다. 이메일 부분일치로 좁힐 수 있다.
  * @summary 출시 알림 신청 목록 조회
  */
-export const getAdminLaunchAlerts = async (params: GetAdminLaunchAlertsParams, options?: RequestInit): Promise<getAdminLaunchAlertsResponse> => {
+export const getAdminLaunchAlerts = async (params?: GetAdminLaunchAlertsParams, options?: RequestInit): Promise<getAdminLaunchAlertsResponse> => {
 
   return customInstance<getAdminLaunchAlertsResponse>(getGetAdminLaunchAlertsUrl(params),
   {
@@ -690,7 +690,7 @@ export const getGetAdminLaunchAlertsQueryKey = (params?: GetAdminLaunchAlertsPar
     }
 
 
-export const getGetAdminLaunchAlertsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminLaunchAlerts>>, TError = unknown>(params: GetAdminLaunchAlertsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminLaunchAlerts>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+export const getGetAdminLaunchAlertsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminLaunchAlerts>>, TError = unknown>(params?: GetAdminLaunchAlertsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminLaunchAlerts>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -713,7 +713,7 @@ export type GetAdminLaunchAlertsQueryError = unknown
 
 
 export function useGetAdminLaunchAlerts<TData = Awaited<ReturnType<typeof getAdminLaunchAlerts>>, TError = unknown>(
- params: GetAdminLaunchAlertsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminLaunchAlerts>>, TError, TData>> & Pick<
+ params: undefined |  GetAdminLaunchAlertsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminLaunchAlerts>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getAdminLaunchAlerts>>,
           TError,
@@ -723,7 +723,7 @@ export function useGetAdminLaunchAlerts<TData = Awaited<ReturnType<typeof getAdm
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetAdminLaunchAlerts<TData = Awaited<ReturnType<typeof getAdminLaunchAlerts>>, TError = unknown>(
- params: GetAdminLaunchAlertsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminLaunchAlerts>>, TError, TData>> & Pick<
+ params?: GetAdminLaunchAlertsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminLaunchAlerts>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getAdminLaunchAlerts>>,
           TError,
@@ -733,7 +733,7 @@ export function useGetAdminLaunchAlerts<TData = Awaited<ReturnType<typeof getAdm
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetAdminLaunchAlerts<TData = Awaited<ReturnType<typeof getAdminLaunchAlerts>>, TError = unknown>(
- params: GetAdminLaunchAlertsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminLaunchAlerts>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ params?: GetAdminLaunchAlertsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminLaunchAlerts>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
@@ -741,7 +741,7 @@ export function useGetAdminLaunchAlerts<TData = Awaited<ReturnType<typeof getAdm
  */
 
 export function useGetAdminLaunchAlerts<TData = Awaited<ReturnType<typeof getAdminLaunchAlerts>>, TError = unknown>(
- params: GetAdminLaunchAlertsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminLaunchAlerts>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ params?: GetAdminLaunchAlertsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminLaunchAlerts>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 

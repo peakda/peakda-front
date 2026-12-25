@@ -26,6 +26,8 @@ interface DetailsStepFormProps {
   // 기록 수정 화면도 같은 2단계 흐름을 쓴다. 헤더·버튼 문구만 수정용으로 바뀐다.
   isEdit?: boolean
   plants: PlantResponse[] | undefined
+  // 트리·눈·일출 명소는 false. 식물과 상태를 묻지 않고 없어도 게시할 수 있다.
+  isBloomInputRequired: boolean
   selectedPlantIds: number[]
   onTogglePlant: (id: number) => void
   selectedStatus: BloomStage | ''
@@ -45,6 +47,7 @@ interface DetailsStepFormProps {
 export function DetailsStepForm({
   isEdit = false,
   plants,
+  isBloomInputRequired,
   selectedPlantIds,
   onTogglePlant,
   selectedStatus,
@@ -68,7 +71,8 @@ export function DetailsStepForm({
   // 링크는 선택이지만, 서버가 400 으로 거절할 주소는 사진 업로드 전에 막는다.
   const normalizedLink = normalizeContentLinkUrl(contentLink)
   const isLinkInvalid = contentLink.trim() !== '' && !normalizedLink
-  const isStep2Valid = selectedPlantIds.length > 0 && selectedStatus !== '' && !isLinkInvalid
+  const hasBloomInput = selectedPlantIds.length > 0 && selectedStatus !== ''
+  const isStep2Valid = (!isBloomInputRequired || hasBloomInput) && !isLinkInvalid
 
   return (
     <div className="flex min-h-screen flex-col bg-white">
@@ -92,68 +96,74 @@ export function DetailsStepForm({
       <div className="flex flex-1 flex-col gap-6 overflow-y-auto pt-6 pb-8">
         <div className="flex flex-col gap-1 px-4">
           <h2 className="text-text-primary text-xl font-semibold">이 스팟의 모습은 어땠나요?</h2>
-          <p className="text-text-secondary text-sm">
-            식물 종류와 개화 상태, 그날의 추억을 들려주세요.
-          </p>
+          {isBloomInputRequired && (
+            <p className="text-text-secondary text-sm">
+              식물 종류와 개화 상태, 그날의 추억을 들려주세요.
+            </p>
+          )}
         </div>
 
-        {/* 식물 */}
-        <div className="flex flex-col gap-2 px-4">
-          <p className="text-sm font-medium">
-            식물 <span className="text-brand-primary">*</span>
-            <span className="text-text-tertiary ml-1 font-normal">복수선택 가능</span>
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {visiblePlants.map((plant) => {
-              const isSelected = selectedPlantIds.includes(plant.id)
-              return (
+        {isBloomInputRequired && (
+          <>
+            {/* 식물 */}
+            <div className="flex flex-col gap-2 px-4">
+              <p className="text-sm font-medium">
+                식물 <span className="text-brand-primary">*</span>
+                <span className="text-text-tertiary ml-1 font-normal">복수선택 가능</span>
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {visiblePlants.map((plant) => {
+                  const isSelected = selectedPlantIds.includes(plant.id)
+                  return (
+                    <Badge
+                      key={plant.id}
+                      label={plant.name}
+                      variant="ghost"
+                      color="gray"
+                      className={cn(
+                        'cursor-pointer rounded-xl px-3.5 py-2',
+                        isSelected && 'border-brand-secondary text-text-secondary bg-green-50'
+                      )}
+                      onClick={() => onTogglePlant(plant.id)}
+                    />
+                  )
+                })}
                 <Badge
-                  key={plant.id}
-                  label={plant.name}
+                  label="더 많은 식물"
+                  leftIcon={<Plus size={12} />}
                   variant="ghost"
                   color="gray"
-                  className={cn(
-                    'cursor-pointer rounded-xl px-3.5 py-2',
-                    isSelected && 'border-brand-secondary text-text-secondary bg-green-50'
-                  )}
-                  onClick={() => onTogglePlant(plant.id)}
+                  className="cursor-pointer rounded-xl px-3.5 py-2"
+                  onClick={() => onPlantDrawerOpenChange(true)}
                 />
-              )
-            })}
-            <Badge
-              label="더 많은 식물"
-              leftIcon={<Plus size={12} />}
-              variant="ghost"
-              color="gray"
-              className="cursor-pointer rounded-xl px-3.5 py-2"
-              onClick={() => onPlantDrawerOpenChange(true)}
-            />
-          </div>
-        </div>
+              </div>
+            </div>
 
-        {/* 상태 */}
-        <div className="flex flex-col gap-2 px-4">
-          <p className="text-sm font-medium">
-            상태 <span className="text-brand-primary">*</span>
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {STATUS_OPTIONS.map((status) => (
-              <Button
-                key={status.value}
-                variant="outlined"
-                color={selectedStatus === status.value ? 'primary' : 'default'}
-                size="md"
-                onClick={() => onSelectStatus(status.value)}
-                className={cn(
-                  'w-20 rounded-2xl px-2',
-                  selectedStatus === status.value && 'bg-green-50'
-                )}
-              >
-                {status.label}
-              </Button>
-            ))}
-          </div>
-        </div>
+            {/* 상태 */}
+            <div className="flex flex-col gap-2 px-4">
+              <p className="text-sm font-medium">
+                상태 <span className="text-brand-primary">*</span>
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {STATUS_OPTIONS.map((status) => (
+                  <Button
+                    key={status.value}
+                    variant="outlined"
+                    color={selectedStatus === status.value ? 'primary' : 'default'}
+                    size="md"
+                    onClick={() => onSelectStatus(status.value)}
+                    className={cn(
+                      'w-20 rounded-2xl px-2',
+                      selectedStatus === status.value && 'bg-green-50'
+                    )}
+                  >
+                    {status.label}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          </>
+        )}
 
         {/* 메모 */}
         <div className="flex flex-col gap-2 px-4">

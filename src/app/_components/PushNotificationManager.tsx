@@ -8,7 +8,10 @@ import { track } from '@/lib/analytics'
 import { AUTH_MARKER_CHANGED_EVENT, hasAuthMarker } from '@/lib/auth/session'
 import { APP_SETTINGS_CHANGED_EVENT, loadAppSettings } from '@/lib/utils/appSettings'
 import { startPushNotifications } from '@/lib/push/pushNotifications'
-import { resolvePushNotificationTarget } from '@/lib/utils/notificationToAlarm'
+import {
+  openNotificationLink,
+  resolvePushNotificationTarget,
+} from '@/lib/utils/notificationToAlarm'
 
 export function PushNotificationManager() {
   const router = useRouter()
@@ -46,8 +49,7 @@ export function PushNotificationManager() {
             router.push('/notification')
             return
           }
-          if (link.isExternal) window.open(link.href, '_blank', 'noopener,noreferrer')
-          else router.push(link.href)
+          openNotificationLink(link, router.push)
         },
       }).catch((error: unknown) => console.error('푸시 알림 초기화 실패', error))
     }

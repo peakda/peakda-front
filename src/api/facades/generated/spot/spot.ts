@@ -25,10 +25,12 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  ApiResponsePageResponseWinterSpotResponse,
   ApiResponseSpotDetailResponse,
   ApiResponseSpotMatchResponse,
   ApiResponseSpotPreviewResponse,
   GetSpotsPreviewParams,
+  GetSpotsWinterParams,
   SpotMatchRequest
 } from '../peakdaApi.schemas';
 
@@ -223,6 +225,134 @@ export function useGetSpotsById<TData = Awaited<ReturnType<typeof getSpotsById>>
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetSpotsByIdQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+export type getSpotsWinterResponse200 = {
+  data: ApiResponsePageResponseWinterSpotResponse
+  status: 200
+}
+
+export type getSpotsWinterResponseSuccess = (getSpotsWinterResponse200) & {
+  headers: Headers;
+};
+;
+
+export type getSpotsWinterResponse = (getSpotsWinterResponseSuccess)
+
+export const getGetSpotsWinterUrl = (params?: GetSpotsWinterParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
+        Object.entries(value).forEach(([nestedKey, nestedValue]) => {
+          if (nestedValue !== undefined && nestedValue !== null) {
+            normalizedParams.append(nestedKey, nestedValue.toString())
+          }
+        })
+      } else {
+        normalizedParams.append(key, value === null ? 'null' : value.toString())
+      }
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/spots/winter?${stringifiedParams}` : `/api/spots/winter`
+}
+
+/**
+ * 관리자가 겨울 명소로 지정한 공개 스팟을 이름순으로 조회한다. 구분을 주면 그 구분의 스팟만 조회한다. 비로그인도 쓸 수 있다.
+ * @summary 겨울 명소 목록
+ */
+export const getSpotsWinter = async (params?: GetSpotsWinterParams, options?: RequestInit): Promise<getSpotsWinterResponse> => {
+
+  return customInstance<getSpotsWinterResponse>(getGetSpotsWinterUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSpotsWinterQueryKey = (params?: GetSpotsWinterParams,) => {
+    return [
+    `/api/spots/winter`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetSpotsWinterQueryOptions = <TData = Awaited<ReturnType<typeof getSpotsWinter>>, TError = unknown>(params?: GetSpotsWinterParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSpotsWinter>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSpotsWinterQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSpotsWinter>>> = ({ signal }) => getSpotsWinter(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSpotsWinter>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetSpotsWinterQueryResult = NonNullable<Awaited<ReturnType<typeof getSpotsWinter>>>
+export type GetSpotsWinterQueryError = unknown
+
+
+export function useGetSpotsWinter<TData = Awaited<ReturnType<typeof getSpotsWinter>>, TError = unknown>(
+ params: undefined |  GetSpotsWinterParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSpotsWinter>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSpotsWinter>>,
+          TError,
+          Awaited<ReturnType<typeof getSpotsWinter>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSpotsWinter<TData = Awaited<ReturnType<typeof getSpotsWinter>>, TError = unknown>(
+ params?: GetSpotsWinterParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSpotsWinter>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSpotsWinter>>,
+          TError,
+          Awaited<ReturnType<typeof getSpotsWinter>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSpotsWinter<TData = Awaited<ReturnType<typeof getSpotsWinter>>, TError = unknown>(
+ params?: GetSpotsWinterParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSpotsWinter>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary 겨울 명소 목록
+ */
+
+export function useGetSpotsWinter<TData = Awaited<ReturnType<typeof getSpotsWinter>>, TError = unknown>(
+ params?: GetSpotsWinterParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSpotsWinter>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetSpotsWinterQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

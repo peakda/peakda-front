@@ -3,6 +3,7 @@ import type { NotificationResponse } from '@/api/facades/generated/peakdaApi.sch
 import { GetNotificationsSegment } from '@/api/facades/generated/peakdaApi.schemas'
 import {
   formatUnreadBadge,
+  openNotificationLink,
   resolvePushNotificationTarget,
   segmentFromTab,
   toAlarmItem,
@@ -42,6 +43,17 @@ describe('toAlarmItem', () => {
     expect(toAlarmItem(baseNotification({ type: 'FOLLOW' })).type).toBe('following')
     expect(toAlarmItem(baseNotification({ type: 'REACTION' })).type).toBe('reaction')
     expect(toAlarmItem(baseNotification({ type: 'NOTICE' })).type).toBe('notice')
+    expect(toAlarmItem(baseNotification({ type: 'FLOWER' })).type).toBe('timing')
+    expect(toAlarmItem(baseNotification({ type: 'WINTER' })).type).toBe('notice')
+  })
+
+  it('모르는 종류가 와도 기본 모양으로 보여주고 이동하지 않는다', () => {
+    const unknown = baseNotification({
+      type: 'SPRING' as NotificationResponse['type'],
+      targetId: 1,
+    })
+    expect(toAlarmItem(unknown).type).toBe('notice')
+    expect(toNotificationHref(unknown)).toBeNull()
   })
 
   it('read 를 isRead 로 매핑한다', () => {
@@ -94,6 +106,35 @@ describe('toNotificationHref', () => {
     })
   })
 
+  it('FLOWER 는 targetId 를 recordId 로 보고 /feed 로 보낸다', () => {
+    expect(toNotificationHref(baseNotification({ type: 'FLOWER', targetId: 31 }))).toEqual({
+      href: '/feed/31',
+      isExternal: false,
+    })
+  })
+
+  it('WINTER 는 linkUrl 이 /winter 또는 그 하위 경로일 때만 이동한다', () => {
+    const winter = (linkUrl: string | null) =>
+      toNotificationHref(baseNotification({ type: 'WINTER', linkUrl, targetId: 1 }))
+
+    for (const linkUrl of ['/winter', '/winter/bingo', '/winter/coupon/result', '/winter?a=1']) {
+      expect(winter(linkUrl)).toEqual({ href: linkUrl, isExternal: false })
+    }
+    for (const linkUrl of [
+      null,
+      '',
+      '/map',
+      '/sunrise',
+      '/winters',
+      '//evil.com/winter',
+      '/\\evil.com/winter',
+      'https://evil.com/winter',
+      'javascript:alert(1)',
+    ]) {
+      expect(winter(linkUrl)).toBeNull()
+    }
+  })
+
   it('NOTICE + EXTERNAL 은 linkUrl 을 외부 링크로 반환한다', () => {
     expect(
       toNotificationHref(
@@ -134,7 +175,38 @@ describe('toNotificationHref', () => {
   })
 })
 
+describe('openNotificationLink', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('앱 안의 경로는 라우터로, 외부 링크는 새 창으로 연다', () => {
+    const push = vi.fn()
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+
+    openNotificationLink({ href: '/feed/5', isExternal: false }, push)
+    expect(push).toHaveBeenCalledWith('/feed/5')
+
+    openNotificationLink({ href: 'https://peakda.example', isExternal: true }, push)
+    expect(open).toHaveBeenCalledWith('https://peakda.example', '_blank', 'noopener,noreferrer')
+    expect(push).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('resolvePushNotificationTarget', () => {
+  it('WINTER 푸시는 linkUrl 의 겨울 앱 경로를 쓴다', () => {
+    expect(
+      resolvePushNotificationTarget({
+        notificationId: '9',
+        type: 'WINTER',
+        linkType: 'INTERNAL',
+        linkUrl: '/winter/bingo',
+      })
+    ).toEqual({
+      notificationId: 9,
+      type: 'WINTER',
+      link: { href: '/winter/bingo', isExternal: false },
+    })
+  })
+
   it('FCM data(전부 문자열)를 파싱해 notificationId 와 링크를 반환한다', () => {
     expect(
       resolvePushNotificationTarget({
