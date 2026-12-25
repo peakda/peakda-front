@@ -132,7 +132,7 @@ export function FeedDetailView({
           </Link>
           <div className="flex items-center gap-1.5">
             <span className="text-text-tertiary text-xs">{visitDate} 방문</span>
-            <CardBadge label={statusLabel} variant={statusVariant} />
+            {statusLabel && <CardBadge label={statusLabel} variant={statusVariant} />}
           </div>
         </div>
       </div>
