@@ -7,7 +7,8 @@ const NOINDEX_PATHS = ['/login', '/onboarding', '/search', '/profile', '/my', '/
 
 // 이벤트 앱은 따로 배포하고 www 의 경로만 이어 붙인다. 빌드할 때 정해지므로 값을 바꾸면 다시 배포해야 한다.
 const SUNRISE_APP_URL = process.env.SUNRISE_APP_URL || 'https://sunrise.peakda.com'
-const WINTER_APP_URL = process.env.WINTER_APP_URL
+// 빈 값으로 두면 겨울 앱 연결을 끈다.
+const WINTER_APP_URL = process.env.WINTER_APP_URL ?? 'https://winter.peakda.com'
 
 const proxyTo = (appUrl: string, paths: string[]) =>
   paths.map((path) => ({ source: path, destination: `${new URL(appUrl).origin}${path}` }))
