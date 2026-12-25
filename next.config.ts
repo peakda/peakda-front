@@ -13,6 +13,8 @@ const proxyTo = (appUrl: string, paths: string[]) =>
   paths.map((path) => ({ source: path, destination: `${new URL(appUrl).origin}${path}` }))
 
 const nextConfig: NextConfig = {
+  // 화면이 겨울 앱으로 보내도 되는지 알 수 있게 연결 여부만 넘긴다. 주소는 넘기지 않는다.
+  env: { NEXT_PUBLIC_WINTER_CONNECTED: WINTER_APP_URL ? 'true' : 'false' },
   async rewrites() {
     return [
       ...proxyTo(SUNRISE_APP_URL, ['/sunrise', '/sunrise/:path*']),

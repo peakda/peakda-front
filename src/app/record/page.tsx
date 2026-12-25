@@ -26,6 +26,7 @@ import { readPhotoExif } from '@/lib/utils/photoExif'
 import { loadAppSettings } from '@/lib/utils/appSettings'
 import { track, type RecordAction, type RecordLocationMethod } from '@/lib/analytics'
 import { getApiErrorCode } from '@/lib/utils/apiError'
+import { toWinterStampPath } from '@/lib/winterApp'
 import {
   INVALID_CONTENT_LINK_CODE,
   normalizeContentLinkUrl,
@@ -70,6 +71,8 @@ function RecordPageContent() {
   const [contentLink, setContentLink] = useState('')
   const [plantDrawerOpen, setPlantDrawerOpen] = useState(false)
   const [isComplete, setIsComplete] = useState(false)
+  // 저장을 마치고 스탬프 화면을 여는 동안. 다시 게시하거나 이탈로 잡히지 않게 한다.
+  const [isOpeningStamp, setIsOpeningStamp] = useState(false)
 
   // 등록하지 않고 나갈 때(record_abandon) 어디서 멈췄는지 남긴다.
   const lastActionRef = useRef<RecordAction>('start')
@@ -81,7 +84,7 @@ function RecordPageContent() {
   const sendAbandonRef = useRef(() => {})
   useEffect(() => {
     sendAbandonRef.current = () => {
-      if (isComplete) return
+      if (isComplete || isOpeningStamp) return
       track(
         'record_abandon',
         {
@@ -194,7 +197,8 @@ function RecordPageContent() {
   const isValid =
     pendingPhotoCount === 0 && hasLocation && photoItems.length > 0 && date.trim().length > 0
   const isBloomInputRequired = selectedSpot?.isBloomInputRequired ?? true
-  const isSubmitting = matchSpot.isPending || uploadPhotos.isPending || createRecord.isPending
+  const isSubmitting =
+    matchSpot.isPending || uploadPhotos.isPending || createRecord.isPending || isOpeningStamp
 
   const handlePhotoAdd = async (e: React.ChangeEvent<HTMLInputElement>) => {
     // 갤러리에서 많이 골라도 남은 칸만큼만 처리한다(어차피 5장까지만 남는다).
@@ -336,7 +340,14 @@ function RecordPageContent() {
         status: 'PUBLISHED',
       }
 
-      await createRecord.mutateAsync({ data: payload })
+      const created = await createRecord.mutateAsync({ data: payload })
+      const stampPath = toWinterStampPath(created.data.data?.completedMissions)
+      if (stampPath) {
+        setIsOpeningStamp(true)
+        // 별도 앱이라 전체 로드로 간다. replace 라서 뒤로 가도 이미 올린 작성 화면이 다시 나오지 않는다.
+        window.location.replace(stampPath)
+        return
+      }
       setIsComplete(true)
     } catch (err) {
       console.error(err)
