@@ -246,7 +246,7 @@ export type getAdminJobsRunsResponseSuccess = (getAdminJobsRunsResponse200) & {
 
 export type getAdminJobsRunsResponse = (getAdminJobsRunsResponseSuccess)
 
-export const getGetAdminJobsRunsUrl = (params: GetAdminJobsRunsParams,) => {
+export const getGetAdminJobsRunsUrl = (params?: GetAdminJobsRunsParams,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -273,7 +273,7 @@ export const getGetAdminJobsRunsUrl = (params: GetAdminJobsRunsParams,) => {
  * 잡 이름, 상태, 시작 시각 하한을 선택적으로 필터링해 최신 이력부터 페이징 조회한다. 오류 스택은 목록에 포함하지 않는다.
  * @summary 스케줄러 잡 실행 이력 조회
  */
-export const getAdminJobsRuns = async (params: GetAdminJobsRunsParams, options?: RequestInit): Promise<getAdminJobsRunsResponse> => {
+export const getAdminJobsRuns = async (params?: GetAdminJobsRunsParams, options?: RequestInit): Promise<getAdminJobsRunsResponse> => {
 
   return customInstance<getAdminJobsRunsResponse>(getGetAdminJobsRunsUrl(params),
   {
@@ -295,7 +295,7 @@ export const getGetAdminJobsRunsQueryKey = (params?: GetAdminJobsRunsParams,) =>
     }
 
 
-export const getGetAdminJobsRunsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminJobsRuns>>, TError = unknown>(params: GetAdminJobsRunsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminJobsRuns>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+export const getGetAdminJobsRunsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminJobsRuns>>, TError = unknown>(params?: GetAdminJobsRunsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminJobsRuns>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -318,7 +318,7 @@ export type GetAdminJobsRunsQueryError = unknown
 
 
 export function useGetAdminJobsRuns<TData = Awaited<ReturnType<typeof getAdminJobsRuns>>, TError = unknown>(
- params: GetAdminJobsRunsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminJobsRuns>>, TError, TData>> & Pick<
+ params: undefined |  GetAdminJobsRunsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminJobsRuns>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getAdminJobsRuns>>,
           TError,
@@ -328,7 +328,7 @@ export function useGetAdminJobsRuns<TData = Awaited<ReturnType<typeof getAdminJo
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetAdminJobsRuns<TData = Awaited<ReturnType<typeof getAdminJobsRuns>>, TError = unknown>(
- params: GetAdminJobsRunsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminJobsRuns>>, TError, TData>> & Pick<
+ params?: GetAdminJobsRunsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminJobsRuns>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getAdminJobsRuns>>,
           TError,
@@ -338,7 +338,7 @@ export function useGetAdminJobsRuns<TData = Awaited<ReturnType<typeof getAdminJo
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetAdminJobsRuns<TData = Awaited<ReturnType<typeof getAdminJobsRuns>>, TError = unknown>(
- params: GetAdminJobsRunsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminJobsRuns>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ params?: GetAdminJobsRunsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminJobsRuns>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
@@ -346,7 +346,7 @@ export function useGetAdminJobsRuns<TData = Awaited<ReturnType<typeof getAdminJo
  */
 
 export function useGetAdminJobsRuns<TData = Awaited<ReturnType<typeof getAdminJobsRuns>>, TError = unknown>(
- params: GetAdminJobsRunsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminJobsRuns>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ params?: GetAdminJobsRunsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminJobsRuns>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 

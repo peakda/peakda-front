@@ -238,7 +238,7 @@ export const getGetNotificationsUrl = (params: GetNotificationsParams,) => {
 }
 
 /**
- * 현재 로그인한 사용자의 알림을 세그먼트(탭)별로 최신순 조회한다. all=전체, timing=만개, activity=팔로우·리액션, notice=공지.
+ * 현재 로그인한 사용자의 알림을 세그먼트(탭)별로 최신순 조회한다. all=전체, timing=만개 임박·꽃 소식, activity=팔로우·리액션, notice=공지.
  * @summary 알림 목록 조회
  */
 export const getNotifications = async (params: GetNotificationsParams, options?: RequestInit): Promise<getNotificationsResponse> => {

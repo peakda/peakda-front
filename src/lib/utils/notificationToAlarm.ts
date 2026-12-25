@@ -11,6 +11,8 @@ const TYPE_MAP: Record<NotificationResponse['type'], AlarmType> = {
   FOLLOW: 'following',
   REACTION: 'reaction',
   NOTICE: 'notice',
+  FLOWER: 'timing',
+  WINTER: 'notice',
 }
 
 // ISO 문자열 → 'YYYY.MM.DD'
@@ -49,11 +51,14 @@ export interface NotificationLink {
 
 // INTERNAL 알림의 type → 경로 prefix. targetId 를 뒤에 붙인다.
 // NOTICE 는 관리자가 지정하는 값이라 프론트가 조합할 내부 경로가 없다 → null(이동 없음).
+// FLOWER 의 targetId 는 구독한 꽃의 이번 시즌 첫 기록 id 다.
 const INTERNAL_PREFIX: Record<NotificationResponse['type'], string | null> = {
   TIMING: '/spot',
   FOLLOW: '/users',
   REACTION: '/feed',
   NOTICE: null,
+  FLOWER: '/feed',
+  WINTER: null,
 }
 
 type NotificationLinkSource = Pick<NotificationResponse, 'type' | 'linkType' | 'targetId' | 'linkUrl'>

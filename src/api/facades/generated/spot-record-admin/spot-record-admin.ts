@@ -18,6 +18,7 @@ import type {
 import type {
   ApiResponseSpotRecordPhotoBackfillResponse,
   ApiResponseUnit,
+  PostAdminSpotRecordsPhotosBackfillSizesParams,
   PostAdminSpotRecordsPhotosBackfillVariantsParams,
   UpdateSpotRecordStatusRequest
 } from '../peakdaApi.schemas';
@@ -125,6 +126,103 @@ export const usePostAdminSpotRecordsPhotosBackfillVariants = <TError = unknown,
         TContext
       > => {
       return useMutation(getPostAdminSpotRecordsPhotosBackfillVariantsMutationOptions(options), queryClient);
+    }
+    export type postAdminSpotRecordsPhotosBackfillSizesResponse200 = {
+  data: ApiResponseSpotRecordPhotoBackfillResponse
+  status: 200
+}
+
+export type postAdminSpotRecordsPhotosBackfillSizesResponseSuccess = (postAdminSpotRecordsPhotosBackfillSizesResponse200) & {
+  headers: Headers;
+};
+;
+
+export type postAdminSpotRecordsPhotosBackfillSizesResponse = (postAdminSpotRecordsPhotosBackfillSizesResponseSuccess)
+
+export const getPostAdminSpotRecordsPhotosBackfillSizesUrl = (params?: PostAdminSpotRecordsPhotosBackfillSizesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
+        Object.entries(value).forEach(([nestedKey, nestedValue]) => {
+          if (nestedValue !== undefined && nestedValue !== null) {
+            normalizedParams.append(nestedKey, nestedValue.toString())
+          }
+        })
+      } else {
+        normalizedParams.append(key, value === null ? 'null' : value.toString())
+      }
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/spot-records/photos/backfill-sizes?${stringifiedParams}` : `/api/admin/spot-records/photos/backfill-sizes`
+}
+
+/**
+ * 크기를 저장하기 전에 올라온 사진의 main 이미지를 내려받아 헤더에서 가로·세로를 읽어 채운다. 한 번에 batchSize 장씩 처리하므로 응답의 remaining 이 0 이 될 때까지 반복 호출한다. 읽지 못한 사진은 다음 호출에서 먼저 다시 시도하므로, updated 가 0 이고 failed 가 batchSize 와 같으면 원본이 없는 사진이 남은 것이라 서버 로그의 key 를 확인해 정리해야 한다.
+ * @summary 기록 사진 가로·세로 크기 백필
+ */
+export const postAdminSpotRecordsPhotosBackfillSizes = async (params?: PostAdminSpotRecordsPhotosBackfillSizesParams, options?: RequestInit): Promise<postAdminSpotRecordsPhotosBackfillSizesResponse> => {
+
+  return customInstance<postAdminSpotRecordsPhotosBackfillSizesResponse>(getPostAdminSpotRecordsPhotosBackfillSizesUrl(params),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getPostAdminSpotRecordsPhotosBackfillSizesMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postAdminSpotRecordsPhotosBackfillSizes>>, TError,{params?: PostAdminSpotRecordsPhotosBackfillSizesParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof postAdminSpotRecordsPhotosBackfillSizes>>, TError,{params?: PostAdminSpotRecordsPhotosBackfillSizesParams}, TContext> => {
+
+const mutationKey = ['postAdminSpotRecordsPhotosBackfillSizes'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postAdminSpotRecordsPhotosBackfillSizes>>, {params?: PostAdminSpotRecordsPhotosBackfillSizesParams}> = (props) => {
+          const {params} = props ?? {};
+
+          return  postAdminSpotRecordsPhotosBackfillSizes(params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostAdminSpotRecordsPhotosBackfillSizesMutationResult = NonNullable<Awaited<ReturnType<typeof postAdminSpotRecordsPhotosBackfillSizes>>>
+
+    export type PostAdminSpotRecordsPhotosBackfillSizesMutationError = unknown
+
+    /**
+ * @summary 기록 사진 가로·세로 크기 백필
+ */
+export const usePostAdminSpotRecordsPhotosBackfillSizes = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postAdminSpotRecordsPhotosBackfillSizes>>, TError,{params?: PostAdminSpotRecordsPhotosBackfillSizesParams}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postAdminSpotRecordsPhotosBackfillSizes>>,
+        TError,
+        {params?: PostAdminSpotRecordsPhotosBackfillSizesParams},
+        TContext
+      > => {
+      return useMutation(getPostAdminSpotRecordsPhotosBackfillSizesMutationOptions(options), queryClient);
     }
     export type patchAdminSpotRecordsByIdStatusResponse200 = {
   data: ApiResponseUnit

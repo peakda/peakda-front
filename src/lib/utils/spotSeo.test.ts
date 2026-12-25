@@ -28,6 +28,7 @@ const attraction: SpotDetailResponse = {
     peakDurationDays: 10,
     baseDate: '2026-09-14',
   },
+  bloomInputRequired: true,
   recordCount: 3,
   recordPreview: [],
   favorite: { favorited: false, notifyEnabled: false },

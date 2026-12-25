@@ -21,7 +21,9 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
-  ApiResponseFestivalDetailResponse
+  ApiResponseFestivalDetailResponse,
+  ApiResponseLandmarkTimingResponse,
+  GetFestivalsByIdTimingParams
 } from '../peakdaApi.schemas';
 
 import { customInstance } from '../../../mutator/index';
@@ -52,7 +54,7 @@ export const getGetFestivalsByIdUrl = (id: number,) => {
 }
 
 /**
- * 비로그인으로 조회할 수 있다. 검색엔진·SNS 크롤러가 쿠키 없이 요청하는 공개 상세 화면이다. 발행된 에디토리얼이 없으면 `editorial = null`이고 축제 기본 정보만 내려간다. 초안 에디토리얼은 노출하지 않는다. 상태 뱃지·기간 일수는 정규화된 시작·종료일로 서버가 계산한다. 표시 문자열은 프론트가 포맷한다.
+ * 비로그인으로 조회할 수 있다. 검색엔진·SNS 크롤러가 쿠키 없이 요청하는 공개 상세 화면이다. 발행된 에디토리얼이 없으면 `editorial = null`이고 축제 기본 정보만 내려간다. 초안 에디토리얼은 노출하지 않는다. 트리·일출 명소는 관리자가 공개한 것만 조회되고 `landmark` 에 명소 정보를 담는다. 상태 뱃지·기간 일수는 정규화된 시작·종료일로 서버가 계산한다. 표시 문자열은 프론트가 포맷한다.
  * @summary 축제 상세
  */
 export const getFestivalsById = async (id: number, options?: RequestInit): Promise<getFestivalsByIdResponse> => {
@@ -133,6 +135,142 @@ export function useGetFestivalsById<TData = Awaited<ReturnType<typeof getFestiva
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetFestivalsByIdQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+export type getFestivalsByIdTimingResponse200 = {
+  data: ApiResponseLandmarkTimingResponse
+  status: 200
+}
+
+export type getFestivalsByIdTimingResponseSuccess = (getFestivalsByIdTimingResponse200) & {
+  headers: Headers;
+};
+;
+
+export type getFestivalsByIdTimingResponse = (getFestivalsByIdTimingResponseSuccess)
+
+export const getGetFestivalsByIdTimingUrl = (id: number,
+    params?: GetFestivalsByIdTimingParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
+        Object.entries(value).forEach(([nestedKey, nestedValue]) => {
+          if (nestedValue !== undefined && nestedValue !== null) {
+            normalizedParams.append(nestedKey, nestedValue.toString())
+          }
+        })
+      } else {
+        normalizedParams.append(key, value === null ? 'null' : value.toString())
+      }
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/festivals/${id}/timing?${stringifiedParams}` : `/api/festivals/${id}/timing`
+}
+
+/**
+ * 비로그인으로 조회할 수 있다. 일출 명소는 해 뜨는 시각·여명·새벽 하늘을, 트리 명소는 일몰·점등 시각을 준다. 해 시각은 관람 지점 좌표로 서버가 계산한 해발 0m 기준 값이다. `date` 를 비우면 일출은 내일(오늘 해가 뜨기 전이면 오늘), 트리는 오늘로 답한다. `date` 는 오늘부터 365일 뒤까지다. 축제·행사와 공개하지 않은 명소는 404다.
+ * @summary 트리·일출 명소의 날짜별 타이밍
+ */
+export const getFestivalsByIdTiming = async (id: number,
+    params?: GetFestivalsByIdTimingParams, options?: RequestInit): Promise<getFestivalsByIdTimingResponse> => {
+
+  return customInstance<getFestivalsByIdTimingResponse>(getGetFestivalsByIdTimingUrl(id,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetFestivalsByIdTimingQueryKey = (id: number,
+    params?: GetFestivalsByIdTimingParams,) => {
+    return [
+    `/api/festivals/${id}/timing`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetFestivalsByIdTimingQueryOptions = <TData = Awaited<ReturnType<typeof getFestivalsByIdTiming>>, TError = unknown>(id: number,
+    params?: GetFestivalsByIdTimingParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFestivalsByIdTiming>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetFestivalsByIdTimingQueryKey(id,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getFestivalsByIdTiming>>> = ({ signal }) => getFestivalsByIdTiming(id,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getFestivalsByIdTiming>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetFestivalsByIdTimingQueryResult = NonNullable<Awaited<ReturnType<typeof getFestivalsByIdTiming>>>
+export type GetFestivalsByIdTimingQueryError = unknown
+
+
+export function useGetFestivalsByIdTiming<TData = Awaited<ReturnType<typeof getFestivalsByIdTiming>>, TError = unknown>(
+ id: number,
+    params: undefined |  GetFestivalsByIdTimingParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFestivalsByIdTiming>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getFestivalsByIdTiming>>,
+          TError,
+          Awaited<ReturnType<typeof getFestivalsByIdTiming>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetFestivalsByIdTiming<TData = Awaited<ReturnType<typeof getFestivalsByIdTiming>>, TError = unknown>(
+ id: number,
+    params?: GetFestivalsByIdTimingParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFestivalsByIdTiming>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getFestivalsByIdTiming>>,
+          TError,
+          Awaited<ReturnType<typeof getFestivalsByIdTiming>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetFestivalsByIdTiming<TData = Awaited<ReturnType<typeof getFestivalsByIdTiming>>, TError = unknown>(
+ id: number,
+    params?: GetFestivalsByIdTimingParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFestivalsByIdTiming>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary 트리·일출 명소의 날짜별 타이밍
+ */
+
+export function useGetFestivalsByIdTiming<TData = Awaited<ReturnType<typeof getFestivalsByIdTiming>>, TError = unknown>(
+ id: number,
+    params?: GetFestivalsByIdTimingParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFestivalsByIdTiming>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetFestivalsByIdTimingQueryOptions(id,params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
