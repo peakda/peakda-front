@@ -28,12 +28,14 @@ import type {
   ApiResponseFestivalIdResponse,
   ApiResponseLandmarkAdminCountsResponse,
   ApiResponseLandmarkAdminDetailResponse,
+  ApiResponseLandmarkSpotResponse,
   ApiResponseLandmarkTourApiPrefillResponse,
   ApiResponseListLandmarkDuplicateResponse,
   ApiResponsePageResponseLandmarkAdminSummaryResponse,
   ApiResponseUnit,
   GetAdminLandmarksDuplicatesParams,
   GetAdminLandmarksParams,
+  LinkLandmarkSpotRequest,
   SaveLandmarkRequest
 } from '../peakdaApi.schemas';
 
@@ -238,6 +240,253 @@ export const usePutAdminLandmarksByFestivalId = <TError = unknown,
         TContext
       > => {
       return useMutation(getPutAdminLandmarksByFestivalIdMutationOptions(options), queryClient);
+    }
+    export type putAdminLandmarksByFestivalIdSpotResponse200 = {
+  data: ApiResponseLandmarkSpotResponse
+  status: 200
+}
+
+export type putAdminLandmarksByFestivalIdSpotResponseSuccess = (putAdminLandmarksByFestivalIdSpotResponse200) & {
+  headers: Headers;
+};
+;
+
+export type putAdminLandmarksByFestivalIdSpotResponse = (putAdminLandmarksByFestivalIdSpotResponseSuccess)
+
+export const getPutAdminLandmarksByFestivalIdSpotUrl = (festivalId: number,) => {
+
+
+
+
+  return `/api/admin/landmarks/${festivalId}/spot`
+}
+
+/**
+ * 찜과 기록에 쓸 공개 스팟을 관리자가 골라 연결한다. 이미 연결돼 있으면 바꾼다. 연결한 스팟에는 명소 종류에 맞는 겨울 구분(TREE·SUNRISE)이 더해진다.
+ * @summary 명소에 기존 기록 스팟 연결
+ */
+export const putAdminLandmarksByFestivalIdSpot = async (festivalId: number,
+    linkLandmarkSpotRequest: LinkLandmarkSpotRequest, options?: RequestInit): Promise<putAdminLandmarksByFestivalIdSpotResponse> => {
+
+  return customInstance<putAdminLandmarksByFestivalIdSpotResponse>(getPutAdminLandmarksByFestivalIdSpotUrl(festivalId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(linkLandmarkSpotRequest)
+  }
+);}
+
+
+
+
+export const getPutAdminLandmarksByFestivalIdSpotMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putAdminLandmarksByFestivalIdSpot>>, TError,{festivalId: number;data: LinkLandmarkSpotRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof putAdminLandmarksByFestivalIdSpot>>, TError,{festivalId: number;data: LinkLandmarkSpotRequest}, TContext> => {
+
+const mutationKey = ['putAdminLandmarksByFestivalIdSpot'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof putAdminLandmarksByFestivalIdSpot>>, {festivalId: number;data: LinkLandmarkSpotRequest}> = (props) => {
+          const {festivalId,data} = props ?? {};
+
+          return  putAdminLandmarksByFestivalIdSpot(festivalId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PutAdminLandmarksByFestivalIdSpotMutationResult = NonNullable<Awaited<ReturnType<typeof putAdminLandmarksByFestivalIdSpot>>>
+    export type PutAdminLandmarksByFestivalIdSpotMutationBody = LinkLandmarkSpotRequest
+    export type PutAdminLandmarksByFestivalIdSpotMutationError = unknown
+
+    /**
+ * @summary 명소에 기존 기록 스팟 연결
+ */
+export const usePutAdminLandmarksByFestivalIdSpot = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putAdminLandmarksByFestivalIdSpot>>, TError,{festivalId: number;data: LinkLandmarkSpotRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof putAdminLandmarksByFestivalIdSpot>>,
+        TError,
+        {festivalId: number;data: LinkLandmarkSpotRequest},
+        TContext
+      > => {
+      return useMutation(getPutAdminLandmarksByFestivalIdSpotMutationOptions(options), queryClient);
+    }
+    export type postAdminLandmarksByFestivalIdSpotResponse200 = {
+  data: ApiResponseLandmarkSpotResponse
+  status: 200
+}
+
+export type postAdminLandmarksByFestivalIdSpotResponseSuccess = (postAdminLandmarksByFestivalIdSpotResponse200) & {
+  headers: Headers;
+};
+;
+
+export type postAdminLandmarksByFestivalIdSpotResponse = (postAdminLandmarksByFestivalIdSpotResponseSuccess)
+
+export const getPostAdminLandmarksByFestivalIdSpotUrl = (festivalId: number,) => {
+
+
+
+
+  return `/api/admin/landmarks/${festivalId}/spot`
+}
+
+/**
+ * 맞는 스팟이 없을 때 쓴다. TourAPI 정보를 불러온 명소는 그 관광지의 스팟에, 나머지는 명소 이름과 좌표로 만든 새 스팟에 연결한다. 이미 연결돼 있으면 새로 만들지 않고 그 스팟을 돌려준다.
+ * @summary 명소의 기록 스팟 만들기
+ */
+export const postAdminLandmarksByFestivalIdSpot = async (festivalId: number, options?: RequestInit): Promise<postAdminLandmarksByFestivalIdSpotResponse> => {
+
+  return customInstance<postAdminLandmarksByFestivalIdSpotResponse>(getPostAdminLandmarksByFestivalIdSpotUrl(festivalId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getPostAdminLandmarksByFestivalIdSpotMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postAdminLandmarksByFestivalIdSpot>>, TError,{festivalId: number}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof postAdminLandmarksByFestivalIdSpot>>, TError,{festivalId: number}, TContext> => {
+
+const mutationKey = ['postAdminLandmarksByFestivalIdSpot'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postAdminLandmarksByFestivalIdSpot>>, {festivalId: number}> = (props) => {
+          const {festivalId} = props ?? {};
+
+          return  postAdminLandmarksByFestivalIdSpot(festivalId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostAdminLandmarksByFestivalIdSpotMutationResult = NonNullable<Awaited<ReturnType<typeof postAdminLandmarksByFestivalIdSpot>>>
+
+    export type PostAdminLandmarksByFestivalIdSpotMutationError = unknown
+
+    /**
+ * @summary 명소의 기록 스팟 만들기
+ */
+export const usePostAdminLandmarksByFestivalIdSpot = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postAdminLandmarksByFestivalIdSpot>>, TError,{festivalId: number}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postAdminLandmarksByFestivalIdSpot>>,
+        TError,
+        {festivalId: number},
+        TContext
+      > => {
+      return useMutation(getPostAdminLandmarksByFestivalIdSpotMutationOptions(options), queryClient);
+    }
+    export type deleteAdminLandmarksByFestivalIdSpotResponse200 = {
+  data: ApiResponseUnit
+  status: 200
+}
+
+export type deleteAdminLandmarksByFestivalIdSpotResponseSuccess = (deleteAdminLandmarksByFestivalIdSpotResponse200) & {
+  headers: Headers;
+};
+;
+
+export type deleteAdminLandmarksByFestivalIdSpotResponse = (deleteAdminLandmarksByFestivalIdSpotResponseSuccess)
+
+export const getDeleteAdminLandmarksByFestivalIdSpotUrl = (festivalId: number,) => {
+
+
+
+
+  return `/api/admin/landmarks/${festivalId}/spot`
+}
+
+/**
+ * 연결만 끊는다. 스팟과 기록, 겨울 구분은 그대로 둔다.
+ * @summary 명소의 기록 스팟 연결 해제
+ */
+export const deleteAdminLandmarksByFestivalIdSpot = async (festivalId: number, options?: RequestInit): Promise<deleteAdminLandmarksByFestivalIdSpotResponse> => {
+
+  return customInstance<deleteAdminLandmarksByFestivalIdSpotResponse>(getDeleteAdminLandmarksByFestivalIdSpotUrl(festivalId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getDeleteAdminLandmarksByFestivalIdSpotMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminLandmarksByFestivalIdSpot>>, TError,{festivalId: number}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteAdminLandmarksByFestivalIdSpot>>, TError,{festivalId: number}, TContext> => {
+
+const mutationKey = ['deleteAdminLandmarksByFestivalIdSpot'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteAdminLandmarksByFestivalIdSpot>>, {festivalId: number}> = (props) => {
+          const {festivalId} = props ?? {};
+
+          return  deleteAdminLandmarksByFestivalIdSpot(festivalId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteAdminLandmarksByFestivalIdSpotMutationResult = NonNullable<Awaited<ReturnType<typeof deleteAdminLandmarksByFestivalIdSpot>>>
+
+    export type DeleteAdminLandmarksByFestivalIdSpotMutationError = unknown
+
+    /**
+ * @summary 명소의 기록 스팟 연결 해제
+ */
+export const useDeleteAdminLandmarksByFestivalIdSpot = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminLandmarksByFestivalIdSpot>>, TError,{festivalId: number}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteAdminLandmarksByFestivalIdSpot>>,
+        TError,
+        {festivalId: number},
+        TContext
+      > => {
+      return useMutation(getDeleteAdminLandmarksByFestivalIdSpotMutationOptions(options), queryClient);
     }
     export type putAdminLandmarksByFestivalIdPublishResponse200 = {
   data: ApiResponseUnit

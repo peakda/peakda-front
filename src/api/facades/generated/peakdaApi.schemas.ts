@@ -292,6 +292,8 @@ export interface WinterCouponEntryResponse {
   status: WinterCouponEntryResponseStatus;
   /** 마지막으로 낸 시각 */
   submittedAt: string;
+  /** 동의한 개인정보 문구의 버전. 지금 문구와 다르면 고칠 때 다시 동의를 받는다 */
+  consentVersion: string;
   /** 응모 내용을 고칠 수 있는지 */
   entryEditable: boolean;
   /** 받을 번호를 고칠 수 있는지 */
@@ -442,6 +444,73 @@ export interface ApiResponseFavoriteCategoryResponse {
   /** 사람이 읽는 메시지 */
   message: string;
   data?: FavoriteCategoryResponse | null;
+}
+
+/**
+ * 겨울 이벤트 푸시 문구 수정 요청
+ */
+export interface SaveWinterPushMessageRequest {
+  /**
+     * 제목
+     * @minLength 0
+     * @maxLength 50
+     * @nullable
+     */
+  title: string | null;
+  /**
+     * 본문
+     * @minLength 0
+     * @maxLength 200
+     * @nullable
+     */
+  body: string | null;
+}
+
+/**
+ * 보내는 상황
+ */
+export type WinterPushMessageResponseKey = typeof WinterPushMessageResponseKey[keyof typeof WinterPushMessageResponseKey];
+
+
+export const WinterPushMessageResponseKey = {
+  TOGETHER_COMPLETED: 'TOGETHER_COMPLETED',
+  FIRST_LINE: 'FIRST_LINE',
+  ALL_CLEAR: 'ALL_CLEAR',
+  DEADLINE_BINGO: 'DEADLINE_BINGO',
+  DEADLINE_COUPON: 'DEADLINE_COUPON',
+  COUPON_ANNOUNCED: 'COUPON_ANNOUNCED',
+} as const;
+
+/**
+ * 겨울 이벤트 푸시 문구
+ */
+export interface WinterPushMessageResponse {
+  /** 보내는 상황 */
+  key: WinterPushMessageResponseKey;
+  /** 제목 */
+  title: string;
+  /** 본문 */
+  body: string;
+  /**
+     * 본문에 쓸 수 있는 자리. 보낼 때 값으로 바뀐다. 없으면 null
+     * @nullable
+     */
+  placeholder?: string | null;
+  /** 마지막 수정 시각 */
+  updatedAt: string;
+}
+
+/**
+ * 공통 응답 envelope
+ */
+export interface ApiResponseWinterPushMessageResponse {
+  /** HTTP status code */
+  status: number;
+  /** 성공 시 'SUCCESS', 실패 시 ErrorCode enum name */
+  code: string;
+  /** 사람이 읽는 메시지 */
+  message: string;
+  data?: WinterPushMessageResponse | null;
 }
 
 export type UpdateSpotWinterCategoriesRequestCategoriesItem = typeof UpdateSpotWinterCategoriesRequestCategoriesItem[keyof typeof UpdateSpotWinterCategoriesRequestCategoriesItem];
@@ -1178,6 +1247,38 @@ export interface SaveLandmarkRequest {
      * @maxItems 10
      */
   sources: SaveLandmarkSourceRequest[];
+}
+
+/**
+ * 명소에 연결할 기록 스팟
+ */
+export interface LinkLandmarkSpotRequest {
+  /**
+     * 연결할 스팟 id
+     * @nullable
+     */
+  spotId: number | null;
+}
+
+/**
+ * 명소에 연결된 기록 스팟
+ */
+export interface LandmarkSpotResponse {
+  /** 스팟 id */
+  spotId: number;
+}
+
+/**
+ * 공통 응답 envelope
+ */
+export interface ApiResponseLandmarkSpotResponse {
+  /** HTTP status code */
+  status: number;
+  /** 성공 시 'SUCCESS', 실패 시 ErrorCode enum name */
+  code: string;
+  /** 사람이 읽는 메시지 */
+  message: string;
+  data?: LandmarkSpotResponse | null;
 }
 
 /**
@@ -2480,6 +2581,18 @@ export const MatchedSpotType = {
 } as const;
 
 /**
+ * 기록할 때 식물과 개화 상태를 받는 방식. REQUIRED 필수 입력, OPTIONAL 선택 입력(눈·트리·일출이면서 꽃·단풍 명소), NONE 입력 없음
+ */
+export type MatchedSpotBloomInput = typeof MatchedSpotBloomInput[keyof typeof MatchedSpotBloomInput];
+
+
+export const MatchedSpotBloomInput = {
+  REQUIRED: 'REQUIRED',
+  OPTIONAL: 'OPTIONAL',
+  NONE: 'NONE',
+} as const;
+
+/**
  * 매칭된 스팟 요약
  */
 export interface MatchedSpot {
@@ -2501,6 +2614,8 @@ export interface MatchedSpot {
   attractionId?: number | null;
   /** 기록할 때 식물과 개화 상태가 필수인지. 트리·눈·일출 명소면 false */
   bloomInputRequired: boolean;
+  /** 기록할 때 식물과 개화 상태를 받는 방식. REQUIRED 필수 입력, OPTIONAL 선택 입력(눈·트리·일출이면서 꽃·단풍 명소), NONE 입력 없음 */
+  bloomInput: MatchedSpotBloomInput;
 }
 
 /**
@@ -3162,6 +3277,53 @@ export interface AppleLoginRequest {
 }
 
 /**
+ * 개인정보 동의 문구 저장 요청
+ */
+export interface SaveWinterConsentTextRequest {
+  /**
+     * 제목
+     * @minLength 0
+     * @maxLength 100
+     * @nullable
+     */
+  title: string | null;
+  /**
+     * 본문
+     * @minLength 0
+     * @maxLength 2000
+     * @nullable
+     */
+  body: string | null;
+}
+
+/**
+ * 쿠폰 응모의 개인정보 동의 문구
+ */
+export interface WinterConsentTextResponse {
+  /** 문구 버전. 응모할 때 consentVersion 으로 그대로 보낸다 */
+  version: string;
+  /** 체크박스 옆 문구 */
+  title: string;
+  /** 안내 본문. 줄바꿈을 그대로 보여 준다 */
+  body: string;
+  /** 이 버전을 저장한 시각 */
+  createdAt: string;
+}
+
+/**
+ * 공통 응답 envelope
+ */
+export interface ApiResponseWinterConsentTextResponse {
+  /** HTTP status code */
+  status: number;
+  /** 성공 시 'SUCCESS', 실패 시 ErrorCode enum name */
+  code: string;
+  /** 사람이 읽는 메시지 */
+  message: string;
+  data?: WinterConsentTextResponse | null;
+}
+
+/**
  * 겨울 쿠폰 추첨 요청
  */
 export interface DrawWinterCouponRequest {
@@ -3195,6 +3357,11 @@ export interface WinterCouponOverviewResponse {
      * @nullable
      */
   announcedAt?: string | null;
+  /**
+     * 응모자의 아이디·번호·캡처를 지우기 시작하는 시각. 발표 전이면 null
+     * @nullable
+     */
+  purgeAt?: string | null;
 }
 
 /**
@@ -6076,6 +6243,18 @@ export interface FavoriteState {
 }
 
 /**
+ * 기록할 때 식물과 개화 상태를 받는 방식. REQUIRED 필수 입력, OPTIONAL 선택 입력(눈·트리·일출이면서 꽃·단풍 명소), NONE 입력 없음
+ */
+export type SpotDetailResponseBloomInput = typeof SpotDetailResponseBloomInput[keyof typeof SpotDetailResponseBloomInput];
+
+
+export const SpotDetailResponseBloomInput = {
+  REQUIRED: 'REQUIRED',
+  OPTIONAL: 'OPTIONAL',
+  NONE: 'NONE',
+} as const;
+
+/**
  * 스팟 상세 응답 (지도 핀/검색 결과에서 진입하는 단일 스팟 화면)
  */
 export interface SpotDetailResponse {
@@ -6115,6 +6294,8 @@ export interface SpotDetailResponse {
   favorite: FavoriteState;
   /** 기록할 때 식물과 개화 상태가 필수인지. 트리·눈·일출 명소면 false */
   bloomInputRequired: boolean;
+  /** 기록할 때 식물과 개화 상태를 받는 방식. REQUIRED 필수 입력, OPTIONAL 선택 입력(눈·트리·일출이면서 꽃·단풍 명소), NONE 입력 없음 */
+  bloomInput: SpotDetailResponseBloomInput;
 }
 
 /**
@@ -7440,6 +7621,11 @@ export interface LandmarkSourceResponse {
  * 트리·일출 명소 정보. 관람 지점 이름은 venue, 소개는 editorial.hook, 운영 시간·요금·대중교통은 editorial.operatingHours·admissionFee·directionsTransit, 즐기는 법·주요 볼거리는 editorial.highlights 를 쓴다
  */
 export interface LandmarkDetailResponse {
+  /**
+     * 찜과 기록에 쓰는 스팟 id. 연결된 공개 스팟이 없으면 null
+     * @nullable
+     */
+  spotId?: number | null;
   /**
      * 지역 표시. 없으면 null
      * @nullable
@@ -9057,6 +9243,29 @@ export interface ApiResponseUserInfoResponse {
 }
 
 /**
+ * 운영자가 고칠 수 있는 겨울 이벤트 문구
+ */
+export interface WinterTextsResponse {
+  /** 푸시 문구 */
+  pushMessages: WinterPushMessageResponse[];
+  /** 지금 쓰는 개인정보 동의 문구 */
+  consent: WinterConsentTextResponse;
+}
+
+/**
+ * 공통 응답 envelope
+ */
+export interface ApiResponseWinterTextsResponse {
+  /** HTTP status code */
+  status: number;
+  /** 성공 시 'SUCCESS', 실패 시 ErrorCode enum name */
+  code: string;
+  /** 사람이 읽는 메시지 */
+  message: string;
+  data?: WinterTextsResponse | null;
+}
+
+/**
  * 공통 페이지 응답 (0-based)
  */
 export interface PageResponseWinterCouponEntryAdminResponse {
@@ -10053,6 +10262,11 @@ export interface LandmarkAdminDetailResponse {
      * @nullable
      */
   tourApiContentId?: string | null;
+  /**
+     * 연결된 기록 스팟 id. 없으면 null
+     * @nullable
+     */
+  spotId?: number | null;
   /**
      * 일출: 해 뜨기 전 입장. ALLOWED·NOT_ALLOWED·UNKNOWN. 트리면 null
      * @nullable
@@ -11460,6 +11674,8 @@ export const AdminAuditLogResponseAction = {
   WINTER_COUPON_DRAW: 'WINTER_COUPON_DRAW',
   WINTER_COUPON_ANNOUNCE: 'WINTER_COUPON_ANNOUNCE',
   WINTER_COUPON_SENT: 'WINTER_COUPON_SENT',
+  WINTER_PUSH_MESSAGE_UPDATE: 'WINTER_PUSH_MESSAGE_UPDATE',
+  WINTER_CONSENT_TEXT_UPDATE: 'WINTER_CONSENT_TEXT_UPDATE',
 } as const;
 
 /**
@@ -11481,6 +11697,7 @@ export const AdminAuditLogResponseTargetType = {
   CONGESTION_LINK: 'CONGESTION_LINK',
   LAUNCH_ALERT: 'LAUNCH_ALERT',
   WINTER_COUPON: 'WINTER_COUPON',
+  WINTER_TEXT: 'WINTER_TEXT',
 } as const;
 
 /**
@@ -12903,5 +13120,6 @@ export const GetAdminAuditLogsTargetType = {
   CONGESTION_LINK: 'CONGESTION_LINK',
   LAUNCH_ALERT: 'LAUNCH_ALERT',
   WINTER_COUPON: 'WINTER_COUPON',
+  WINTER_TEXT: 'WINTER_TEXT',
 } as const;
 
