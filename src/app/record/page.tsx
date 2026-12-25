@@ -26,11 +26,9 @@ import { readPhotoExif } from '@/lib/utils/photoExif'
 import { loadAppSettings } from '@/lib/utils/appSettings'
 import { track, type RecordAction, type RecordLocationMethod } from '@/lib/analytics'
 import { getApiErrorCode } from '@/lib/utils/apiError'
+import { toBloomInput, type BloomInput } from '@/lib/utils/bloomInput'
 import { toWinterStampPath } from '@/lib/winterApp'
-import {
-  INVALID_CONTENT_LINK_CODE,
-  normalizeContentLinkUrl,
-} from '@/lib/utils/contentLink'
+import { INVALID_CONTENT_LINK_CODE, normalizeContentLinkUrl } from '@/lib/utils/contentLink'
 
 // 매칭/생성에 필요한 스팟 정보 (카카오 검색 + 스팟 매칭 결과)
 // kakaoPlaceId: 스팟 상세(?spotId=)에서 넘어오면 응답에 없으므로 null 이다.
@@ -43,7 +41,7 @@ interface SelectedSpot {
   kakaoPlaceId: string | null
   existingSpotId: number | null
   attractionId: number | null
-  isBloomInputRequired: boolean
+  bloomInput: BloomInput
 }
 
 function RecordPageContent() {
@@ -154,7 +152,7 @@ function RecordPageContent() {
       kakaoPlaceId: null,
       existingSpotId: presetSpot.id,
       attractionId: presetSpot.attractionId ?? null,
-      isBloomInputRequired: presetSpot.bloomInputRequired ?? true,
+      bloomInput: toBloomInput(presetSpot),
     })
     setLocation(presetSpot.name)
     locationMethodRef.current = 'from_spot'
@@ -196,7 +194,7 @@ function RecordPageContent() {
               : 'error'
   const isValid =
     pendingPhotoCount === 0 && hasLocation && photoItems.length > 0 && date.trim().length > 0
-  const isBloomInputRequired = selectedSpot?.isBloomInputRequired ?? true
+  const bloomInput = selectedSpot?.bloomInput ?? 'REQUIRED'
   const isSubmitting =
     matchSpot.isPending || uploadPhotos.isPending || createRecord.isPending || isOpeningStamp
 
@@ -270,7 +268,7 @@ function RecordPageContent() {
         kakaoPlaceId: selectedPlace.id,
         existingSpotId: matchData?.spot?.id ?? null,
         attractionId: matchData?.spot?.attractionId ?? null,
-        isBloomInputRequired: matchData?.spot?.bloomInputRequired ?? true,
+        bloomInput: toBloomInput(matchData?.spot),
       })
       setLocation(selectedPlace.place_name)
       locationMethodRef.current = 'search'
@@ -295,9 +293,9 @@ function RecordPageContent() {
     markAction('submit')
     track('record_submit_click', {
       photo_count: photoItems.length,
-      plant_count: isBloomInputRequired ? selectedPlantIds.length : 0,
+      plant_count: bloomInput === 'NONE' ? 0 : selectedPlantIds.length,
     })
-    if (!selectedSpot || (isBloomInputRequired && selectedStatus === '')) return
+    if (!selectedSpot || (bloomInput === 'REQUIRED' && selectedStatus === '')) return
 
     // 매칭 실패로 attractionId 를 못 받은 상태에서 사용자가 유명 명소로 수동 전환하면
     // ATTRACTION 타입인데 attractionId 가 없는 조합이 되어 서버가 거부한다.
@@ -331,11 +329,11 @@ function RecordPageContent() {
         },
         visitedDate: date ? date.replaceAll('.', '-') : null,
         // 다른 명소에서 고른 뒤 장소를 바꿨을 수 있어, 묻지 않는 명소면 남은 값을 보내지 않는다.
-        bloomStage: isBloomInputRequired && selectedStatus !== '' ? selectedStatus : null,
+        bloomStage: bloomInput === 'NONE' || selectedStatus === '' ? null : selectedStatus,
         memo: memo.trim() || null,
         // 생성은 빠지면 링크가 없는 것으로 저장되므로(임시저장 덮어쓰기 포함) 항상 현재 값을 보낸다.
         contentLinkUrl: normalizeContentLinkUrl(contentLink),
-        plantIds: isBloomInputRequired ? selectedPlantIds : [],
+        plantIds: bloomInput === 'NONE' ? [] : selectedPlantIds,
         photoKeys,
         status: 'PUBLISHED',
       }
@@ -403,7 +401,7 @@ function RecordPageContent() {
     return (
       <DetailsStepForm
         plants={plants ?? undefined}
-        isBloomInputRequired={isBloomInputRequired}
+        bloomInput={bloomInput}
         selectedPlantIds={selectedPlantIds}
         onTogglePlant={togglePlant}
         selectedStatus={selectedStatus}
