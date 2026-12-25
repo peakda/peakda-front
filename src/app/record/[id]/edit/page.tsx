@@ -10,6 +10,7 @@ import { DetailsStepForm, type BloomStage } from '@/app/record/_components/Detai
 import { RecordSkeleton } from '@/app/record/_components/RecordSkeleton'
 import { usePlants } from '@/api/facades/plant'
 import { useSpotDetail } from '@/api/facades/spot'
+import { toBloomInput } from '@/lib/utils/bloomInput'
 import { recordPhotoUrl } from '@/lib/utils/recordPhotoUrl'
 import {
   useSpotRecord,
@@ -69,7 +70,7 @@ function RecordEditForm({ record }: { record: SpotRecordResponse }) {
   const { data: plants } = usePlants()
   // 기록 응답에는 이 값이 없어 명소 상세에서 읽는다.
   const { data: spot } = useSpotDetail(record.spot.id)
-  const isBloomInputRequired = spot?.bloomInputRequired ?? true
+  const bloomInput = toBloomInput(spot)
   const uploadPhotos = useUploadSpotRecordPhotos()
   const updateRecord = useUpdateSpotRecord()
 
@@ -142,7 +143,7 @@ function RecordEditForm({ record }: { record: SpotRecordResponse }) {
 
   // 새로 고른 사진만 업로드 → 화면 순서대로 photoKeys 조립 → 기록 수정
   const handleSave = async () => {
-    if (!isValid || (isBloomInputRequired && selectedStatus === '')) return
+    if (!isValid || (bloomInput === 'REQUIRED' && selectedStatus === '')) return
 
     try {
       const newFiles = photoItems.flatMap((item) => (item.kind === 'new' ? [item.file] : []))
@@ -171,8 +172,8 @@ function RecordEditForm({ record }: { record: SpotRecordResponse }) {
         contentLinkUrl: normalizeContentLinkUrl(contentLink) ?? '',
         photoKeys,
         // 묻지 않은 값은 빼서 서버에 저장된 그대로 둔다.
-        ...(isBloomInputRequired &&
-          selectedStatus !== '' && { bloomStage: selectedStatus, plantIds: selectedPlantIds }),
+        ...(bloomInput !== 'NONE' && { plantIds: selectedPlantIds }),
+        ...(bloomInput !== 'NONE' && selectedStatus !== '' && { bloomStage: selectedStatus }),
       }
 
       await updateRecord.mutateAsync({ id: record.id, data: payload })
@@ -192,11 +193,12 @@ function RecordEditForm({ record }: { record: SpotRecordResponse }) {
       <DetailsStepForm
         isEdit
         plants={plants ?? undefined}
-        isBloomInputRequired={isBloomInputRequired}
+        bloomInput={bloomInput}
         selectedPlantIds={selectedPlantIds}
         onTogglePlant={togglePlant}
         selectedStatus={selectedStatus}
-        onSelectStatus={setSelectedStatus}
+        // 서버는 저장된 상태를 비우지 못하므로, 상태가 있던 기록은 선택을 풀지 않는다.
+        onSelectStatus={(value) => setSelectedStatus(value || (record.bloomStage ?? ''))}
         memo={memo}
         onMemoChange={setMemo}
         contentLink={contentLink}
