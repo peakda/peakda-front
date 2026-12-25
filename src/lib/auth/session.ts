@@ -32,6 +32,15 @@ export function isProtectedPath(pathname: string): boolean {
   return PROTECTED_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`))
 }
 
+// www 경로만 이어 붙인 별도 앱(next.config.ts rewrites). 라우터로 가면 그 앱의 파일을 이 앱의 /_next 에서 찾다
+// 404 가 나므로 window.location 이나 일반 <a> 로 이동해야 한다.
+const EVENT_APP_PATHS = ['/sunrise', '/winter']
+
+export function isEventAppPath(path: string): boolean {
+  const pathname = path.split(/[?#]/)[0]
+  return EVENT_APP_PATHS.some((base) => pathname === base || pathname.startsWith(`${base}/`))
+}
+
 const MARKER_MAX_AGE = 2592000 // 30일
 const RETURN_TO_MAX_AGE = 600 // 10분
 

@@ -91,6 +91,7 @@
     - iOS 출시 알림은 모달 대신 '알림 신청' 섹션의 인라인 폼(`LaunchAlertForm`)이고, 히어로의 iOS 버튼은 그 섹션으로 스크롤한다(시안 프로토타입 인터랙션).
     - 스크롤 등장 효과는 `Reveal`(IntersectionObserver)이 `data-shown`을 붙이고 `globals.css`의 `.reveal-item` 이 받는다. '동작 줄이기' 설정이면 처음부터 다 보인다.
 - **이벤트 앱(`/sunrise`, `/winter`)은 따로 배포하고 `next.config.ts` rewrites 로 www 경로만 잇는다** (2026-12-25): 목적지는 `SUNRISE_APP_URL`(기본 `https://sunrise.peakda.com`)·`WINTER_APP_URL`(없으면 연결하지 않음)이고, 빌드할 때 정해져 값을 바꾸면 재배포해야 한다. `/winter-static` 은 겨울 앱의 정적 파일(assetPrefix) 경로다.
+  - **두 경로로 가는 링크는 `<Link>`·`router` 대신 일반 `<a>`·`window.location` 을 쓴다** — 라우터로 가면 이벤트 앱의 파일을 이 앱의 `/_next` 에서 찾다 404 가 난 뒤에야 전체 로드로 복구된다. 로그인 콜백도 돌아갈 곳이 이 경로면 전체 로드한다(`isEventAppPath`, `src/lib/auth/session.ts`).
   - `vercel.json`의 `x-vercel-enable-rewrite-caching: 0` 을 빼지 말 것 — 이벤트 앱의 HTML 은 `s-maxage=31536000` 으로 내려와, Vercel 이 외부 rewrite 응답을 캐시하면 이벤트 앱을 다시 배포해도 옛 화면이 남는다.
 - **PR은 `main` 대상이고, `main`은 보호돼 있다** (2026-10-01): PR 필수 + `ci` 체크 통과 필수(관리자 우회 가능). 로컬 `develop`은 크게 뒤처져 있어 기준으로 쓰지 않는다. Android 워크플로는 필수 체크가 아니다.
 

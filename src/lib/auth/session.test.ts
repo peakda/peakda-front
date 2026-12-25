@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import {
   AUTH_MARKER_CHANGED_EVENT,
   hasAuthMarker,
+  isEventAppPath,
   isReloadingMarkerChange,
   setAuthMarker,
 } from '@/lib/auth/session'
@@ -39,5 +40,29 @@ describe('setAuthMarker', () => {
 
   it('세부 정보가 없는 이벤트는 전체 로드로 보지 않는다', () => {
     expect(isReloadingMarkerChange(new Event(AUTH_MARKER_CHANGED_EVENT))).toBe(false)
+  })
+})
+
+describe('isEventAppPath', () => {
+  it('이벤트 앱의 경로와 하위 경로만 고른다', () => {
+    for (const path of [
+      '/winter',
+      '/winter?tab=1',
+      '/winter/bingo/3?a=1#x',
+      '/sunrise',
+      '/sunrise/map',
+    ]) {
+      expect(isEventAppPath(path)).toBe(true)
+    }
+    for (const path of [
+      '/map',
+      '/winters',
+      '/sunrise-2027',
+      '/map?next=/winter',
+      '/spot/winter',
+      '/\\evil.com/winter',
+    ]) {
+      expect(isEventAppPath(path)).toBe(false)
+    }
   })
 })
