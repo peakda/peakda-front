@@ -27,11 +27,15 @@ import type {
 import type {
   ApiResponseEmojiCatalogResponse,
   ApiResponseFeedRecordResponse,
+  ApiResponseFeedSeasonResponse,
   ApiResponsePageResponseFeedRecordSummaryResponse,
+  ApiResponsePageResponseReactionUserResponse,
   ApiResponseReactionPageResponse,
   ApiResponseReactionStateResponse,
   GetV2FeedByIdReactionsParams,
-  GetV2FeedParams
+  GetV2FeedByIdReactionsUsersParams,
+  GetV2FeedParams,
+  GetV2FeedSeasonParams
 } from '../peakdaApi.schemas';
 
 import { customInstance } from '../../../mutator/index';
@@ -358,7 +362,7 @@ export const getGetV2FeedUrl = (params: GetV2FeedParams,) => {
 }
 
 /**
- * 공개 기록을 최신순으로 조회한다. 비로그인은 ALL만 허용한다. 반응은 최대 8종 미리보기다.
+ * 공개 기록을 최신순으로 조회한다. 비로그인은 ALL만 허용한다. 반응은 최대 8종 미리보기다. flower를 주면 그 도감 꽃으로 연결된 식물이 태깅된 기록만 준다(ALL과만 함께 쓸 수 있다). 작성자 user.following은 로그인 사용자의 팔로우 여부다.
  * @summary v2 피드 목록
  */
 export const getV2Feed = async (params: GetV2FeedParams, options?: RequestInit): Promise<getV2FeedResponse> => {
@@ -688,6 +692,270 @@ export function useGetV2FeedByIdReactions<TData = Awaited<ReturnType<typeof getV
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetV2FeedByIdReactionsQueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+export type getV2FeedByIdReactionsUsersResponse200 = {
+  data: ApiResponsePageResponseReactionUserResponse
+  status: 200
+}
+
+export type getV2FeedByIdReactionsUsersResponseSuccess = (getV2FeedByIdReactionsUsersResponse200) & {
+  headers: Headers;
+};
+;
+
+export type getV2FeedByIdReactionsUsersResponse = (getV2FeedByIdReactionsUsersResponseSuccess)
+
+export const getGetV2FeedByIdReactionsUsersUrl = (id: number,
+    params: GetV2FeedByIdReactionsUsersParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
+        Object.entries(value).forEach(([nestedKey, nestedValue]) => {
+          if (nestedValue !== undefined && nestedValue !== null) {
+            normalizedParams.append(nestedKey, nestedValue.toString())
+          }
+        })
+      } else {
+        normalizedParams.append(key, value === null ? 'null' : value.toString())
+      }
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v2/feed/${id}/reactions/users?${stringifiedParams}` : `/api/v2/feed/${id}/reactions/users`
+}
+
+/**
+ * 기록에 반응을 남긴 사람을 가장 최근에 반응한 순서로 조회한다(SCR-023j). 한 사람이 남긴 이모지는 emojis에 먼저 남긴 순서로 모두 담는다. totalElements가 반응을 남긴 사람 수다. 로그인 사용자가 차단한 사용자는 목록과 사람 수에서 뺀다. 비로그인 조회가 가능하다. DRAFT·미존재 기록은 404다.
+ * @summary 반응 남긴 사람 목록
+ */
+export const getV2FeedByIdReactionsUsers = async (id: number,
+    params: GetV2FeedByIdReactionsUsersParams, options?: RequestInit): Promise<getV2FeedByIdReactionsUsersResponse> => {
+
+  return customInstance<getV2FeedByIdReactionsUsersResponse>(getGetV2FeedByIdReactionsUsersUrl(id,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetV2FeedByIdReactionsUsersQueryKey = (id: number,
+    params?: GetV2FeedByIdReactionsUsersParams,) => {
+    return [
+    `/api/v2/feed/${id}/reactions/users`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetV2FeedByIdReactionsUsersQueryOptions = <TData = Awaited<ReturnType<typeof getV2FeedByIdReactionsUsers>>, TError = unknown>(id: number,
+    params: GetV2FeedByIdReactionsUsersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getV2FeedByIdReactionsUsers>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetV2FeedByIdReactionsUsersQueryKey(id,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getV2FeedByIdReactionsUsers>>> = ({ signal }) => getV2FeedByIdReactionsUsers(id,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getV2FeedByIdReactionsUsers>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetV2FeedByIdReactionsUsersQueryResult = NonNullable<Awaited<ReturnType<typeof getV2FeedByIdReactionsUsers>>>
+export type GetV2FeedByIdReactionsUsersQueryError = unknown
+
+
+export function useGetV2FeedByIdReactionsUsers<TData = Awaited<ReturnType<typeof getV2FeedByIdReactionsUsers>>, TError = unknown>(
+ id: number,
+    params: GetV2FeedByIdReactionsUsersParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getV2FeedByIdReactionsUsers>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getV2FeedByIdReactionsUsers>>,
+          TError,
+          Awaited<ReturnType<typeof getV2FeedByIdReactionsUsers>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetV2FeedByIdReactionsUsers<TData = Awaited<ReturnType<typeof getV2FeedByIdReactionsUsers>>, TError = unknown>(
+ id: number,
+    params: GetV2FeedByIdReactionsUsersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getV2FeedByIdReactionsUsers>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getV2FeedByIdReactionsUsers>>,
+          TError,
+          Awaited<ReturnType<typeof getV2FeedByIdReactionsUsers>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetV2FeedByIdReactionsUsers<TData = Awaited<ReturnType<typeof getV2FeedByIdReactionsUsers>>, TError = unknown>(
+ id: number,
+    params: GetV2FeedByIdReactionsUsersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getV2FeedByIdReactionsUsers>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary 반응 남긴 사람 목록
+ */
+
+export function useGetV2FeedByIdReactionsUsers<TData = Awaited<ReturnType<typeof getV2FeedByIdReactionsUsers>>, TError = unknown>(
+ id: number,
+    params: GetV2FeedByIdReactionsUsersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getV2FeedByIdReactionsUsers>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetV2FeedByIdReactionsUsersQueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+export type getV2FeedSeasonResponse200 = {
+  data: ApiResponseFeedSeasonResponse
+  status: 200
+}
+
+export type getV2FeedSeasonResponseSuccess = (getV2FeedSeasonResponse200) & {
+  headers: Headers;
+};
+;
+
+export type getV2FeedSeasonResponse = (getV2FeedSeasonResponseSuccess)
+
+export const getGetV2FeedSeasonUrl = (params: GetV2FeedSeasonParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
+        Object.entries(value).forEach(([nestedKey, nestedValue]) => {
+          if (nestedValue !== undefined && nestedValue !== null) {
+            normalizedParams.append(nestedKey, nestedValue.toString())
+          }
+        })
+      } else {
+        normalizedParams.append(key, value === null ? 'null' : value.toString())
+      }
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v2/feed/season?${stringifiedParams}` : `/api/v2/feed/season`
+}
+
+/**
+ * 꽃 필터를 적용했을 때 이번 시즌 기간과 이번 시즌 방문 기록 여부를 조회한다(SCR-023e). hasCurrentSeasonRecords가 false면 앱은 '이번 시즌 기록 전이라 작년 기록을 보여드려요' 배너를 띄우고, seasonEnd가 지나면 필터를 전체로 되돌린다. 시즌 기간은 평년 절정 기간 기준이며 데이터가 없는 꽃은 null이다. alertSubscribed는 '소식 받기' 버튼 상태다. 비로그인 조회가 가능하다.
+ * @summary 꽃 필터 이번 시즌 상태
+ */
+export const getV2FeedSeason = async (params: GetV2FeedSeasonParams, options?: RequestInit): Promise<getV2FeedSeasonResponse> => {
+
+  return customInstance<getV2FeedSeasonResponse>(getGetV2FeedSeasonUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetV2FeedSeasonQueryKey = (params?: GetV2FeedSeasonParams,) => {
+    return [
+    `/api/v2/feed/season`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetV2FeedSeasonQueryOptions = <TData = Awaited<ReturnType<typeof getV2FeedSeason>>, TError = unknown>(params: GetV2FeedSeasonParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getV2FeedSeason>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetV2FeedSeasonQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getV2FeedSeason>>> = ({ signal }) => getV2FeedSeason(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getV2FeedSeason>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetV2FeedSeasonQueryResult = NonNullable<Awaited<ReturnType<typeof getV2FeedSeason>>>
+export type GetV2FeedSeasonQueryError = unknown
+
+
+export function useGetV2FeedSeason<TData = Awaited<ReturnType<typeof getV2FeedSeason>>, TError = unknown>(
+ params: GetV2FeedSeasonParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getV2FeedSeason>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getV2FeedSeason>>,
+          TError,
+          Awaited<ReturnType<typeof getV2FeedSeason>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetV2FeedSeason<TData = Awaited<ReturnType<typeof getV2FeedSeason>>, TError = unknown>(
+ params: GetV2FeedSeasonParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getV2FeedSeason>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getV2FeedSeason>>,
+          TError,
+          Awaited<ReturnType<typeof getV2FeedSeason>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetV2FeedSeason<TData = Awaited<ReturnType<typeof getV2FeedSeason>>, TError = unknown>(
+ params: GetV2FeedSeasonParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getV2FeedSeason>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary 꽃 필터 이번 시즌 상태
+ */
+
+export function useGetV2FeedSeason<TData = Awaited<ReturnType<typeof getV2FeedSeason>>, TError = unknown>(
+ params: GetV2FeedSeasonParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getV2FeedSeason>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetV2FeedSeasonQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

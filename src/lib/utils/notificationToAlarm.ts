@@ -4,6 +4,7 @@ import type {
 } from '@/api/facades/generated/peakdaApi.schemas'
 import { GetNotificationsSegment } from '@/api/facades/generated/peakdaApi.schemas'
 import type { AlarmItemData, AlarmType } from '@/components/ui/display/Alarm'
+import { isEventAppPath } from '@/lib/auth/session'
 
 // NotificationResponse.type → Alarm UI type
 const TYPE_MAP: Record<NotificationResponse['type'], AlarmType> = {
@@ -11,6 +12,8 @@ const TYPE_MAP: Record<NotificationResponse['type'], AlarmType> = {
   FOLLOW: 'following',
   REACTION: 'reaction',
   NOTICE: 'notice',
+  FLOWER: 'timing',
+  WINTER: 'notice',
 }
 
 // ISO 문자열 → 'YYYY.MM.DD'
@@ -33,7 +36,8 @@ function formatTimeAgo(iso: string): string {
 export function toAlarmItem(n: NotificationResponse): AlarmItemData {
   return {
     id: String(n.id),
-    type: TYPE_MAP[n.type],
+    // 서버가 새 종류를 먼저 보내도 기본 아이콘으로 보여준다.
+    type: TYPE_MAP[n.type] ?? 'notice',
     isRead: n.read,
     title: n.title,
     description: n.body || undefined,
@@ -49,11 +53,14 @@ export interface NotificationLink {
 
 // INTERNAL 알림의 type → 경로 prefix. targetId 를 뒤에 붙인다.
 // NOTICE 는 관리자가 지정하는 값이라 프론트가 조합할 내부 경로가 없다 → null(이동 없음).
+// FLOWER 의 targetId 는 구독한 꽃의 이번 시즌 첫 기록 id 다. WINTER 는 linkUrl 로 받는다(toNotificationHref).
 const INTERNAL_PREFIX: Record<NotificationResponse['type'], string | null> = {
   TIMING: '/spot',
   FOLLOW: '/users',
   REACTION: '/feed',
   NOTICE: null,
+  FLOWER: '/feed',
+  WINTER: null,
 }
 
 type NotificationLinkSource = Pick<NotificationResponse, 'type' | 'linkType' | 'targetId' | 'linkUrl'>
@@ -66,9 +73,22 @@ export function toNotificationHref(n: NotificationLinkSource): NotificationLink 
     return { href: n.linkUrl, isExternal: true }
   }
 
+  // 겨울 앱 안의 경로만 받는다. 그 밖의 주소가 내려오면 이동하지 않는다.
+  if (n.type === 'WINTER') {
+    if (!n.linkUrl || !/^\/winter(?:[/?#]|$)/.test(n.linkUrl)) return null
+    return { href: n.linkUrl, isExternal: false }
+  }
+
   const prefix = INTERNAL_PREFIX[n.type]
   if (!prefix || n.targetId == null) return null
   return { href: `${prefix}/${n.targetId}`, isExternal: false }
+}
+
+// 알림 목록과 푸시 탭이 함께 쓰는 이동. 이벤트 앱은 라우터로 갈 수 없어 전체 로드한다.
+export function openNotificationLink(link: NotificationLink, push: (href: string) => void): void {
+  if (link.isExternal) window.open(link.href, '_blank', 'noopener,noreferrer')
+  else if (isEventAppPath(link.href)) window.location.assign(link.href)
+  else push(link.href)
 }
 
 function isNotificationType(v: unknown): v is NotificationResponse['type'] {

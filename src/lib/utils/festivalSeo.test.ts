@@ -12,6 +12,7 @@ const festival: FestivalDetailResponse = {
   longitude: 127.9,
   startsOn: '2026-09-18',
   endsOn: '2026-10-04',
+  isDateConfirmed: true,
   phase: 'ENDING_SOON',
   editorial: null,
 }

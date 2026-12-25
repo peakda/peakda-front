@@ -13,6 +13,8 @@ const festival = (overrides: Partial<ExploreFestivalItem>): ExploreFestivalItem 
   name: '테스트 축제',
   venue: '테스트 공원',
   startsOn: '2026-04-01',
+  isDateConfirmed: true,
+  theme: 'FLOWER',
   category: 'CHERRY',
   displayName: '벚꽃',
   phase: 'ONGOING',
