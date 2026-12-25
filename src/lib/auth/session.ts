@@ -43,6 +43,8 @@ export function isEventAppPath(path: string): boolean {
 
 const MARKER_MAX_AGE = 2592000 // 30일
 const RETURN_TO_MAX_AGE = 600 // 10분
+// 서버의 가입 세션(15분)이 끊겨 다시 로그인하는 경우까지 덮는다.
+const SIGNUP_RETURN_TO_MAX_AGE = 3600 // 1시간
 
 interface AuthMarkerChangeDetail {
   reloading: boolean
@@ -81,21 +83,23 @@ export function clearAuthMarker(): void {
   window.dispatchEvent(new Event(AUTH_MARKER_CHANGED_EVENT))
 }
 
-export function setReturnTo(path: string): void {
+function writeReturnTo(path: string, maxAge: number): void {
   if (typeof document === 'undefined') return
-  document.cookie = `${RETURN_TO}=${encodeURIComponent(path)}; path=/; max-age=${RETURN_TO_MAX_AGE}; samesite=lax`
+  document.cookie = `${RETURN_TO}=${encodeURIComponent(path)}; path=/; max-age=${maxAge}; samesite=lax`
 }
 
-// 읽고 즉시 삭제하는 one-shot. 오픈 리다이렉트 방지를 위해 같은 오리진의 절대 경로만 통과시킨다.
-export function takeReturnTo(): string | null {
+export function setReturnTo(path: string): void {
+  writeReturnTo(path, RETURN_TO_MAX_AGE)
+}
+
+// 오픈 리다이렉트 방지를 위해 같은 오리진의 절대 경로만 통과시킨다.
+function readReturnTo(): string | null {
   if (typeof document === 'undefined') return null
 
   const raw = document.cookie
     .split('; ')
     .find((c) => c.startsWith(`${RETURN_TO}=`))
     ?.slice(RETURN_TO.length + 1)
-
-  document.cookie = `${RETURN_TO}=; path=/; max-age=0; samesite=lax`
 
   if (!raw) return null
 
@@ -107,7 +111,27 @@ export function takeReturnTo(): string | null {
   }
 
   // '//evil.com' 은 브라우저가 프로토콜 상대 URL 로 해석해 외부로 나간다 — 반드시 막는다.
-  if (!decoded.startsWith('/') || decoded.startsWith('//')) return null
+  // '/\evil.com' 과 '/<탭>/evil.com' 도 브라우저가 '//evil.com' 으로 읽는다.
+  if (!/^\/(?![/\\\t\n\r])/.test(decoded)) return null
 
   return decoded
+}
+
+// 읽고 즉시 삭제하는 one-shot.
+export function takeReturnTo(): string | null {
+  const path = readReturnTo()
+  writeReturnTo('', 0)
+  return path
+}
+
+// 약관·프로필을 채우는 동안 돌아갈 주소가 만료되지 않게 늘린다. 가입 후 돌아가는 곳은 이벤트 앱뿐이라 그 주소만 늘린다.
+export function keepReturnToForSignup(): void {
+  const path = readReturnTo()
+  if (path && isEventAppPath(path)) writeReturnTo(path, SIGNUP_RETURN_TO_MAX_AGE)
+}
+
+// 가입을 마친 뒤 갈 곳. 이벤트 앱에서 로그인하러 온 사람만 그리로 돌려보낸다.
+export function takeSignupReturnTo(): string {
+  const path = takeReturnTo()
+  return path && isEventAppPath(path) ? path : '/map'
 }
