@@ -1,6 +1,6 @@
 # API 변경 요청 — 프론트 대응 현황
 
-> **최종 갱신**: 2026-08-18 (`refactor/18`) · 2026-10-01 9번 표의 `devices` 행만 코드 대조로 갱신 · **기준 스펙**: PEAKDA API v1 (Develop: `https://api-dev.peakda.com`)
+> **최종 갱신**: 2026-08-18 (`refactor/18`) · 2026-10-01 9번 표의 `devices` 행 갱신 · 2026-12-26 PEAK-224 대응 추가 · **기준 스펙**: PEAKDA API v1 (Develop: `https://api-dev.peakda.com`)
 > 백엔드에 전달한 요청 원문은 [BACKEND_API_REQUESTS.md](BACKEND_API_REQUESTS.md). 여기는 **그 요청들에 대한 프론트 대응 현황과 경위**(내부용)를 적는다.
 
 2026-08-10 자 요청 13건에 대해 백엔드 회신을 받았고(PR #70~#75), 프론트 대응을 완료했다.
@@ -97,6 +97,15 @@ prod 지도 '동네' 탭이 비어 있던 건 서버가 **최근 14일 방문 + 
 - 새 필드 대신 홍보 핀(`promotionalPins`, `iconKey: 'TREE'`)을 재사용하기로 했다. 트리 핀이 북항 상어 핀과 같은 틀(원·꼬리)이고, 묶이지 않고 필터·개수에서 빠지는 동작도 같아서다.
 - 프론트는 먼저 반영했다. `PROMOTIONAL_PIN_ICON.TREE`(`public/images/tree-pin.svg`)와, `linkUrl`이 `/`로 시작하면 `router.push`로 앱 안에서 이동하는 분기(`usePromotionalPins.ts`)다.
 - 서버가 `TREE`를 내려주기 전까지는 화면 변화가 없다. 배포 후 지도에서 트리 핀이 보이는지, 탭하면 축제 상세로 가는지 확인해야 한다.
+
+### PEAK-224 트리·일출 상세·타이밍 — 프론트 구현 (2026-12-26)
+
+- `/festivals/[id]`에서 TREE·SUNRISE는 명소 상세로 분기하고 `GET /api/festivals/{id}/timing`을 날짜별로 조회한다. 일반 축제는 기존 화면을 사용한다.
+- KST 시각·전시 기간 내 날짜 선택·휴무·날짜 예외·예보 준비 상태·다음 날 소등·nullable 필드를 처리했다. 미확정 트리의 상태/D-day와 주변 트리의 대체 종료일은 표시하지 않는다.
+- 최신 dev Swagger의 PEAK-224 스펙은 main의 생성 코드와 같았다. 재생성 시 기존 `bloomInput`·겨울 이벤트 문구 관련 정의가 삭제되어 이 무관한 변경은 복원했다.
+- dev의 공개 일출·탐색 목록이 비어 있어 실제 명소 검증은 데이터 준비 후 필요하다. API 예시 기반 fixture와 서버/컴포넌트 테스트로 검증한다. prod 반영 확인 후 배포해야 한다.
+- 상세는 기존 300초 ISR 정책을 유지한다. 공개 중단 시 백엔드 404 처리와 별개로 기존 HTML 캐시의 즉시 삭제는 보장하지 않는다.
+- 변경 범위와 검증 결과는 [PEAK-224_IMPLEMENTATION_PLAN.md](PEAK-224_IMPLEMENTATION_PLAN.md)에 기록한다.
 
 ### 로컬 전용으로 확정된 것
 
