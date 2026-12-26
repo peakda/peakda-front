@@ -53,7 +53,8 @@ export interface FeedCardProps {
   location: string
   timeAgo: string
   visitDate: string
-  statusLabel: string
+  // 트리·눈·일출 명소처럼 상태 없이 올린 기록은 null. 뱃지를 그리지 않는다.
+  statusLabel: string | null
   statusVariant: 'dark' | 'bloom' | 'secondary' | 'green' | 'starting' | 'late'
   images: string[]
   flowers: FlowerTag[]
@@ -227,7 +228,7 @@ export function FeedCard({
         {/* 방문일 + 상태 뱃지 */}
         <div className="absolute top-2 left-2 flex items-center gap-1">
           <CardBadge label={`${visitDate} 방문`} variant="secondary" />
-          <CardBadge label={statusLabel} variant={statusVariant} />
+          {statusLabel && <CardBadge label={statusLabel} variant={statusVariant} />}
         </div>
 
         {/* 이미지 번호 */}

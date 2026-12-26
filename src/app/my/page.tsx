@@ -6,6 +6,7 @@ import { Header } from '@/components/ui/layout/Header'
 import { Nav } from '@/components/ui/layout/Nav'
 import { Button } from '@/components/ui/button/Button'
 import { ProfileStats } from '@/app/my/_components/ProfileStats'
+import { MyBingoCard } from '@/app/my/_components/MyBingoCard'
 import { InterestFlowerSection } from '@/app/my/_components/InterestFlowerSection'
 import { MyRecordSection } from '@/app/my/_components/MyRecordSection'
 import { SavedSpotSection } from '@/app/my/_components/SavedSpotSection'
@@ -144,6 +145,9 @@ export default function MyPage() {
         followerCount={stats?.followerCount ?? '0'}
         followingCount={stats?.followingCount ?? '0'}
       />
+
+      {/* 겨울 빙고 */}
+      {isLoggedIn && <MyBingoCard className="mx-4 mt-4" />}
 
       {/* 관심 식물 */}
       <InterestFlowerSection

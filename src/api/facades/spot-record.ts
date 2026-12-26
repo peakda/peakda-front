@@ -136,12 +136,17 @@ export const useCreateSpotRecord = () => {
   return useCreateGen({
     mutation: {
       onSuccess: (res, { data }) => {
-        track('record_create', {
-          spot_id: res.data.data?.spot.id,
-          spot_type: data.spotInput.type,
-          bloom_stage: data.bloomStage ?? undefined,
-          photo_count: data.photoKeys?.length ?? 0,
-        })
+        track(
+          'record_create',
+          {
+            spot_id: res.data.data?.spot.id,
+            spot_type: data.spotInput.type,
+            bloom_stage: data.bloomStage ?? undefined,
+            photo_count: data.photoKeys?.length ?? 0,
+          },
+          // 새로 채운 칸이 있으면 화면이 곧바로 겨울 앱으로 떠난다.
+          { beacon: !!res.data.data?.completedMissions?.length }
+        )
         recordListKeys.forEach((queryKey) => queryClient.invalidateQueries({ queryKey }))
         invalidateSpotDetail(queryClient, res.data.data?.spot.id)
         invalidateBloomMap(queryClient)

@@ -24,6 +24,9 @@ const invalidateNotifications = (queryClient: ReturnType<typeof useQueryClient>)
       typeof q.queryKey[0] === 'string' && q.queryKey[0].startsWith('/api/notifications'),
   })
 
+// 읽음 처리와 동시에 이벤트 앱으로 전체 로드해 떠날 수 있어, 페이지가 닫혀도 요청을 마치게 한다.
+const MARK_READ_REQUEST: RequestInit = { keepalive: true }
+
 // ▷ plain async (이벤트 기반 호출) ─────────────────────────────────────────
 
 export async function notificationListApi(params: GetNotificationsParams) {
@@ -37,7 +40,7 @@ export async function unreadCountApi() {
 }
 
 export async function markNotificationReadApi(id: number) {
-  await patchNotificationsByIdRead(id)
+  await patchNotificationsByIdRead(id, MARK_READ_REQUEST)
 }
 
 export async function markAllNotificationsReadApi() {
@@ -76,7 +79,10 @@ export const useUnreadNotificationCount = () => {
 // mutate({ id }) 형태로 호출 → 성공 시 알림 캐시 무효화
 export const useMarkNotificationRead = () => {
   const queryClient = useQueryClient()
-  return useMarkReadGen({ mutation: { onSuccess: () => invalidateNotifications(queryClient) } })
+  return useMarkReadGen({
+    mutation: { onSuccess: () => invalidateNotifications(queryClient) },
+    request: MARK_READ_REQUEST,
+  })
 }
 
 // mutate() 형태로 호출 → 성공 시 알림 캐시 무효화

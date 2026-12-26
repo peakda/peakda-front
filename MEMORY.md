@@ -14,7 +14,7 @@
   - 앱 WebView 콘솔은 평소 못 본다. `CAPACITOR_DEBUG=true` 로 빌드·sync 하면 `webContentsDebuggingEnabled` 가 켜져 `chrome://inspect` 로 볼 수 있다(`capacitor.config.ts`). 네이티브 설정이라 바꾸면 재빌드가 필요하고, 릴리스 빌드에는 쓰지 않는다.
   - `unoptimized: true` 에서는 `remotePatterns` 가 검사되지 않는다. 목록은 최적화를 다시 켤 때를 대비해 남겨 둔 것이며, 지금 도메인을 빼거나 넣어도 동작은 같다.
 - **캐러셀은 화면에 들어온 장만 `<img>`를 그린다 — 모든 장을 그리는 것으로 되돌리지 말 것** (2026-10-08): Chrome 은 `overflow:hidden` 캐러셀 안의 `loading="lazy"` 이미지도 가로로 약 2장 거리까지 바로 받는다(통제 실험·운영 실측). 운영에서 피드 상세는 첫 사진(약 500KB)이 옆 2장과 대역폭을 나눠 Slow 4G LCP 가 10.9초였고 옆 장 요청을 막으면 6.1초였다. 탐색은 안 보이는 절정 4번째 카드의 관광공사 BMP(약 1MB) 때문에 `load`가 13.9초로 늦어져, `useIsPageLoaded` 뒤로 미룬 Mixpanel·GA·탭 prefetch까지 밀렸다.
-  - 탐색(`Carousel`의 `eagerImageCount`): 첫 화면에 보이는 2장만 그리고, 나머지는 Embla `slidesInView`로 화면에 들어올 때 그린다. 카드(`ExplorCard`)는 `useShouldRenderSlideImage()`로 읽는다.
+  - 탐색(`Carousel`의 `eagerImageCount`): 첫 화면에 보이는 2장만 그리고, 나머지는 Embla `slidesInView`로 화면에 들어올 때 그린다. 카드(`ExploreFestivalCard`)는 `useShouldRenderSlideImage()`로 읽는다.
   - 피드 목록·상세(`usePhotoCarouselImages`): 현재 장만 그리고, 사진 하나를 다 받은 뒤 지나간 장의 양옆(loop 라 맨 끝 장 포함)을 그린다. 첫 사진을 받기 전에 넘기면 옆 장이 잠깐 회색 칸으로 보인다.
   - 대가: 서버 HTML 에 2번째 이후 사진의 `<img>`(alt 에 장소명)가 빠진다.
 - **토큰 refresh 동시성**: 401 발생 시 `runRefresh()`가 진행 중인 refresh Promise를 공유해 동시 다발 요청이 refresh를 중복 호출하지 않게 한다 (`src/api/mutator/index.ts`).
@@ -90,6 +90,11 @@
     - 헤더 스크롤 진행 막대·히어로 사진 패럴랙스는 CSS `animation-timeline` 이라 Firefox 에서는 보이지 않는다(의도된 생략).
     - iOS 출시 알림은 모달 대신 '알림 신청' 섹션의 인라인 폼(`LaunchAlertForm`)이고, 히어로의 iOS 버튼은 그 섹션으로 스크롤한다(시안 프로토타입 인터랙션).
     - 스크롤 등장 효과는 `Reveal`(IntersectionObserver)이 `data-shown`을 붙이고 `globals.css`의 `.reveal-item` 이 받는다. '동작 줄이기' 설정이면 처음부터 다 보인다.
+- **이벤트 앱(`/sunrise`, `/winter`)은 따로 배포하고 `next.config.ts` rewrites 로 www 경로만 잇는다** (2026-12-25): 목적지는 `SUNRISE_APP_URL`(기본 `https://sunrise.peakda.com`)·`WINTER_APP_URL`(기본 `https://winter.peakda.com`, 빈 값이면 연결하지 않음)이고, 빌드할 때 정해져 값을 바꾸면 재배포해야 한다. `/winter-static` 은 겨울 앱의 정적 파일(assetPrefix) 경로다.
+  - **두 경로로 가는 링크는 `<Link>`·`router` 대신 일반 `<a>`·`window.location` 을 쓴다** — 라우터로 가면 이벤트 앱의 파일을 이 앱의 `/_next` 에서 찾다 404 가 난 뒤에야 전체 로드로 복구된다. 로그인 콜백도 돌아갈 곳이 이 경로면 전체 로드한다(`isEventAppPath`, `src/lib/auth/session.ts`).
+  - 겨울 앱이 연결된 배포인지는 화면에서 `isWinterConnected()`(`src/lib/winterApp.ts`)로 본다. `next.config.ts` 가 `WINTER_APP_URL` 이 비었는지만 `NEXT_PUBLIC_WINTER_CONNECTED` 로 넘기므로 따로 등록하지 않는다.
+  - 기록 화면의 식물·개화 상태는 명소의 `bloomInput`(`toBloomInput`, `src/lib/utils/bloomInput.ts`)을 따른다. REQUIRED 필수, OPTIONAL 선택(눈·트리·일출이면서 꽃·단풍 명소), NONE 입력 없음.
+  - `vercel.json`의 `x-vercel-enable-rewrite-caching: 0` 을 빼지 말 것 — 이벤트 앱의 HTML 은 `s-maxage=31536000` 으로 내려와, Vercel 이 외부 rewrite 응답을 캐시하면 이벤트 앱을 다시 배포해도 옛 화면이 남는다.
 - **PR은 `main` 대상이고, `main`은 보호돼 있다** (2026-10-01): PR 필수 + `ci` 체크 통과 필수(관리자 우회 가능). 로컬 `develop`은 크게 뒤처져 있어 기준으로 쓰지 않는다. Android 워크플로는 필수 체크가 아니다.
 
 ## 자주 하는 작업
