@@ -9,6 +9,7 @@ import { TimeAgoText } from '@/components/ui/display/TimeAgoText'
 import { ReportModal } from '@/components/ui/card/ReportModal'
 import { FeedFollowButton } from '@/app/feed/_components/FeedFollowButton'
 import { FeedLinkChip } from '@/app/feed/_components/FeedLinkChip'
+import { FeedMoreMenu } from '@/app/feed/_components/FeedMoreMenu'
 import { FeedReactionRow } from '@/app/feed/_components/FeedReactionRow'
 import { useReport } from '@/api/facades/report'
 import { useCarousel } from '@/hooks/useEmblaCarousel'
@@ -16,6 +17,7 @@ import { useImpression } from '@/hooks/useImpression'
 import { useNearViewport } from '@/hooks/useNearViewport'
 import { usePhotoCarouselImages } from '@/hooks/usePhotoCarouselImages'
 import { useReactionToggle } from '@/hooks/useReactionToggle'
+import { useRequireLogin } from '@/hooks/useRequireLogin'
 import { useTrackPhotoSwipe } from '@/hooks/useTrackPhotoSwipe'
 import { useDrawerStore } from '@/stores/useDrawerStore'
 import { track } from '@/lib/analytics'
@@ -89,6 +91,7 @@ export const FeedPostCard = memo(function FeedPostCard({
   const openFeedRecordDrawer = useDrawerStore((s) => s.openFeedRecordDrawer)
   const [isReportModalOpen, setReportModalOpen] = useState(false)
   const report = useReport()
+  const requireLogin = useRequireLogin()
 
   const authorImageUrl = toHttpsImageUrl(record.user.profileImageUrl)
   const postedAt = formatPostedAt(record.publishedAt ?? record.createdAt)
@@ -96,14 +99,7 @@ export const FeedPostCard = memo(function FeedPostCard({
 
   const openSheet = (source: 'more' | 'reaction_more') => {
     track('feed_record_sheet_open', { record_id: record.id, source })
-    openFeedRecordDrawer({
-      record,
-      isOwner,
-      onReact: toggle,
-      onEdit: () => onEdit(record.id),
-      onDelete: () => onDelete(record.id),
-      onReport: () => setReportModalOpen(true),
-    })
+    openFeedRecordDrawer({ record, onReact: toggle })
   }
 
   const handleReportSubmit = (reason: CreateReportRequestReason, detail?: string) => {
@@ -121,8 +117,9 @@ export const FeedPostCard = memo(function FeedPostCard({
 
   const content = (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2">
-        <div className="flex items-center gap-2">
+      <div className="relative flex flex-col gap-2">
+        {/* 오른쪽 끝은 ⋯ 버튼 자리로 비워 둔다 */}
+        <div className="flex items-center gap-2 pr-10">
           {/* 유저 화면은 로그인 전용이라 크롤러가 따라가면 로그인 리다이렉트만 받는다 */}
           <Link
             href={`/users/${record.user.id}`}
@@ -149,6 +146,12 @@ export const FeedPostCard = memo(function FeedPostCard({
             className="shrink-0 text-xs leading-[1.4] tracking-[-0.02em] text-gray-400"
           />
         </div>
+        <FeedMoreMenu
+          isOwner={isOwner}
+          onEdit={() => onEdit(record.id)}
+          onDelete={() => onDelete(record.id)}
+          onReport={() => requireLogin(() => setReportModalOpen(true))}
+        />
 
         {record.memo && (
           <button

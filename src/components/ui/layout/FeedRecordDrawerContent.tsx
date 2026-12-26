@@ -26,14 +26,12 @@ interface FeedRecordDrawerContentProps extends FeedRecordData {
 // 피드 기록 시트 (SCR-023a). 장소 카드 → 본문 전체 → 반응 전체 → 링크.
 // 어두운 시트다(기획 답변 2026-12-14 2-1) — Drawer 가 .dark 를 붙여 semantic 토큰이 Dark 값으로 칠해진다.
 // 서버에 광고·제휴 데이터가 없어 '광고 포함' 표시·구분선 없이 링크 1개만 보여 준다(사용자 결정 2026-12-06).
-// 수정·삭제·신고 ⋯ 는 Figma 에 없지만 피드 탭의 유일한 신고 경로라 시트 오른쪽 위에 둔다(사용자 결정 2026-12-06).
+// ⋯(수정·삭제·신고)는 피드 카드로 옮겼다(SCR-023k). 카드가 없는 타인 꽃별 기록(SCR-024o)에서 연 시트에만 남긴다 —
+// 거기서도 빼면 신고할 방법이 없다(사용자 결정 2026-12-26).
 export function FeedRecordDrawerContent({
   record,
-  isOwner,
   onReact,
-  onEdit,
-  onDelete,
-  onReport,
+  menu,
   onClose,
 }: FeedRecordDrawerContentProps) {
   const requireLogin = useRequireLogin()
@@ -45,24 +43,26 @@ export function FeedRecordDrawerContent({
       data-vaul-no-drag
       onPointerDown={(e) => e.stopPropagation()}
     >
-      <div className="absolute top-0 right-3">
-        <MoreMenu
-          isLight
-          isOwner={isOwner}
-          onEdit={() => {
-            onClose()
-            onEdit()
-          }}
-          // 삭제 확인 시트가 이 시트 자리를 바로 이어받는다.
-          onDelete={onDelete}
-          onReport={() =>
-            requireLogin(() => {
+      {menu && (
+        <div className="absolute top-0 right-3">
+          <MoreMenu
+            isLight
+            isOwner={menu.isOwner}
+            onEdit={() => {
               onClose()
-              onReport()
-            })
-          }
-        />
-      </div>
+              menu.onEdit()
+            }}
+            // 삭제 확인 시트가 이 시트 자리를 바로 이어받는다.
+            onDelete={menu.onDelete}
+            onReport={() =>
+              requireLogin(() => {
+                onClose()
+                menu.onReport()
+              })
+            }
+          />
+        </div>
+      )}
 
       {/* 장소 카드는 스팟 상세 링크다. 이동하면서 시트를 닫는다. */}
       <SpotSection spotId={record.spotId} spotName={record.spotName} onOpen={onClose} />

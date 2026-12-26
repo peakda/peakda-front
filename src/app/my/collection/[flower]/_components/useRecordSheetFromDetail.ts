@@ -47,11 +47,13 @@ export function useRecordSheetFromDetail() {
           memo: record.memo,
           contentLink: record.contentLink,
         },
-        isOwner: record.user.id === me?.id,
         onReact: react(record.id),
-        onEdit: () => router.push(`/record/${record.id}/edit`),
-        onDelete: () => openDeleteConfirmDrawer(() => deleteRecord({ id: record.id })),
-        onReport: () => setReportRecordId(record.id),
+        menu: {
+          isOwner: record.user.id === me?.id,
+          onEdit: () => router.push(`/record/${record.id}/edit`),
+          onDelete: () => openDeleteConfirmDrawer(() => deleteRecord({ id: record.id })),
+          onReport: () => setReportRecordId(record.id),
+        },
       })
     } catch (error) {
       console.error('기록 시트를 열지 못했어요', error)
