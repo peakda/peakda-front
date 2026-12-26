@@ -6,6 +6,7 @@ import { IconBtn } from '@/components/ui/button/IconBtn'
 import { CardBadge } from '@/components/ui/card/CardBadge'
 import { ReactionBar } from '@/components/ui/card/ReactionBar'
 import { ContentLinkCard } from '@/components/ui/card/ContentLinkCard'
+import { toAdLinkLabel } from '@/lib/utils/contentLink'
 import { Badge } from '@/components/ui/display/Badge'
 import { AvatarImage } from '@/components/ui/display/AvatarImage'
 import { TimeAgoText } from '@/components/ui/display/TimeAgoText'
@@ -166,7 +167,12 @@ export function FeedDetailView({
 
       {/* 관련 콘텐츠 링크 — 읽기 전용(X 없음) */}
       {contentLink && (
-        <ContentLinkCard url={contentLink.url} platform={contentLink.platform} className="mx-4" />
+        <ContentLinkCard
+          url={contentLink.url}
+          platform={contentLink.platform}
+          adLabel={toAdLinkLabel(contentLink.type)}
+          className="mx-4"
+        />
       )}
 
       {/* 리액션 — 추가 버튼 + 남겨진 리액션만 카운트 칩으로 노출 */}

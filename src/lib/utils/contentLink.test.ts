@@ -4,8 +4,11 @@ import {
   EMPTY_RECORD_LINKS,
   isRecordLinksValid,
   normalizeContentLinkUrl,
+  toAdTypes,
+  toAffiliateLinkLabel,
   toCreateLinkFields,
   toDisplayUrl,
+  toLinkTypeEvent,
   toRecordLinks,
   toUpdateLinkFields,
 } from '@/lib/utils/contentLink'
@@ -66,6 +69,33 @@ describe('lib/utils/contentLink', () => {
 
   it('toDisplayUrl 은 스킴과 www. 를 뗀다', () => {
     expect(toDisplayUrl('https://www.instagram.com/p/1')).toBe('instagram.com/p/1')
+  })
+
+  describe('광고 표시', () => {
+    it('광고 링크와 제휴 상품은 광고, 협찬 링크는 협찬이다. 같이 있으면 둘 다 붙인다', () => {
+      expect(toAdTypes({})).toEqual([])
+      expect(toAdTypes({ contentLink: { type: 'GENERAL' } })).toEqual([])
+      expect(toAdTypes({ contentLink: { type: null }, affiliateLink: null })).toEqual([])
+      expect(toAdTypes({ contentLink: { type: 'AD' }, affiliateLink: {} })).toEqual(['AD'])
+      expect(toAdTypes({ contentLink: { type: 'SPONSORED' } })).toEqual(['SPONSORED'])
+      expect(toAdTypes({ contentLink: { type: 'SPONSORED' }, affiliateLink: {} })).toEqual([
+        'AD',
+        'SPONSORED',
+      ])
+      expect(toAdTypes({ affiliateLink: {} })).toEqual(['AD'])
+    })
+
+    it('종류가 없는 예전 링크는 이벤트에 일반으로 보낸다', () => {
+      expect(toLinkTypeEvent(undefined)).toBe('general')
+      expect(toLinkTypeEvent('SPONSORED')).toBe('sponsored')
+    })
+
+    it('모르는 판매처는 도메인을 보여 준다', () => {
+      expect(toAffiliateLinkLabel({ url: 'https://coupa.ng/a', platform: 'COUPANG' })).toBe('쿠팡')
+      expect(
+        toAffiliateLinkLabel({ url: 'https://www.shop.com/a?b=1', platform: 'UNSUPPORTED' })
+      ).toBe('shop.com')
+    })
   })
 
   describe('기록 링크 입력값', () => {

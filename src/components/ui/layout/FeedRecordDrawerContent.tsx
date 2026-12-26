@@ -2,6 +2,7 @@
 
 import Image from 'next/image'
 import { ChevronRight, Link2, SmilePlus } from 'lucide-react'
+import { AdLabel } from '@/components/ui/display/AdLabel'
 import { MoreMenu } from '@/components/ui/button/MoreMenu'
 import { SpotCard } from '@/components/ui/card/SpotCard'
 import { useAllReactions } from '@/api/facades/feed'
@@ -11,13 +12,24 @@ import { useLongPress } from '@/hooks/useLongPress'
 import { useRequireLogin } from '@/hooks/useRequireLogin'
 import { useDrawerStore, type FeedRecordData } from '@/stores/useDrawerStore'
 import { toStatusBadge } from '@/lib/utils/bloomStatus'
-import { toContentLinkLabel, toDisplayUrl } from '@/lib/utils/contentLink'
+import {
+  AD_LINK_LABEL,
+  toAdTypes,
+  toAffiliateLinkLabel,
+  toContentLinkLabel,
+  toDisplayUrl,
+  toLinkTypeEvent,
+} from '@/lib/utils/contentLink'
 import { toTwemojiUrl } from '@/lib/utils/emoji'
 import { sumReactions } from '@/lib/utils/feed'
 import { track } from '@/lib/analytics'
 import { cn } from '@/lib/utils/cn'
 import type { SPOTProps } from '@/app/search/_components/SpotPanel'
-import type { ContentLink, ReactionItemResponse } from '@/api/facades/generated/peakdaApi.schemas'
+import type {
+  AffiliateLink,
+  ContentLink,
+  ReactionItemResponse,
+} from '@/api/facades/generated/peakdaApi.schemas'
 
 const LOGIN_MESSAGE = '반응을 남기고 싶다면 로그인이 필요해요.'
 
@@ -27,7 +39,6 @@ interface FeedRecordDrawerContentProps extends FeedRecordData {
 
 // 피드 기록 시트 (SCR-023a). 장소 카드 → 본문 전체 → 반응 전체 → 링크.
 // 어두운 시트다(기획 답변 2026-12-14 2-1) — Drawer 가 .dark 를 붙여 semantic 토큰이 Dark 값으로 칠해진다.
-// 서버에 광고·제휴 데이터가 없어 '광고 포함' 표시·구분선 없이 링크 1개만 보여 준다(사용자 결정 2026-12-06).
 // ⋯(수정·삭제·신고)는 피드 카드로 옮겼다(SCR-023k). 카드가 없는 타인 꽃별 기록(SCR-024o)에서 연 시트에만 남긴다 —
 // 거기서도 빼면 신고할 방법이 없다(사용자 결정 2026-12-26).
 export function FeedRecordDrawerContent({
@@ -85,7 +96,7 @@ export function FeedRecordDrawerContent({
         }
       />
 
-      {record.contentLink && <LinkSection recordId={record.id} link={record.contentLink} />}
+      {(record.contentLink || record.affiliateLink) && <LinkSection record={record} />}
     </div>
   )
 }
@@ -226,33 +237,101 @@ function ReactionSection({ recordId, onReact }: ReactionSectionProps) {
   )
 }
 
-// 링크 — 기록의 링크 1개를 Link_항목 한 줄로. 누르면 원문을 새 창(앱은 외부 브라우저·해당 앱)으로 연다.
-function LinkSection({ recordId, link }: { recordId: number; link: ContentLink }) {
+interface LinkSectionProps {
+  record: FeedRecordData['record']
+}
+
+// 링크 — 제목 옆 광고 표시 → 일반 링크 → 제휴 상품 (Link_항목). 누르면 원문을 새 창(앱은 외부 브라우저·해당 앱)으로 연다.
+function LinkSection({ record }: LinkSectionProps) {
+  const { contentLink, affiliateLink } = record
+
+  return (
+    <section className="flex flex-col gap-3.5">
+      <div className="flex items-center gap-1.5">
+        <h3 className="text-base leading-normal font-semibold tracking-[-0.005em] text-text-primary">
+          링크
+        </h3>
+        {toAdTypes(record).map((type) => (
+          <AdLabel key={type} label={AD_LINK_LABEL[type]} />
+        ))}
+      </div>
+      <div className="flex flex-col gap-2">
+        {contentLink && <ContentLinkRow recordId={record.id} link={contentLink} />}
+        {affiliateLink && <AffiliateLinkRow recordId={record.id} link={affiliateLink} />}
+      </div>
+    </section>
+  )
+}
+
+function ContentLinkRow({ recordId, link }: { recordId: number; link: ContentLink }) {
   const { meta } = useContentLinkMeta(link.url, link.platform)
 
   return (
-    <section className="flex flex-col gap-2">
-      <h3 className="text-base leading-normal font-semibold tracking-[-0.005em] text-text-primary">
-        링크
-      </h3>
-      <a
-        href={link.url}
-        target="_blank"
-        rel="noopener noreferrer"
-        onClick={() => track('feed_link_click', { record_id: recordId, source: 'sheet' })}
-        className="flex items-center gap-2.5 rounded-xl bg-bg-secondary px-3 py-2.5"
-      >
-        <Link2 aria-hidden className="size-6 shrink-0 text-text-primary" />
-        <span className="flex min-w-0 flex-1 flex-col gap-px font-medium">
-          <span className="text-xs leading-[1.4] tracking-[0.01em] text-text-tertiary">
-            {toContentLinkLabel(link.url, link.platform)}
+    <a
+      href={link.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={() =>
+        track('feed_link_click', {
+          record_id: recordId,
+          source: 'sheet',
+          link_type: toLinkTypeEvent(link.type),
+          is_ad: toLinkTypeEvent(link.type) !== 'general',
+        })
+      }
+      className="flex items-center gap-2.5 rounded-xl bg-bg-secondary px-3 py-2.5"
+    >
+      <Link2 aria-hidden className="size-6 shrink-0 text-text-primary" />
+      <span className="flex min-w-0 flex-1 flex-col gap-px font-medium">
+        <span className="text-xs leading-[1.4] tracking-[0.01em] text-text-tertiary">
+          {toContentLinkLabel(link.url, link.platform)}
+        </span>
+        <span className="truncate text-sm leading-normal text-text-primary">
+          {meta?.title ?? toDisplayUrl(link.url)}
+        </span>
+      </span>
+      <ChevronRight aria-hidden className="text-icon-quaternary size-6 shrink-0" />
+    </a>
+  )
+}
+
+// 제휴 상품 — 판매처 + '제휴' 태그, 상품명, 수수료 안내. 상품 이미지는 서버에 없어 빈 자리로 둔다.
+function AffiliateLinkRow({ recordId, link }: { recordId: number; link: AffiliateLink }) {
+  return (
+    <a
+      href={link.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={() =>
+        track('feed_link_click', {
+          record_id: recordId,
+          source: 'sheet',
+          link_type: 'affiliate',
+          is_ad: true,
+        })
+      }
+      className="flex flex-col gap-2 rounded-xl bg-bg-secondary px-3 py-2.5"
+    >
+      <span className="flex items-center gap-2.5">
+        <span aria-hidden className="size-11 shrink-0 rounded-lg bg-bg-tertiary" />
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5 font-medium">
+          <span className="flex items-center gap-1.5">
+            <span className="truncate text-xs leading-[1.4] tracking-[0.01em] text-text-tertiary">
+              {toAffiliateLinkLabel(link)}
+            </span>
+            <span className="shrink-0 rounded bg-gray-950/80 px-1.5 py-px text-[11px] leading-[1.4] font-semibold tracking-[0.01em] text-gray-50">
+              제휴
+            </span>
           </span>
           <span className="truncate text-sm leading-normal text-text-primary">
-            {meta?.title ?? toDisplayUrl(link.url)}
+            {link.productName}
           </span>
         </span>
         <ChevronRight aria-hidden className="text-icon-quaternary size-6 shrink-0" />
-      </a>
-    </section>
+      </span>
+      <span className="text-xs leading-[1.4] tracking-[-0.02em] text-text-tertiary">
+        구매 시 작성자가 수수료를 받을 수 있어요
+      </span>
+    </a>
   )
 }

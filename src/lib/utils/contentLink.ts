@@ -2,6 +2,9 @@
 // 생성(POST) contentLinkUrl: null/'' = 링크 없음. 임시저장을 덮어쓸 때 빠지면 링크가 지워지므로 항상 보낸다.
 // 수정(PATCH) contentLinkUrl: 빠지면 유지, '' = 삭제, 새 URL = 교체.
 import type {
+  AffiliateLink,
+  AffiliateLinkPlatform,
+  ContentLink,
   ContentLinkPlatform,
   ContentLinkType,
   CreateSpotRecordRequest,
@@ -17,10 +20,23 @@ export const INVALID_AFFILIATE_LINK_CODE = 'SPOT_RECORD_INVALID_AFFILIATE_LINK'
 export const CONTENT_LINK_MAX_LENGTH = 2048
 export const AFFILIATE_PRODUCT_NAME_MAX_LENGTH = 100
 
+export type AdLinkType = Exclude<ContentLinkType, 'GENERAL' | null>
+
 // 광고·협찬 링크에 붙는 표시 (SCR-018b)
-export const AD_LINK_LABEL: Record<Exclude<ContentLinkType, 'GENERAL' | null>, string> = {
+export const AD_LINK_LABEL: Record<AdLinkType, string> = {
   AD: '광고 포함',
   SPONSORED: '협찬 포함',
+}
+
+// 피드 카드의 칩 줄에 붙는 짧은 표시 (SCR-023)
+export const AD_LINK_SHORT_LABEL: Record<AdLinkType, string> = {
+  AD: '광고',
+  SPONSORED: '협찬',
+}
+
+const AFFILIATE_PLATFORM_LABEL: Record<Exclude<AffiliateLinkPlatform, 'UNSUPPORTED'>, string> = {
+  COUPANG: '쿠팡',
+  NAVER_SHOPPING: '네이버 쇼핑',
 }
 
 export const CONTENT_LINK_PLATFORM_LABEL: Record<
@@ -74,11 +90,42 @@ export function toDisplayUrl(url: string): string {
   return url.replace(/^https?:\/\//i, '').replace(/^www\./i, '')
 }
 
+const toDomain = (url: string) => toDisplayUrl(url).split(/[/?#]/)[0]
+
 // 플랫폼명. 미지원 플랫폼은 플랫폼명 자리에 도메인을 보여 준다.
 export function toContentLinkLabel(url: string, platform: ContentLinkPlatform): string {
-  return platform === 'UNSUPPORTED'
-    ? toDisplayUrl(url).split(/[/?#]/)[0]
-    : CONTENT_LINK_PLATFORM_LABEL[platform]
+  return platform === 'UNSUPPORTED' ? toDomain(url) : CONTENT_LINK_PLATFORM_LABEL[platform]
+}
+
+// 제휴 상품의 판매처 이름. 모르는 판매처는 도메인을 보여 준다.
+export function toAffiliateLinkLabel({
+  url,
+  platform,
+}: Pick<AffiliateLink, 'url' | 'platform'>): string {
+  return platform === 'UNSUPPORTED' ? toDomain(url) : AFFILIATE_PLATFORM_LABEL[platform]
+}
+
+// 링크 하나에 붙일 '광고 포함'·'협찬 포함'. 일반 링크면 없다.
+export function toAdLinkLabel(type: ContentLinkType | undefined): string | undefined {
+  return type && type !== 'GENERAL' ? AD_LINK_LABEL[type] : undefined
+}
+
+// 기록에 붙일 광고 표시 종류. 제휴 상품 링크는 '광고'다. 협찬 링크와 제휴 상품이 같이 있으면 둘 다 붙인다.
+export function toAdTypes(record: {
+  contentLink?: Pick<ContentLink, 'type'> | null
+  affiliateLink?: object | null
+}): AdLinkType[] {
+  const type = record.contentLink?.type
+  const types: AdLinkType[] = []
+  if (type === 'AD' || record.affiliateLink) types.push('AD')
+  if (type === 'SPONSORED') types.push('SPONSORED')
+  return types
+}
+
+// 분석 이벤트의 link_type 값. 종류가 없는 예전 링크는 일반이다.
+export function toLinkTypeEvent(type: ContentLinkType | undefined) {
+  if (type === 'AD') return 'ad'
+  return type === 'SPONSORED' ? 'sponsored' : 'general'
 }
 
 // 기록 작성·수정 화면의 링크 입력값(정규화 전). 빈 문자열이면 링크 없음.

@@ -7,6 +7,7 @@ import {
   AFFILIATE_PRODUCT_NAME_MAX_LENGTH,
   classifyContentLink,
   normalizeContentLinkUrl,
+  toAdLinkLabel,
   type RecordLinks,
 } from '@/lib/utils/contentLink'
 import { cn } from '@/lib/utils/cn'
@@ -51,7 +52,7 @@ export function RecordLinkSection({ links, onChange }: RecordLinkSectionProps) {
           <ContentLinkCard
             url={contentUrl}
             platform={classifyContentLink(contentUrl)}
-            adLabel={contentLinkType === 'GENERAL' ? undefined : AD_LINK_LABEL[contentLinkType]}
+            adLabel={toAdLinkLabel(contentLinkType)}
             onRemove={() => changeContentLink('')}
           />
         )}

@@ -26,6 +26,7 @@ import type {
 import { PAGE_SIZE, nextPageParam } from '@/api/facades/pagination'
 import { getGetUsersMeQueryKey } from '@/api/facades/generated/user/user'
 import { track } from '@/lib/analytics'
+import { toLinkTypeEvent } from '@/lib/utils/contentLink'
 
 // 언랩 규칙: res.data (Orval 래퍼) → res.data.data (백엔드 실제 payload)
 
@@ -135,9 +136,6 @@ const invalidateProfileSummaries = (queryClient: ReturnType<typeof useQueryClien
   })
 }
 
-// record_create 의 link_type 값
-const LINK_TYPE_EVENT_VALUE = { GENERAL: 'general', AD: 'ad', SPONSORED: 'sponsored' } as const
-
 // 기록 변경 mutation — 성공 시 스팟별·본인 기록 리스트 캐시 무효화
 
 export const useCreateSpotRecord = () => {
@@ -153,9 +151,7 @@ export const useCreateSpotRecord = () => {
             bloom_stage: data.bloomStage ?? undefined,
             photo_count: data.photoKeys?.length ?? 0,
             has_link: !!data.contentLinkUrl,
-            link_type: data.contentLinkUrl
-              ? LINK_TYPE_EVENT_VALUE[data.contentLinkType ?? 'GENERAL']
-              : undefined,
+            link_type: data.contentLinkUrl ? toLinkTypeEvent(data.contentLinkType) : undefined,
             has_affiliate_link: !!data.affiliateLinkUrl,
           },
           // 새로 채운 칸이 있으면 화면이 곧바로 겨울 앱으로 떠난다.

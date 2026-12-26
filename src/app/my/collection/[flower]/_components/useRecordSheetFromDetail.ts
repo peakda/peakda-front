@@ -46,6 +46,7 @@ export function useRecordSheetFromDetail() {
           spotName: record.spot.name,
           memo: record.memo,
           contentLink: record.contentLink,
+          affiliateLink: record.affiliateLink,
         },
         onReact: react(record.id),
         menu: {

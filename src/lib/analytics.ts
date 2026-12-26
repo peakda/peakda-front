@@ -153,10 +153,21 @@ interface AnalyticsEvents {
   // 피드 탭 진입. Figma 이름은 feed_view 지만 그 이름은 기록 상세 진입으로 이미 쓰고 있어 나눴다(사용자 결정 2026-12-08).
   feed_list_view: { filter_plant?: string }
   // 카드가 절반 이상 1초 보임. 카드당 1회. plant 는 기록에 붙은 식물의 꽃 키 목록이다(40종 flowerKey, 키 없는 식물은 뺀다).
-  feed_record_impression: { record_id: number; plant: string[]; visit_year?: number }
+  // has_ad_link: 광고·협찬 링크나 제휴 상품 링크가 하나라도 있음
+  feed_record_impression: {
+    record_id: number
+    plant: string[]
+    has_ad_link: boolean
+    visit_year?: number
+  }
   feed_place_click: { record_id: number; place_id: number }
   feed_author_click: { author_id: number }
-  feed_link_click: { record_id: number; source: 'card' | 'sheet' }
+  feed_link_click: {
+    record_id: number
+    source: 'card' | 'sheet'
+    link_type: 'general' | 'ad' | 'sponsored' | 'affiliate'
+    is_ad: boolean
+  }
   // source: 본문 '더보기'(more) · 반응 '+N'(reaction_more)
   feed_record_sheet_open: { record_id: number; source: 'more' | 'reaction_more' }
   // 반응 칩을 길게 눌러 반응 남긴 사람 시트를 엶. reaction_count 는 그때 화면이 알고 있던 반응 수의 합

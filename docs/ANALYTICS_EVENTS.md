@@ -88,10 +88,10 @@ PM 공유용 전체 설계(퍼널·대시보드·예정 이벤트 포함): https
 | ~~`feed_tab_change`~~ | Feed Tab Changed | **2026-12 폐기** — 피드 v8(SCR-023)에서 상단 탭(전체·관심 식물·팔로잉)이 없어졌다. 이전 데이터 조회용으로만 남긴다 | `tab` |
 | `feed_photo_swipe` | Feed Photos Swiped | 기록 사진을 넘김. 기록(카드)당 처음 1회만 | `record_id`, `photo_count`, `surface`(feed_list/feed_detail) |
 | `feed_list_view` | Feed List Viewed | 피드 탭 진입 | `filter_plant`(걸려 있던 꽃 필터의 꽃 키. 없으면 생략) |
-| `feed_record_impression` | Feed Record Impression | 피드 카드가 절반 이상, 1초 동안 보임. 카드당 1회 (`src/hooks/useImpression.ts`) | `record_id`, `plant`(목록, 기록에 붙은 식물의 꽃 키. 도감 19종 + 겹벚꽃 `DOUBLE_CHERRY` 등 21종. 꽃 키가 없는 식물은 뺀다), `visit_year` |
+| `feed_record_impression` | Feed Record Impression | 피드 카드가 절반 이상, 1초 동안 보임. 카드당 1회 (`src/hooks/useImpression.ts`) | `record_id`, `plant`(목록, 기록에 붙은 식물의 꽃 키. 도감 19종 + 겹벚꽃 `DOUBLE_CHERRY` 등 21종. 꽃 키가 없는 식물은 뺀다), `has_ad_link`(광고·협찬 링크나 제휴 상품 링크가 하나라도 있음), `visit_year` |
 | `feed_author_click` | Feed Author Clicked | 피드 카드의 작성자(프로필·닉네임)를 눌러 프로필로 | `author_id` |
 | `feed_place_click` | Feed Place Clicked | 피드 카드 사진 위 장소 칩을 눌러 명소 상세로 | `record_id`, `place_id` |
-| `feed_link_click` | Feed Link Clicked | 기록의 링크를 눌러 외부로 이동 | `record_id`, `source`(card: 카드의 링크 칩 / sheet: 기록 정보 시트) |
+| `feed_link_click` | Feed Link Clicked | 기록의 링크를 눌러 외부로 이동 | `record_id`, `source`(card: 카드의 링크 칩 / sheet: 기록 정보 시트), `link_type`(general/ad/sponsored/affiliate), `is_ad`(general 이 아니면 true) |
 | `feed_record_sheet_open` | Feed Record Sheet Opened | 피드 카드에서 기록 정보 시트(SCR-023a)를 엶 | `record_id`, `source`(more: 본문 '더보기' / reaction_more: 반응 '+N') |
 | `feed_reaction_list_open` | Feed Reaction List Opened | 피드 카드·기록 시트의 반응 칩을 길게 눌러 '반응 남긴 사람' 시트를 엶 | `record_id`, `reaction_count`(열린 순간 화면이 알고 있던 반응 수의 합. 카드는 상위 8종까지만 안다) |
 | `feed_filter_open` | Feed Filter Opened | 피드 헤더의 꽃 필터 칩을 눌러 '식물 종류' 시트를 엶 | `current_plant`(걸려 있는 꽃 키. 없으면 생략) |
@@ -140,8 +140,7 @@ Figma SCR-023·024 의 📊 Events 를 기준으로 넣었고(2026-12-08, 기획
 | `feed_place_save` / `feed_place_alert` | `spot_save`·`spot_unsave` / `bloom_alert_on`·`bloom_alert_off` | 기존 이벤트 유지 |
 | `feed_photo_swipe`의 `index` | 보내지 않음 | 기존 이벤트 유지(카드당 첫 1회, `photo_count`·`surface`) |
 | `feed_chrome_hidden` / `feed_chrome_shown` | 보내지 않음 | 스크롤할 때마다 생겨 양이 많다(무료 한도 월 100만 이벤트) |
-| `feed_record_impression`의 `link_type`·`is_ad`·`has_ad_link`, `feed_link_click`의 `link_type`(general·ad·sponsored·affiliate)·`is_ad` | 보내지 않음 | 피드에 광고 표시와 제휴 상품 링크를 그릴 때 함께 넣는다 |
-| `feed_record_sheet_open`의 `source`(더보기·링크+N) | `more` / `reaction_more` | 링크는 하나만 보여 '+N'이 없고, 시트를 여는 '+N'은 반응 쪽에 있다 |
+| `feed_record_sheet_open`의 `source`(더보기·링크+N) | `more` / `reaction_more` | 링크는 최대 2개(일반 + 제휴)라 칩으로 다 보여 '+N'이 없고, 시트를 여는 '+N'은 반응 쪽에 있다 |
 
 ## 지표 정의 (Mixpanel 에서 설정)
 

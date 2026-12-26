@@ -60,7 +60,10 @@ export interface ReactionAllData {
 /** 피드 v8 카드의 '더보기'·반응 +N 으로 여는 기록 시트 (SCR-023a) */
 export interface FeedRecordData {
   // 시트가 쓰는 값만 받는다 — 도감 타인 꽃별 기록(SCR-024o)은 기록 상세 응답에서 이 값을 채워 연다.
-  record: Pick<FeedRecordSummaryResponse, 'id' | 'spotId' | 'spotName' | 'memo' | 'contentLink'>
+  record: Pick<
+    FeedRecordSummaryResponse,
+    'id' | 'spotId' | 'spotName' | 'memo' | 'contentLink' | 'affiliateLink'
+  >
   // 시트의 반응 칩은 카드의 반응 상태를 바꾼다(카드가 낙관적 반영·롤백을 맡는다).
   onReact: ReactionData['onSelect']
   // 시트 오른쪽 위 ⋯ (수정·삭제·신고). 피드 카드에서 열면 카드에 ⋯ 가 있어 넘기지 않는다(SCR-023k).

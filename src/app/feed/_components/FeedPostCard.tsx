@@ -4,11 +4,12 @@ import { memo, useState, type ReactNode } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { toast } from 'sonner'
+import { AdLabel } from '@/components/ui/display/AdLabel'
 import { AvatarImage } from '@/components/ui/display/AvatarImage'
 import { TimeAgoText } from '@/components/ui/display/TimeAgoText'
 import { ReportModal } from '@/components/ui/card/ReportModal'
 import { FeedFollowButton } from '@/app/feed/_components/FeedFollowButton'
-import { FeedLinkChip } from '@/app/feed/_components/FeedLinkChip'
+import { FeedAffiliateChip, FeedLinkChip } from '@/app/feed/_components/FeedLinkChip'
 import { FeedMoreMenu } from '@/app/feed/_components/FeedMoreMenu'
 import { FeedReactionRow } from '@/app/feed/_components/FeedReactionRow'
 import { useReport } from '@/api/facades/report'
@@ -21,6 +22,7 @@ import { useRequireLogin } from '@/hooks/useRequireLogin'
 import { useTrackPhotoSwipe } from '@/hooks/useTrackPhotoSwipe'
 import { useDrawerStore } from '@/stores/useDrawerStore'
 import { track } from '@/lib/analytics'
+import { AD_LINK_SHORT_LABEL, toAdTypes } from '@/lib/utils/contentLink'
 import { buildReportRequest, toFlowerKeys } from '@/lib/utils/feed'
 import { formatPostedAt, formatVisitDate } from '@/lib/utils/feedDate'
 import {
@@ -70,6 +72,7 @@ export const FeedPostCard = memo(function FeedPostCard({
 }: FeedPostCardProps) {
   const images = toSummaryImages(record)
   const photoSizes = toSummaryPhotoSizes(record)
+  const adTypes = toAdTypes(record)
   const { ref: visibilityRef, isNear } = useNearViewport<HTMLElement>(false)
   const { emblaRef, selectedIndex, scrollSnaps } = useCarousel({ loop: true, active: isNear })
   const { shouldRenderImage, onImageSettled } = usePhotoCarouselImages(images.length, selectedIndex)
@@ -78,6 +81,7 @@ export const FeedPostCard = memo(function FeedPostCard({
     track('feed_record_impression', {
       record_id: record.id,
       plant: toFlowerKeys(record.plants),
+      has_ad_link: adTypes.length > 0,
       visit_year: record.visitedDate ? Number(record.visitedDate.slice(0, 4)) : undefined,
     })
   )
@@ -169,9 +173,22 @@ export const FeedPostCard = memo(function FeedPostCard({
       </div>
 
       <div className="flex flex-col gap-2">
-        {record.contentLink && (
+        {/* 링크 줄 — 광고 표시(맨 앞) → 일반 링크 → 제휴 상품. 넘치면 가로로 넘긴다. */}
+        {(record.contentLink || record.affiliateLink) && (
           <div className="no-scrollbar flex w-full gap-1 overflow-x-auto">
-            <FeedLinkChip recordId={record.id} link={record.contentLink} enabled={isNear} />
+            {adTypes.map((type) => (
+              <AdLabel
+                key={type}
+                label={AD_LINK_SHORT_LABEL[type]}
+                className="flex h-7 items-center rounded-md"
+              />
+            ))}
+            {record.contentLink && (
+              <FeedLinkChip recordId={record.id} link={record.contentLink} enabled={isNear} />
+            )}
+            {record.affiliateLink && (
+              <FeedAffiliateChip recordId={record.id} link={record.affiliateLink} />
+            )}
           </div>
         )}
         <FeedReactionRow
