@@ -26,10 +26,7 @@ import {
   getGetSpotsByIdQueryKey,
   type getSpotsByIdResponse,
 } from '@/api/facades/generated/spot/spot'
-import type {
-  FavoriteState,
-  SpotDetailResponse,
-} from '@/api/facades/generated/peakdaApi.schemas'
+import type { FavoriteState, SpotDetailResponse } from '@/api/facades/generated/peakdaApi.schemas'
 import { buildMapUrl, buildRecordUrl } from '@/lib/utils/spotCta'
 import { type BloomStageStatus, toStatusBadge } from '@/lib/utils/bloomStatus'
 import { formatPeakPeriod, peakHeadline } from '@/lib/utils/bloomCalendar'
@@ -38,6 +35,7 @@ import { formatMonthDay } from '@/lib/utils/explore'
 import { cn } from '@/lib/utils/cn'
 import { SafeImage } from '@/components/ui/display/SafeImage'
 import { SpotOperatingInfo } from '@/app/spot/[id]/_components/SpotOperatingInfo'
+import { SpotFestivalBanner } from '@/app/spot/[id]/_components/SpotFestivalBanner'
 
 // 캘린더(일별 타임라인)가 없으면 '이번 주말이 딱이에요' 판정을 못 하므로
 // 상세 응답 배너의 현재 상태만으로 문구를 대체한다.
@@ -80,8 +78,7 @@ export function SpotDetailClient({ initialSpot }: SpotDetailClientProps) {
   }, [id, spotName, spotType, bloomCategory, bloomStatus])
 
   // 로그인 안내가 뜨기 전, 누른 순간에 보낸다.
-  const trackAction = (action: SpotAction) =>
-    track('spot_action_click', { action, spot_id: id })
+  const trackAction = (action: SpotAction) => track('spot_action_click', { action, spot_id: id })
 
   // 서버 응답에는 사용자 쿠키가 없어 찜·알림이 항상 false 다. 클라이언트가 쿠키를 실어 다시 조회해 덮어쓰고,
   // 그 전까지(또는 재조회 실패 시)는 서버 값을 그대로 보여준다.
@@ -98,6 +95,7 @@ export function SpotDetailClient({ initialSpot }: SpotDetailClientProps) {
   const previewRecords = spot.recordPreview ?? []
   const { favorited, notifyEnabled } = spot.favorite
   const statusBadge = toStatusBadge(spot.bloom?.status)
+  const festivalNearby = spot.visitTiming?.nearbyFestivals[0]
   // 절정 구간·지속일은 캘린더가 있으면 캘린더를, 없으면 상세 응답의 배너 값을 쓴다.
   const bloomPeriod = formatPeakPeriod(
     calendar?.peakStartDate ?? spot.bloom?.peakStartDate,
@@ -116,9 +114,7 @@ export function SpotDetailClient({ initialSpot }: SpotDetailClientProps) {
     const queryKey = getGetSpotsByIdQueryKey(id)
     void queryClient.cancelQueries({ queryKey })
     queryClient.setQueryData<getSpotsByIdResponse>(queryKey, (old) =>
-      old?.data.data
-        ? { ...old, data: { ...old.data, data: { ...old.data.data, favorite } } }
-        : old
+      old?.data.data ? { ...old, data: { ...old.data, data: { ...old.data.data, favorite } } } : old
     )
   }
 
@@ -257,7 +253,9 @@ export function SpotDetailClient({ initialSpot }: SpotDetailClientProps) {
             <div className="pt-1">
               <Badge
                 label={spot.bloom.displayName}
-                leftIcon={<Image src={CATEGORY_ICON[spot.bloom.category]} alt="" width={14} height={14} />}
+                leftIcon={
+                  <Image src={CATEGORY_ICON[spot.bloom.category]} alt="" width={14} height={14} />
+                }
                 variant="filled"
                 color="pink"
               />
@@ -281,6 +279,9 @@ export function SpotDetailClient({ initialSpot }: SpotDetailClientProps) {
             </p>
           </div>
         )}
+
+        {/* 이 장소의 축제 — 주변(5km) 진행 중·곧 시작 축제 중 첫 번째(진행 중 우선·가까운 순). 없으면 숨긴다 */}
+        {festivalNearby && <SpotFestivalBanner festival={festivalNearby} />}
 
         {/* 운영 정보 (운영 시간·입장료·주차) — 관광공사 데이터가 없으면 숨긴다 */}
         {spot.operatingInfo && <SpotOperatingInfo info={spot.operatingInfo} />}

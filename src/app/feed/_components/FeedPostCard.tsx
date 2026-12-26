@@ -19,7 +19,7 @@ import { useReactionToggle } from '@/hooks/useReactionToggle'
 import { useTrackPhotoSwipe } from '@/hooks/useTrackPhotoSwipe'
 import { useDrawerStore } from '@/stores/useDrawerStore'
 import { track } from '@/lib/analytics'
-import { buildReportRequest, isFollowingAuthor } from '@/lib/utils/feed'
+import { buildReportRequest } from '@/lib/utils/feed'
 import { formatPostedAt, formatVisitDate } from '@/lib/utils/feedDate'
 import { BLOOM_LABEL, BLOOM_STAGE_BADGE, toSummaryImages } from '@/lib/utils/spotRecordToFeed'
 import { toHttpsImageUrl } from '@/lib/utils/imageUrl'
@@ -131,7 +131,7 @@ export const FeedPostCard = memo(function FeedPostCard({
             </span>
           </Link>
           {!isOwner && (
-            <FeedFollowButton userId={record.user.id} following={isFollowingAuthor(record.user)} />
+            <FeedFollowButton userId={record.user.id} following={record.user.following} />
           )}
           <TimeAgoText
             text={postedAt}

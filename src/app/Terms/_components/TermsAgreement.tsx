@@ -2,13 +2,17 @@
 
 import { Button } from '@/components/ui/button/Button'
 import { TermsForm } from '@/app/Terms/_components/TermsForm'
-import { useState } from 'react'
+import { keepReturnToForSignup } from '@/lib/auth/session'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 
 // 필수 동의 여부를 폼과 제출 버튼이 공유해야 해서 둘을 한 클라이언트 컴포넌트로 묶는다.
 export function TermsAgreement() {
   const router = useRouter()
   const [canSubmit, setCanSubmit] = useState(false)
+
+  // 웹·앱·애플 로그인 모두 신규 회원은 이 화면부터 거친다.
+  useEffect(() => keepReturnToForSignup(), [])
 
   return (
     <>

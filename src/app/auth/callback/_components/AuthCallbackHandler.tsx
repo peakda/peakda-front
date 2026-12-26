@@ -2,7 +2,7 @@
 
 import { getGetAuthMeUrl } from '@/api/facades/generated/auth/auth'
 import { takeLoginProvider, track } from '@/lib/analytics'
-import { setAuthMarker, takeReturnTo } from '@/lib/auth/session'
+import { isEventAppPath, setAuthMarker, takeReturnTo } from '@/lib/auth/session'
 import { useRouter } from 'next/navigation'
 import { useEffect } from 'react'
 import { toast } from 'sonner'
@@ -24,10 +24,13 @@ export function AuthCallbackHandler() {
           router.replace('/Terms')
           return
         }
-        setAuthMarker()
+        const returnTo = takeReturnTo() ?? '/map'
+        const isEventApp = isEventAppPath(returnTo)
+        setAuthMarker({ reloading: isEventApp })
         // 신규 유저는 약관·가입을 마친 뒤 sign_up 으로 따로 잡힌다.
-        track('login', { provider: takeLoginProvider() })
-        router.replace(takeReturnTo() ?? '/map')
+        track('login', { provider: takeLoginProvider() }, { beacon: isEventApp })
+        if (isEventApp) window.location.replace(returnTo)
+        else router.replace(returnTo)
       })
       .catch((error) => {
         console.error('로그인 확인 실패', error)

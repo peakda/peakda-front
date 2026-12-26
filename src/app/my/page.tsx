@@ -7,6 +7,7 @@ import { Nav } from '@/components/ui/layout/Nav'
 import { Button } from '@/components/ui/button/Button'
 import { ProfileStats } from '@/app/my/_components/ProfileStats'
 import { CollectionSection } from '@/app/my/_components/CollectionSection'
+import { MyBingoCard } from '@/app/my/_components/MyBingoCard'
 import { MyRecordSection } from '@/app/my/_components/MyRecordSection'
 import { SavedSpotSection } from '@/app/my/_components/SavedSpotSection'
 import { LazyDrawer } from '@/components/ui/layout/LazyDrawer'
@@ -132,6 +133,9 @@ export default function MyPage() {
         followerCount={stats?.followerCount ?? '0'}
         followingCount={stats?.followingCount ?? '0'}
       />
+
+      {/* 겨울 빙고 */}
+      {isLoggedIn && <MyBingoCard className="mx-4 mt-4" />}
 
       {/* 계절 도감 — '관심 식물' 자리를 대체 (SCR-024) */}
       <CollectionSection userId={isLoggedIn ? myPage?.userId : undefined} isMine />

@@ -3,7 +3,6 @@ import {
   buildReportRequest,
   applyReactionToggle,
   mergeReactionState,
-  isFollowingAuthor,
   setAuthorFollowingInPages,
   pickCardReactions,
 } from './feed'
@@ -16,17 +15,6 @@ const overview = (...items: { key: string; emoji: string; count: number; reacted
 })
 
 describe('utils/feed', () => {
-  describe('isFollowingAuthor', () => {
-    const user = { id: 27, nickname: '잘근' }
-    it('following 이 true 일 때만 팔로잉', () => {
-      expect(isFollowingAuthor({ ...user, following: true })).toBe(true)
-      expect(isFollowingAuthor({ ...user, following: false })).toBe(false)
-    })
-    it('필드가 없으면(생성 타입 UserSummary) 팔로우 전', () => {
-      expect(isFollowingAuthor(user)).toBe(false)
-    })
-  })
-
   describe('pickCardReactions', () => {
     const item = (key: string, count: number, reactedByMe = false) => ({
       key,

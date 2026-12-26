@@ -18,7 +18,12 @@ import { useInfiniteScroll } from '@/hooks/useInfiniteScroll'
 import { track } from '@/lib/analytics'
 import { flattenPages } from '@/lib/utils/infinitePages'
 import { shouldLoadMore } from '@/lib/utils/myRecords'
-import { segmentFromTab, toAlarmItem, toNotificationHref } from '@/lib/utils/notificationToAlarm'
+import {
+  openNotificationLink,
+  segmentFromTab,
+  toAlarmItem,
+  toNotificationHref,
+} from '@/lib/utils/notificationToAlarm'
 import { Plus } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 
@@ -94,9 +99,7 @@ function NotificationPanel({ tabValue, label }: { tabValue: string; label: strin
         const handleSelect = () => {
           track('notification_click', { notification_type: n.type, was_unread: !n.read })
           if (!n.read) markRead.mutate({ id: n.id })
-          if (!link) return
-          if (link.isExternal) window.open(link.href, '_blank', 'noopener,noreferrer')
-          else router.push(link.href)
+          if (link) openNotificationLink(link, router.push)
         }
         return (
           <div

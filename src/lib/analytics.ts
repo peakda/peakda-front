@@ -188,6 +188,8 @@ interface AnalyticsEvents {
     source: 'collected' | 'empty_lastyear' | 'empty_thisseason' | 'empty_all'
   }
   dogam_plant_notify_click: { plant: string }
+  // My 화면의 겨울 빙고 카드. filled_count 는 판을 열기 전이면 0
+  my_bingo_card_click: { filled_count: number; has_test_result: boolean }
   // 앱을 백그라운드에서 다시 연 것. 새로 켠 경우는 페이지뷰가 잡으므로 보내지 않는다.
   app_open: Record<string, never>
   // 실사용자 성능(Core Web Vitals). metric_value 는 ms 단위, CLS 만 1000배 한 정수다(GA value 는 정수 집계).
@@ -300,6 +302,7 @@ const MIXPANEL_EVENT_NAMES: Record<keyof AnalyticsEvents, string | null> = {
   dogam_plant_record_click: 'Dogam Plant Record Clicked',
   dogam_plant_feed_click: 'Dogam Plant Feed Clicked',
   dogam_plant_notify_click: 'Dogam Plant Notify Clicked',
+  my_bingo_card_click: 'My Bingo Card Clicked',
   app_open: 'App Opened',
   web_vitals: null,
 }

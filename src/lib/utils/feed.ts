@@ -2,21 +2,15 @@ import { CreateReportRequestTargetType } from '@/api/facades/generated/peakdaApi
 import type {
   CreateReportRequest,
   CreateReportRequestReason,
+  FeedUserSummary,
   ReactionItemResponse,
   ReactionOverviewResponse,
   ReactionStateResponse,
-  UserSummary,
 } from '@/api/facades/generated/peakdaApi.schemas'
 
 export type ReactionAction = 'add' | 'remove'
 
-// 피드 v2 작성자(user)에는 following 이 오지만(2026-12-05 백엔드 반영) 스웨거 UserSummary 에는 빠져 있어 생성 타입에 없다.
-// 스웨거에 생기면 generate:api 후 이 함수 대신 user.following 을 바로 쓰면 된다. 비로그인·본인 기록은 서버가 항상 false 를 준다.
-export function isFollowingAuthor(user: UserSummary & { following?: boolean }): boolean {
-  return user.following === true
-}
-
-type FeedPage = { content: { user: UserSummary & { following?: boolean } }[] } | null
+type FeedPage = { content: { user: FeedUserSummary }[] } | null
 
 // 피드 무한 목록 캐시에서 한 작성자의 팔로우 상태만 바꾼다. 같은 작성자의 카드가 여러 장이면 전부 바뀐다.
 // 목록 무효화는 쌓인 페이지를 전부 다시 받아 스크롤이 튀므로 캐시를 직접 고친다. 바뀐 게 없으면 같은 참조를 돌려준다.

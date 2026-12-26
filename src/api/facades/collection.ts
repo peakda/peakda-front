@@ -11,7 +11,6 @@ import type {
   CollectionFlowerRecordsResponse,
   CollectionFlowerResponseFlower,
   CollectionFlowerResponseSeason,
-  CollectionSummaryResponse,
 } from '@/api/facades/generated/peakdaApi.schemas'
 import { nextPageParam } from '@/api/facades/pagination'
 
@@ -21,17 +20,8 @@ import { nextPageParam } from '@/api/facades/pagination'
 export type CollectionFlower = CollectionFlowerResponseFlower
 export type CollectionSeason = CollectionFlowerResponseSeason
 
-// 도감 한 칸. 스웨거의 스키마 이름이 관심 꽃 Item 과 겹쳐 생성 타입(Item = category·displayName)이 실제 응답과 다르다.
-// 실제 응답은 2026-12-05 백엔드 안내 기준이다. 스웨거가 고쳐져 generate:api 로 맞는 타입이 생기면 이 덮어쓰기는 지운다.
-export interface CollectionItem {
-  flower: CollectionFlower
-  displayName: string
-  season: CollectionSeason
-  collected: boolean
-}
-export type CollectionSummary = Omit<CollectionSummaryResponse, 'items'> & {
-  items: CollectionItem[]
-}
+// 도감 한 칸.
+export type { CollectionItem } from '@/api/facades/generated/peakdaApi.schemas'
 
 // 꽃별 기록 그리드 한 칸. 생성 타입 이름이 Record 라 TS 내장 Record 를 가리지 않게 여기서 이름을 붙인다.
 export type CollectionRecord = CollectionFlowerRecordsResponse['records']['content'][number]
@@ -56,8 +46,7 @@ export const useUserCollection = (userId: number | undefined, year?: number) =>
   useQuery({
     queryKey: getGetUsersByUserIdCollectionQueryKey(userId ?? 0, { year }),
     queryFn: async ({ signal }) =>
-      ((await getUsersByUserIdCollection(userId!, { year }, { signal })).data.data ??
-        null) as CollectionSummary | null,
+      (await getUsersByUserIdCollection(userId!, { year }, { signal })).data.data ?? null,
     enabled: !!userId,
     // 연도 칩을 바꿀 때 화면이 비지 않게 이전 해를 잠깐 남긴다.
     placeholderData: keepPreviousData,

@@ -67,7 +67,7 @@ export function toFeedCardProps(
     location: record.spotName,
     timeAgo: formatTimeAgo(record.publishedAt ?? record.createdAt),
     visitDate: toDot(record.visitedDate ?? record.createdAt),
-    statusLabel: record.bloomStage ? BLOOM_LABEL[record.bloomStage] : '상태 미정',
+    statusLabel: record.bloomStage ? BLOOM_LABEL[record.bloomStage] : null,
     statusVariant: record.bloomStage ? BLOOM_VARIANT[record.bloomStage] : 'secondary',
     images: toSummaryImages(record),
     flowers: record.plants.map(toFlowerTag),
@@ -98,7 +98,7 @@ export function detailToFeedCardProps(
     location: record.spot.name,
     timeAgo: formatTimeAgo(record.publishedAt ?? record.createdAt),
     visitDate: toDot(record.visitedDate ?? record.createdAt),
-    statusLabel: record.bloomStage ? BLOOM_LABEL[record.bloomStage] : '상태 미정',
+    statusLabel: record.bloomStage ? BLOOM_LABEL[record.bloomStage] : null,
     statusVariant: record.bloomStage ? BLOOM_VARIANT[record.bloomStage] : 'secondary',
     images:
       record.photos.length > 0
