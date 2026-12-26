@@ -2,6 +2,7 @@ import { CreateReportRequestTargetType } from '@/api/facades/generated/peakdaApi
 import type {
   CreateReportRequest,
   CreateReportRequestReason,
+  FeedPlantSummary,
   FeedUserSummary,
   ReactionItemResponse,
   ReactionOverviewResponse,
@@ -33,6 +34,12 @@ export function setAuthorFollowingInPages<T extends { pages: FeedPage[] }>(
   })
   return changed ? { ...data, pages } : data
 }
+
+// 기록에 붙은 식물의 꽃 키 목록(분석 이벤트 plant 값). 꽃 키가 없는 식물은 뺀다(사용자 결정 2026-12-26).
+export function toFlowerKeys(plants: Pick<FeedPlantSummary, 'flowerKey'>[]): string[] {
+  return plants.flatMap((plant) => (plant.flowerKey ? [plant.flowerKey] : []))
+}
+
 export type ReactionEmoji = Pick<ReactionItemResponse, 'key' | 'emoji'>
 
 // 피드 v8 카드 반응 줄(SCR-023 Spec 8): 내 반응 전부 → 나머지 상위 3개, 남은 종류 수는 +N.

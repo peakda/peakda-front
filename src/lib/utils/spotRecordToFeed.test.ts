@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import type {
+  FeedRecordSummaryResponse,
   PhotoEntry,
   SpotRecordSummaryResponse,
 } from '@/api/facades/generated/peakdaApi.schemas'
-import { toFeedCardProps, toMyRecordThumb } from '@/lib/utils/spotRecordToFeed'
+import {
+  toFeedCardProps,
+  toMyRecordThumb,
+  toSummaryImages,
+  toSummaryPhotoSizes,
+} from '@/lib/utils/spotRecordToFeed'
 
 const PLACEHOLDER = '/images/explore.png'
 
@@ -57,6 +63,40 @@ describe('toFeedCardProps 의 images', () => {
   it('사진이 아예 없으면 placeholder 를 쓴다', () => {
     expect(toFeedCardProps(summary()).images).toEqual([PLACEHOLDER])
     expect(toFeedCardProps({ ...summary(), photos: [] }).images).toEqual([PLACEHOLDER])
+  })
+})
+
+describe('toSummaryPhotoSizes', () => {
+  const feedRecord = (
+    overrides: Partial<FeedRecordSummaryResponse> = {}
+  ): FeedRecordSummaryResponse => ({
+    ...summary(),
+    user: { id: 100, nickname: '피크다', following: false },
+    plants: [],
+    photos: [],
+    coverPhoto: null,
+    contentLink: null,
+    affiliateLink: null,
+    ...overrides,
+  })
+
+  it('사진마다 크기를 주고, 크기가 없는 기존 사진은 null 이다', () => {
+    const record = feedRecord({
+      photos: [
+        { ...photo('a.jpg', 0), width: 1600, height: 900 },
+        { ...photo('b.jpg', 1), width: null, height: null },
+      ],
+    })
+
+    expect(toSummaryPhotoSizes(record)).toEqual([{ width: 1600, height: 900 }, null])
+  })
+
+  it('photos 가 없으면 대표 사진 크기를 쓰고, 개수는 toSummaryImages 와 같다', () => {
+    const cover = feedRecord({ coverPhoto: { ...photo('c.jpg', 0), width: 900, height: 1600 } })
+
+    expect(toSummaryPhotoSizes(cover)).toEqual([{ width: 900, height: 1600 }])
+    expect(toSummaryPhotoSizes(feedRecord())).toEqual([null])
+    expect(toSummaryImages(feedRecord())).toHaveLength(1)
   })
 })
 

@@ -84,6 +84,19 @@ export function toSummaryImages(record: SummaryWithPhotos | FeedRecordSummaryRes
   return record.coverPhoto ? [recordPhotoUrl(record.coverPhoto, 'medium')] : ['/images/explore.png']
 }
 
+export interface PhotoSize {
+  width: number
+  height: number
+}
+
+// 피드 목록 사진 크기. toSummaryImages 와 순서·개수가 같다. 서버가 크기를 아직 모르는 사진(기존 사진)은 null.
+export function toSummaryPhotoSizes(record: FeedRecordSummaryResponse): (PhotoSize | null)[] {
+  const photos = record.photos?.length ? record.photos : [record.coverPhoto]
+  return photos.map((photo) =>
+    photo?.width && photo.height ? { width: photo.width, height: photo.height } : null
+  )
+}
+
 // SpotRecordResponse(상세) → FeedCard props
 // 상세는 사진 전체(photos)를 포함하므로 캐러셀에 모두 노출한다.
 export function detailToFeedCardProps(

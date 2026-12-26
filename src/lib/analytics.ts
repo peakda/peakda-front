@@ -143,7 +143,7 @@ interface AnalyticsEvents {
   // ── 피드 v8 (SCR-023, Figma 📊 Events). plant 는 꽃 키(CHERRY 등)다 ──
   // 피드 탭 진입. Figma 이름은 feed_view 지만 그 이름은 기록 상세 진입으로 이미 쓰고 있어 나눴다(사용자 결정 2026-12-08).
   feed_list_view: { filter_plant?: string }
-  // 카드가 절반 이상 1초 보임. 카드당 1회. plant 는 기록에 붙은 식물 이름 목록이다(기록에는 꽃 키가 없다).
+  // 카드가 절반 이상 1초 보임. 카드당 1회. plant 는 기록에 붙은 식물의 꽃 키 목록이다(40종 flowerKey, 키 없는 식물은 뺀다).
   feed_record_impression: { record_id: number; plant: string[]; visit_year?: number }
   feed_place_click: { record_id: number; place_id: number }
   feed_author_click: { author_id: number }

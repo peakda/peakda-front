@@ -19,9 +19,14 @@ import { useReactionToggle } from '@/hooks/useReactionToggle'
 import { useTrackPhotoSwipe } from '@/hooks/useTrackPhotoSwipe'
 import { useDrawerStore } from '@/stores/useDrawerStore'
 import { track } from '@/lib/analytics'
-import { buildReportRequest } from '@/lib/utils/feed'
+import { buildReportRequest, toFlowerKeys } from '@/lib/utils/feed'
 import { formatPostedAt, formatVisitDate } from '@/lib/utils/feedDate'
-import { BLOOM_LABEL, BLOOM_STAGE_BADGE, toSummaryImages } from '@/lib/utils/spotRecordToFeed'
+import {
+  BLOOM_LABEL,
+  BLOOM_STAGE_BADGE,
+  toSummaryImages,
+  toSummaryPhotoSizes,
+} from '@/lib/utils/spotRecordToFeed'
 import { toHttpsImageUrl } from '@/lib/utils/imageUrl'
 import { cn } from '@/lib/utils/cn'
 import type {
@@ -32,6 +37,9 @@ import type {
 // Chip_오버레이: Background/Quaternary 80%(#1A1D24) · Text/Primary inverse(#F8F9FB) — 기획 답변 7절
 const OVERLAY_CHIP =
   'flex h-7 shrink-0 items-center gap-1.5 rounded-md bg-gray-950/80 pl-2 text-[13px] leading-[1.4] font-semibold tracking-[0.01em] text-gray-50'
+
+// 서버가 크기를 모르는 사진이 로드 전에 차지할 자리 (4:5)
+const DEFAULT_PHOTO_SIZE = { width: 1080, height: 1350 }
 
 interface FeedPostCardProps {
   record: FeedRecordSummaryResponse
@@ -59,6 +67,7 @@ export const FeedPostCard = memo(function FeedPostCard({
   banner,
 }: FeedPostCardProps) {
   const images = toSummaryImages(record)
+  const photoSizes = toSummaryPhotoSizes(record)
   const { ref: visibilityRef, isNear } = useNearViewport<HTMLElement>(false)
   const { emblaRef, selectedIndex, scrollSnaps } = useCarousel({ loop: true, active: isNear })
   const { shouldRenderImage, onImageSettled } = usePhotoCarouselImages(images.length, selectedIndex)
@@ -66,14 +75,16 @@ export const FeedPostCard = memo(function FeedPostCard({
   useImpression(visibilityRef, () =>
     track('feed_record_impression', {
       record_id: record.id,
-      plant: record.plants.map((plant) => plant.name),
+      plant: toFlowerKeys(record.plants),
       visit_year: record.visitedDate ? Number(record.visitedDate.slice(0, 4)) : undefined,
     })
   )
 
-  // 서버가 사진 크기를 주지 않아 첫 사진을 받은 뒤에 가로 사진인지 안다. 받기 전에는 세로(글이 사진 위)로 둔다.
-  // 글 위치는 첫 사진 기준이다 — 넘겨도 글은 그대로 있다.
-  const [isLandscape, setLandscape] = useState(false)
+  // 글 위치는 첫 사진 기준이다 — 넘겨도 글은 그대로 있다. 서버가 준 크기로 처음부터 정하고,
+  // 크기가 없는 기존 사진은 받은 뒤에 가로인지 안다. 받기 전에는 세로(글이 사진 위)로 둔다.
+  const [isLoadedLandscape, setLoadedLandscape] = useState(false)
+  const firstSize = photoSizes[0]
+  const isLandscape = firstSize ? firstSize.width > firstSize.height : isLoadedLandscape
   const { overview, toggle } = useReactionToggle(record.id, record.reactions)
   const openFeedRecordDrawer = useDrawerStore((s) => s.openFeedRecordDrawer)
   const [isReportModalOpen, setReportModalOpen] = useState(false)
@@ -202,15 +213,14 @@ export const FeedPostCard = memo(function FeedPostCard({
                     <Image
                       src={src}
                       alt={mediaAlt(i)}
-                      width={1080}
-                      height={1350}
+                      {...(photoSizes[i] ?? DEFAULT_PHOTO_SIZE)}
                       sizes="(max-width: 430px) 100vw, 430px"
                       priority={priority && i === 0}
                       className="relative block h-auto max-h-full w-full object-contain"
                       onLoad={(event) => {
                         if (i === 0) {
                           const { naturalWidth, naturalHeight } = event.currentTarget
-                          setLandscape(naturalWidth > naturalHeight)
+                          setLoadedLandscape(naturalWidth > naturalHeight)
                         }
                         onImageSettled()
                       }}
@@ -230,8 +240,7 @@ export const FeedPostCard = memo(function FeedPostCard({
             src={images[0]}
             alt=""
             aria-hidden
-            width={1080}
-            height={1350}
+            {...(firstSize ?? DEFAULT_PHOTO_SIZE)}
             sizes="(max-width: 430px) 100vw, 430px"
             className="invisible block h-auto max-h-full w-full shrink-0 object-contain"
           />

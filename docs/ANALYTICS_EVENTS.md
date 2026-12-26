@@ -88,7 +88,7 @@ PM 공유용 전체 설계(퍼널·대시보드·예정 이벤트 포함): https
 | ~~`feed_tab_change`~~ | Feed Tab Changed | **2026-12 폐기** — 피드 v8(SCR-023)에서 상단 탭(전체·관심 식물·팔로잉)이 없어졌다. 이전 데이터 조회용으로만 남긴다 | `tab` |
 | `feed_photo_swipe` | Feed Photos Swiped | 기록 사진을 넘김. 기록(카드)당 처음 1회만 | `record_id`, `photo_count`, `surface`(feed_list/feed_detail) |
 | `feed_list_view` | Feed List Viewed | 피드 탭 진입 | `filter_plant`(걸려 있던 꽃 필터의 꽃 키. 없으면 생략) |
-| `feed_record_impression` | Feed Record Impression | 피드 카드가 절반 이상, 1초 동안 보임. 카드당 1회 (`src/hooks/useImpression.ts`) | `record_id`, `plant`(목록, 기록에 붙은 식물 이름), `visit_year` |
+| `feed_record_impression` | Feed Record Impression | 피드 카드가 절반 이상, 1초 동안 보임. 카드당 1회 (`src/hooks/useImpression.ts`) | `record_id`, `plant`(목록, 기록에 붙은 식물의 꽃 키. 도감 19종 + 겹벚꽃 `DOUBLE_CHERRY` 등 21종. 꽃 키가 없는 식물은 뺀다), `visit_year` |
 | `feed_author_click` | Feed Author Clicked | 피드 카드의 작성자(프로필·닉네임)를 눌러 프로필로 | `author_id` |
 | `feed_place_click` | Feed Place Clicked | 피드 카드 사진 위 장소 칩을 눌러 명소 상세로 | `record_id`, `place_id` |
 | `feed_link_click` | Feed Link Clicked | 기록의 링크를 눌러 외부로 이동 | `record_id`, `source`(card: 카드의 링크 칩 / sheet: 기록 정보 시트) |
@@ -141,7 +141,6 @@ Figma SCR-023·024 의 📊 Events 를 기준으로 넣었고(2026-12-08, 기획
 | `feed_chrome_hidden` / `feed_chrome_shown` | 보내지 않음 | 스크롤할 때마다 생겨 양이 많다(무료 한도 월 100만 이벤트) |
 | `feed_reaction_list_open` | 보내지 않음 | 반응 남긴 사람 시트(SCR-023j)를 만들 API 가 없어 아직 구현하지 않았다(백엔드 회신 후) |
 | `feed_record_impression`의 `link_type`·`is_ad`·`has_ad_link`, `feed_link_click`의 `link_type`(general·ad·sponsored·affiliate)·`is_ad`, `record_create`의 `has_link`·`link_type`·`has_affiliate_link` | 보내지 않음 | 링크 종류·제휴 링크를 저장·응답하는 필드가 아직 없다. SCR-018b 기록 작성 화면과 함께 한 번에 넣는다(백엔드 회신 후, 사용자 결정 2026-12-16) |
-| `plant` 속성 값 | 피드는 식물 이름, 도감은 꽃 키 | 피드 기록 응답에 꽃 키가 없다 — 키가 생기기 전까지 이름(기획 답변 6-10) |
 | `feed_record_sheet_open`의 `source`(더보기·링크+N) | `more` / `reaction_more` | 링크는 하나만 보여 '+N'이 없고, 시트를 여는 '+N'은 반응 쪽에 있다 |
 
 ## 지표 정의 (Mixpanel 에서 설정)

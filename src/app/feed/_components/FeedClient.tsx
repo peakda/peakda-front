@@ -161,7 +161,7 @@ export function FeedClient({ initialPage }: FeedClientProps) {
           <FeedCardSkeleton />
         </div>
       ) : isError && records.length === 0 ? (
-        <div className="pt-12">
+        <div className="dark text-text-primary pt-12">
           <QueryFeedback state="error" onRetry={() => void refetch()} />
         </div>
       ) : records.length === 0 ? (

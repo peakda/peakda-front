@@ -5,6 +5,7 @@ import {
   mergeReactionState,
   setAuthorFollowingInPages,
   pickCardReactions,
+  toFlowerKeys,
 } from './feed'
 
 const HEART = { key: 'u:2764-fe0f', emoji: '❤️' }
@@ -15,6 +16,14 @@ const overview = (...items: { key: string; emoji: string; count: number; reacted
 })
 
 describe('utils/feed', () => {
+  describe('toFlowerKeys', () => {
+    it('꽃 키만 모으고 키가 없는 식물은 뺀다', () => {
+      expect(
+        toFlowerKeys([{ flowerKey: 'CHERRY' }, { flowerKey: null }, {}, { flowerKey: 'DOUBLE_CHERRY' }])
+      ).toEqual(['CHERRY', 'DOUBLE_CHERRY'])
+    })
+  })
+
   describe('pickCardReactions', () => {
     const item = (key: string, count: number, reactedByMe = false) => ({
       key,
