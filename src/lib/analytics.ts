@@ -171,6 +171,8 @@ interface AnalyticsEvents {
   record_edit_start: { record_id: number }
   record_edit: { record_id: number }
   record_delete: { record_id: number }
+  // My 화면의 겨울 빙고 카드. filled_count 는 판을 열기 전이면 0
+  my_bingo_card_click: { filled_count: number; has_test_result: boolean }
   // 앱을 백그라운드에서 다시 연 것. 새로 켠 경우는 페이지뷰가 잡으므로 보내지 않는다.
   app_open: Record<string, never>
   // 실사용자 성능(Core Web Vitals). metric_value 는 ms 단위, CLS 만 1000배 한 정수다(GA value 는 정수 집계).
@@ -263,6 +265,7 @@ const MIXPANEL_EVENT_NAMES: Record<keyof AnalyticsEvents, string | null> = {
   record_edit_start: 'Record Edit Started',
   record_edit: 'Record Edited',
   record_delete: 'Record Deleted',
+  my_bingo_card_click: 'My Bingo Card Clicked',
   app_open: 'App Opened',
   web_vitals: null,
 }

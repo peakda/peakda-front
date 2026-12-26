@@ -28,6 +28,8 @@ const attraction: SpotDetailResponse = {
     peakDurationDays: 10,
     baseDate: '2026-09-14',
   },
+  bloomInputRequired: true,
+  bloomInput: 'REQUIRED',
   recordCount: 3,
   recordPreview: [],
   favorite: { favorited: false, notifyEnabled: false },
@@ -128,7 +130,9 @@ describe('lib/utils/spotSeo', () => {
     })
 
     it('억새만 달린 명소는 빼고, 다른 꽃과 함께면 넣는다', () => {
-      expect(isSitemapSpotPin(pin({ name: '올리브영 광주상무역점', blooms: [silvergrass] }))).toBe(false)
+      expect(isSitemapSpotPin(pin({ name: '올리브영 광주상무역점', blooms: [silvergrass] }))).toBe(
+        false
+      )
       expect(isSitemapSpotPin(pin({ blooms: [...pin({}).blooms, silvergrass] }))).toBe(true)
     })
 

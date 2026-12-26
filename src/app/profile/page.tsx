@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button/Button'
 import { Header } from '@/components/ui/layout/Header'
 import { InputFiled } from '@/components/ui/form/InputFiled'
 import { useCheckNickname } from '@/hooks/useCheckNickname'
-import { setAuthMarker } from '@/lib/auth/session'
+import { setAuthMarker, takeSignupReturnTo } from '@/lib/auth/session'
 import { cn } from '@/lib/utils/cn'
 import { getApiErrorMessage } from '@/lib/utils/apiError'
 import { toHttpsImageUrl } from '@/lib/utils/imageUrl'
@@ -59,7 +59,7 @@ export default function ProfilePage() {
       // 가입이 끝나야 정식 인증 상태 — 이 시점에 마커를 심어야 미들웨어가 /map 을 통과시킨다.
       setAuthMarker({ reloading: true })
       // 전체 로드로 라우터 캐시를 비워, 로그인 전 prefetch 가 남아 가입 직후 보호 경로가 로그인 시트로 돌아가지 않게 한다.
-      window.location.replace('/map')
+      window.location.replace(takeSignupReturnTo())
     },
   })
 

@@ -59,3 +59,11 @@ describe('toFeedCardProps 의 images', () => {
     expect(toFeedCardProps({ ...summary(), photos: [] }).images).toEqual([PLACEHOLDER])
   })
 })
+
+describe('toFeedCardProps 의 상태 뱃지', () => {
+  it('상태가 있으면 이름을 쓰고, 없으면 뱃지를 비운다', () => {
+    expect(toFeedCardProps(summary({ bloomStage: 'PEAK' })).statusLabel).toBe('절정')
+    expect(toFeedCardProps(summary({ bloomStage: null })).statusLabel).toBeNull()
+    expect(toFeedCardProps(summary()).statusLabel).toBeNull()
+  })
+})

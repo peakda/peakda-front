@@ -29,9 +29,11 @@ import type {
   ApiResponseFeedRecordResponse,
   ApiResponseFeedSeasonResponse,
   ApiResponsePageResponseFeedRecordSummaryResponse,
+  ApiResponsePageResponseReactionUserResponse,
   ApiResponseReactionPageResponse,
   ApiResponseReactionStateResponse,
   GetV2FeedByIdReactionsParams,
+  GetV2FeedByIdReactionsUsersParams,
   GetV2FeedParams,
   GetV2FeedSeasonParams
 } from '../peakdaApi.schemas';
@@ -690,6 +692,142 @@ export function useGetV2FeedByIdReactions<TData = Awaited<ReturnType<typeof getV
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetV2FeedByIdReactionsQueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+export type getV2FeedByIdReactionsUsersResponse200 = {
+  data: ApiResponsePageResponseReactionUserResponse
+  status: 200
+}
+
+export type getV2FeedByIdReactionsUsersResponseSuccess = (getV2FeedByIdReactionsUsersResponse200) & {
+  headers: Headers;
+};
+;
+
+export type getV2FeedByIdReactionsUsersResponse = (getV2FeedByIdReactionsUsersResponseSuccess)
+
+export const getGetV2FeedByIdReactionsUsersUrl = (id: number,
+    params: GetV2FeedByIdReactionsUsersParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
+        Object.entries(value).forEach(([nestedKey, nestedValue]) => {
+          if (nestedValue !== undefined && nestedValue !== null) {
+            normalizedParams.append(nestedKey, nestedValue.toString())
+          }
+        })
+      } else {
+        normalizedParams.append(key, value === null ? 'null' : value.toString())
+      }
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v2/feed/${id}/reactions/users?${stringifiedParams}` : `/api/v2/feed/${id}/reactions/users`
+}
+
+/**
+ * 기록에 반응을 남긴 사람을 가장 최근에 반응한 순서로 조회한다(SCR-023j). 한 사람이 남긴 이모지는 emojis에 먼저 남긴 순서로 모두 담는다. totalElements가 반응을 남긴 사람 수다. 로그인 사용자가 차단한 사용자는 목록과 사람 수에서 뺀다. 비로그인 조회가 가능하다. DRAFT·미존재 기록은 404다.
+ * @summary 반응 남긴 사람 목록
+ */
+export const getV2FeedByIdReactionsUsers = async (id: number,
+    params: GetV2FeedByIdReactionsUsersParams, options?: RequestInit): Promise<getV2FeedByIdReactionsUsersResponse> => {
+
+  return customInstance<getV2FeedByIdReactionsUsersResponse>(getGetV2FeedByIdReactionsUsersUrl(id,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetV2FeedByIdReactionsUsersQueryKey = (id: number,
+    params?: GetV2FeedByIdReactionsUsersParams,) => {
+    return [
+    `/api/v2/feed/${id}/reactions/users`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetV2FeedByIdReactionsUsersQueryOptions = <TData = Awaited<ReturnType<typeof getV2FeedByIdReactionsUsers>>, TError = unknown>(id: number,
+    params: GetV2FeedByIdReactionsUsersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getV2FeedByIdReactionsUsers>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetV2FeedByIdReactionsUsersQueryKey(id,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getV2FeedByIdReactionsUsers>>> = ({ signal }) => getV2FeedByIdReactionsUsers(id,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getV2FeedByIdReactionsUsers>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetV2FeedByIdReactionsUsersQueryResult = NonNullable<Awaited<ReturnType<typeof getV2FeedByIdReactionsUsers>>>
+export type GetV2FeedByIdReactionsUsersQueryError = unknown
+
+
+export function useGetV2FeedByIdReactionsUsers<TData = Awaited<ReturnType<typeof getV2FeedByIdReactionsUsers>>, TError = unknown>(
+ id: number,
+    params: GetV2FeedByIdReactionsUsersParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getV2FeedByIdReactionsUsers>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getV2FeedByIdReactionsUsers>>,
+          TError,
+          Awaited<ReturnType<typeof getV2FeedByIdReactionsUsers>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetV2FeedByIdReactionsUsers<TData = Awaited<ReturnType<typeof getV2FeedByIdReactionsUsers>>, TError = unknown>(
+ id: number,
+    params: GetV2FeedByIdReactionsUsersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getV2FeedByIdReactionsUsers>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getV2FeedByIdReactionsUsers>>,
+          TError,
+          Awaited<ReturnType<typeof getV2FeedByIdReactionsUsers>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetV2FeedByIdReactionsUsers<TData = Awaited<ReturnType<typeof getV2FeedByIdReactionsUsers>>, TError = unknown>(
+ id: number,
+    params: GetV2FeedByIdReactionsUsersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getV2FeedByIdReactionsUsers>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary 반응 남긴 사람 목록
+ */
+
+export function useGetV2FeedByIdReactionsUsers<TData = Awaited<ReturnType<typeof getV2FeedByIdReactionsUsers>>, TError = unknown>(
+ id: number,
+    params: GetV2FeedByIdReactionsUsersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getV2FeedByIdReactionsUsers>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetV2FeedByIdReactionsUsersQueryOptions(id,params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

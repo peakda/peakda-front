@@ -28,7 +28,8 @@ import type {
   ApiResponsePageResponseSpotAdminResponse,
   ApiResponseSpotAdminResponse,
   GetAdminSpotsParams,
-  UpdateSpotVisibilityRequest
+  UpdateSpotVisibilityRequest,
+  UpdateSpotWinterCategoriesRequest
 } from '../peakdaApi.schemas';
 
 import { customInstance } from '../../../mutator/index';
@@ -38,7 +39,90 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
 
-export type patchAdminSpotsByIdVisibilityResponse200 = {
+export type putAdminSpotsByIdWinterCategoriesResponse200 = {
+  data: ApiResponseSpotAdminResponse
+  status: 200
+}
+
+export type putAdminSpotsByIdWinterCategoriesResponseSuccess = (putAdminSpotsByIdWinterCategoriesResponse200) & {
+  headers: Headers;
+};
+;
+
+export type putAdminSpotsByIdWinterCategoriesResponse = (putAdminSpotsByIdWinterCategoriesResponseSuccess)
+
+export const getPutAdminSpotsByIdWinterCategoriesUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/spots/${id}/winter-categories`
+}
+
+/**
+ * 스팟의 겨울 명소 구분을 보낸 목록으로 바꾼다. 하나라도 있으면 겨울 명소이고, 빈 배열이면 겨울 명소에서 뺀다. 트리·눈·일출 명소는 기록할 때 식물과 개화 상태가 선택 항목이 된다. 바뀐 경우에만 감사 로그에 남는다.
+ * @summary 겨울 명소 구분 지정
+ */
+export const putAdminSpotsByIdWinterCategories = async (id: number,
+    updateSpotWinterCategoriesRequest: UpdateSpotWinterCategoriesRequest, options?: RequestInit): Promise<putAdminSpotsByIdWinterCategoriesResponse> => {
+
+  return customInstance<putAdminSpotsByIdWinterCategoriesResponse>(getPutAdminSpotsByIdWinterCategoriesUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(updateSpotWinterCategoriesRequest)
+  }
+);}
+
+
+
+
+export const getPutAdminSpotsByIdWinterCategoriesMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putAdminSpotsByIdWinterCategories>>, TError,{id: number;data: UpdateSpotWinterCategoriesRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof putAdminSpotsByIdWinterCategories>>, TError,{id: number;data: UpdateSpotWinterCategoriesRequest}, TContext> => {
+
+const mutationKey = ['putAdminSpotsByIdWinterCategories'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof putAdminSpotsByIdWinterCategories>>, {id: number;data: UpdateSpotWinterCategoriesRequest}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  putAdminSpotsByIdWinterCategories(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PutAdminSpotsByIdWinterCategoriesMutationResult = NonNullable<Awaited<ReturnType<typeof putAdminSpotsByIdWinterCategories>>>
+    export type PutAdminSpotsByIdWinterCategoriesMutationBody = UpdateSpotWinterCategoriesRequest
+    export type PutAdminSpotsByIdWinterCategoriesMutationError = unknown
+
+    /**
+ * @summary 겨울 명소 구분 지정
+ */
+export const usePutAdminSpotsByIdWinterCategories = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putAdminSpotsByIdWinterCategories>>, TError,{id: number;data: UpdateSpotWinterCategoriesRequest}, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof putAdminSpotsByIdWinterCategories>>,
+        TError,
+        {id: number;data: UpdateSpotWinterCategoriesRequest},
+        TContext
+      > => {
+      return useMutation(getPutAdminSpotsByIdWinterCategoriesMutationOptions(options), queryClient);
+    }
+    export type patchAdminSpotsByIdVisibilityResponse200 = {
   data: ApiResponseSpotAdminResponse
   status: 200
 }
