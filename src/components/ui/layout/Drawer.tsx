@@ -16,6 +16,7 @@ import { ReactionDrawerContent } from './ReactionDrawerContent'
 import { ReactionAllDrawerContent } from './ReactionAllDrawerContent'
 import { FeedRecordDrawerContent } from './FeedRecordDrawerContent'
 import { FeedFlowerDrawerContent } from './FeedFlowerDrawerContent'
+import { ReactionUsersDrawerContent } from '@/components/ui/layout/ReactionUsersDrawerContent'
 import { PinList } from '@/components/ui/display/PinList'
 import { useFilterStore, type FilterValues } from '@/stores/useFilterStore'
 import { spotPreviewApi } from '@/api/facades/spot'
@@ -64,6 +65,7 @@ export function Drawer() {
     reactionData,
     reactionAllData,
     feedRecordData,
+    reactionUsersRecordId,
     closeDrawer,
     setSnapHeight,
     openPinDrawer,
@@ -79,6 +81,7 @@ export function Drawer() {
       reactionData: s.reactionData,
       reactionAllData: s.reactionAllData,
       feedRecordData: s.feedRecordData,
+      reactionUsersRecordId: s.reactionUsersRecordId,
       closeDrawer: s.closeDrawer,
       setSnapHeight: s.setSnapHeight,
       openPinDrawer: s.openPinDrawer,
@@ -201,7 +204,7 @@ export function Drawer() {
           ? snap
           : 400
 
-  // 로그아웃 / 회원탈퇴 / 찜 확인 / 촬영일자 선택 / 삭제 확인 / 팔로우 취소 확인 / 반응 추가 / 전체 반응 / 피드 기록 시트 / 피드 식물 종류 시트: snap 없이 콘텐츠 높이에 맞춰 올라오는 바텀시트
+  // 로그아웃 / 회원탈퇴 / 찜 확인 / 촬영일자 선택 / 삭제 확인 / 팔로우 취소 확인 / 반응 추가 / 전체 반응 / 피드 기록 시트 / 반응 남긴 사람 / 피드 식물 종류 시트: snap 없이 콘텐츠 높이에 맞춰 올라오는 바텀시트
   if (
     type === 'logout' ||
     type === 'withdraw' ||
@@ -212,13 +215,15 @@ export function Drawer() {
     type === 'reaction' ||
     type === 'reaction-all' ||
     type === 'feed-record' ||
+    type === 'reaction-users' ||
     type === 'feed-flower'
   ) {
-    // 피드 식물 종류 시트(SCR-023c), 기록 시트(SCR-023a), 피드에서 연 팔로우 취소 확인(SCR-023i)은 어두운 배경이다.
+    // 피드 식물 종류 시트(SCR-023c), 기록 시트(SCR-023a), 반응 남긴 사람 시트(SCR-023j), 피드에서 연 팔로우 취소 확인(SCR-023i)은 어두운 배경이다.
     // 기록 시트는 어느 화면에서 열어도 어둡다(타인 꽃별 기록 SCR-024o 포함, 사용자 결정 2026-12-16).
     const isDark =
       type === 'feed-flower' ||
       type === 'feed-record' ||
+      type === 'reaction-users' ||
       (type === 'unfollow-confirm' && !!unfollowConfirmData?.isDark)
     const title =
       type === 'logout'
@@ -237,6 +242,8 @@ export function Drawer() {
                   ? '전체 반응'
                   : type === 'feed-record'
                     ? '기록 정보'
+                    : type === 'reaction-users'
+                      ? '반응 남긴 사람'
                     : type === 'feed-flower'
                       ? '식물 종류'
                       : '찜 추가'
@@ -257,6 +264,8 @@ export function Drawer() {
                   ? '기록에 남겨진 모든 이모지 반응입니다.'
                   : type === 'feed-record'
                     ? '기록의 장소, 본문 전체, 반응, 링크입니다.'
+                    : type === 'reaction-users'
+                      ? '이 기록에 반응을 남긴 사람 목록입니다.'
                     : type === 'feed-flower'
                       ? '피드에서 볼 식물 종류를 하나 고릅니다.'
                       : '선택한 스팟을 찜 목록에 추가하고 개화 알림을 설정합니다.'
@@ -270,8 +279,8 @@ export function Drawer() {
             className={cn(
               'fixed right-0 bottom-0 left-0 z-100 mx-auto flex max-w-[430px] flex-col pb-[env(safe-area-inset-bottom)] outline-none',
               isDark ? 'rounded-t-3xl bg-gray-900' : 'rounded-t-[20px] bg-white',
-              // 기록 시트는 semantic 토큰(글자·테두리·바탕)을 Main UI Dark 값으로 칠한다(globals.css .dark).
-              type === 'feed-record' && 'dark'
+              // 기록 시트·반응 남긴 사람 시트는 semantic 토큰(글자·테두리·바탕)을 Main UI Dark 값으로 칠한다(globals.css .dark).
+              (type === 'feed-record' || type === 'reaction-users') && 'dark'
             )}
           >
             <VaulDrawer.Title className="sr-only">{title}</VaulDrawer.Title>
@@ -320,6 +329,8 @@ export function Drawer() {
               />
             ) : type === 'feed-record' && feedRecordData ? (
               <FeedRecordDrawerContent {...feedRecordData} onClose={closeDrawer} />
+            ) : type === 'reaction-users' && reactionUsersRecordId != null ? (
+              <ReactionUsersDrawerContent recordId={reactionUsersRecordId} onClose={closeDrawer} />
             ) : type === 'feed-flower' ? (
               <FeedFlowerDrawerContent onClose={closeDrawer} />
             ) : saveSpotData ? (

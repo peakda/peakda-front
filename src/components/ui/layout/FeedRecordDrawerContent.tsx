@@ -7,11 +7,13 @@ import { SpotCard } from '@/components/ui/card/SpotCard'
 import { useAllReactions } from '@/api/facades/feed'
 import { useSpotDetail } from '@/api/facades/spot'
 import { useContentLinkMeta } from '@/hooks/useContentLinkMeta'
+import { useLongPress } from '@/hooks/useLongPress'
 import { useRequireLogin } from '@/hooks/useRequireLogin'
 import { useDrawerStore, type FeedRecordData } from '@/stores/useDrawerStore'
 import { toStatusBadge } from '@/lib/utils/bloomStatus'
 import { toContentLinkLabel, toDisplayUrl } from '@/lib/utils/contentLink'
 import { toTwemojiUrl } from '@/lib/utils/emoji'
+import { sumReactions } from '@/lib/utils/feed'
 import { track } from '@/lib/analytics'
 import { cn } from '@/lib/utils/cn'
 import type { SPOTProps } from '@/app/search/_components/SpotPanel'
@@ -137,20 +139,30 @@ interface ReactionSectionProps {
 }
 
 // 반응 전체 — 모든 이모지 칩(줄바꿈) + 추가 버튼. 칩을 누르면 카드의 반응을 바꾸고 시트를 닫는다.
-// '길게 누르면 남긴 사람 보기'는 남긴 사람 목록 화면이 Figma 에 없어 넣지 않았다.
+// 이모지 칩을 길게 누르면 반응 남긴 사람 시트(SCR-023j)가 이 시트 자리를 이어받는다.
 function ReactionSection({ recordId, onReact }: ReactionSectionProps) {
   const openReactionDrawer = useDrawerStore((s) => s.openReactionDrawer)
   const requireLogin = useRequireLogin()
   const { data, isError, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } =
     useAllReactions(recordId)
   const items: ReactionItemResponse[] = data?.pages.flatMap((page) => page?.items ?? []) ?? []
-  const total = items.reduce((sum, item) => sum + item.count, 0)
+  const total = sumReactions(items)
+  const openReactionUsersDrawer = useDrawerStore((s) => s.openReactionUsersDrawer)
+  const longPress = useLongPress(() => {
+    track('feed_reaction_list_open', { record_id: recordId, reaction_count: total })
+    openReactionUsersDrawer(recordId)
+  })
 
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="text-base leading-normal font-semibold tracking-[-0.005em] text-text-primary">
-        반응{data && ` ${total}${hasNextPage ? '+' : ''}`}
-      </h3>
+      <div className="flex items-center gap-1.5">
+        <h3 className="text-base leading-normal font-semibold tracking-[-0.005em] text-text-primary">
+          반응{data && ` ${total}${hasNextPage ? '+' : ''}`}
+        </h3>
+        {items.length > 0 && (
+          <span className="text-text-tertiary text-xs leading-[1.4]">길게 누르면 남긴 사람 보기</span>
+        )}
+      </div>
       {isError && !data ? (
         <button
           type="button"
@@ -161,23 +173,25 @@ function ReactionSection({ recordId, onReact }: ReactionSectionProps) {
         </button>
       ) : (
         <div className="flex flex-wrap gap-1.5">
-          {items.map((item) => (
-            <button
-              key={item.key}
-              type="button"
-              aria-pressed={item.reactedByMe}
-              onClick={() => onReact(item, item.reactedByMe ? 'remove' : 'add')}
-              className={cn(
-                'flex h-8 cursor-pointer items-center gap-0.5 rounded-full border p-2 text-sm leading-[1.4] font-medium',
-                item.reactedByMe
-                  ? 'border-green-300 bg-bg-primary bg-[linear-gradient(rgb(141_196_104/0.2),rgb(141_196_104/0.2))] text-text-secondary'
-                  : 'border-border-primary bg-bg-primary text-text-tertiary'
-              )}
-            >
-              <Image src={toTwemojiUrl(item.emoji)} alt={item.emoji} width={16} height={16} />
-              {item.count}
-            </button>
-          ))}
+          <div className="contents select-none [-webkit-touch-callout:none]" {...longPress}>
+            {items.map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                aria-pressed={item.reactedByMe}
+                onClick={() => onReact(item, item.reactedByMe ? 'remove' : 'add')}
+                className={cn(
+                  'flex h-8 cursor-pointer items-center gap-0.5 rounded-full border p-2 text-sm leading-[1.4] font-medium',
+                  item.reactedByMe
+                    ? 'border-green-300 bg-bg-primary bg-[linear-gradient(rgb(141_196_104/0.2),rgb(141_196_104/0.2))] text-text-secondary'
+                    : 'border-border-primary bg-bg-primary text-text-tertiary'
+                )}
+              >
+                <Image src={toTwemojiUrl(item.emoji)} alt={item.emoji} width={16} height={16} />
+                {item.count}
+              </button>
+            ))}
+          </div>
           {hasNextPage && (
             <button
               type="button"

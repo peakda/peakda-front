@@ -93,6 +93,7 @@ PM 공유용 전체 설계(퍼널·대시보드·예정 이벤트 포함): https
 | `feed_place_click` | Feed Place Clicked | 피드 카드 사진 위 장소 칩을 눌러 명소 상세로 | `record_id`, `place_id` |
 | `feed_link_click` | Feed Link Clicked | 기록의 링크를 눌러 외부로 이동 | `record_id`, `source`(card: 카드의 링크 칩 / sheet: 기록 정보 시트) |
 | `feed_record_sheet_open` | Feed Record Sheet Opened | 피드 카드에서 기록 정보 시트(SCR-023a)를 엶 | `record_id`, `source`(more: 본문 '더보기' / reaction_more: 반응 '+N') |
+| `feed_reaction_list_open` | Feed Reaction List Opened | 피드 카드·기록 시트의 반응 칩을 길게 눌러 '반응 남긴 사람' 시트를 엶 | `record_id`, `reaction_count`(열린 순간 화면이 알고 있던 반응 수의 합. 카드는 상위 8종까지만 안다) |
 | `feed_filter_open` | Feed Filter Opened | 피드 헤더의 꽃 필터 칩을 눌러 '식물 종류' 시트를 엶 | `current_plant`(걸려 있는 꽃 키. 없으면 생략) |
 | `feed_filter_select` | Feed Filter Selected | '식물 종류' 시트에서 꽃을 고름 | `plant`(꽃 키), `index`(시트 안 순서, 0부터) |
 | `feed_filter_dismiss` | Feed Filter Dismissed | '식물 종류' 시트를 고르지 않고 닫음 | — |
@@ -139,7 +140,6 @@ Figma SCR-023·024 의 📊 Events 를 기준으로 넣었고(2026-12-08, 기획
 | `feed_place_save` / `feed_place_alert` | `spot_save`·`spot_unsave` / `bloom_alert_on`·`bloom_alert_off` | 기존 이벤트 유지 |
 | `feed_photo_swipe`의 `index` | 보내지 않음 | 기존 이벤트 유지(카드당 첫 1회, `photo_count`·`surface`) |
 | `feed_chrome_hidden` / `feed_chrome_shown` | 보내지 않음 | 스크롤할 때마다 생겨 양이 많다(무료 한도 월 100만 이벤트) |
-| `feed_reaction_list_open` | 보내지 않음 | 반응 남긴 사람 시트(SCR-023j)를 만들 API 가 없어 아직 구현하지 않았다(백엔드 회신 후) |
 | `feed_record_impression`의 `link_type`·`is_ad`·`has_ad_link`, `feed_link_click`의 `link_type`(general·ad·sponsored·affiliate)·`is_ad`, `record_create`의 `has_link`·`link_type`·`has_affiliate_link` | 보내지 않음 | 링크 종류·제휴 링크를 저장·응답하는 필드가 아직 없다. SCR-018b 기록 작성 화면과 함께 한 번에 넣는다(백엔드 회신 후, 사용자 결정 2026-12-16) |
 | `feed_record_sheet_open`의 `source`(더보기·링크+N) | `more` / `reaction_more` | 링크는 하나만 보여 '+N'이 없고, 시트를 여는 '+N'은 반응 쪽에 있다 |
 

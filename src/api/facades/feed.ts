@@ -7,6 +7,7 @@ import {
 import { postFeedByIdReactions, deleteFeedByIdReactions } from '@/api/facades/generated/feed/feed'
 import {
   getV2FeedByIdReactions,
+  getV2FeedByIdReactionsUsers,
   getV2ReactionEmojis,
   getGetV2FeedByIdQueryKey,
   getGetV2FeedByIdReactionsQueryKey,
@@ -149,6 +150,26 @@ export const useAllReactions = (id: number) =>
         .data ?? null,
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => (last?.hasMore ? (last.nextAfterKey ?? undefined) : undefined),
+    staleTime: 0,
+    gcTime: 0,
+  })
+
+// 반응 남긴 사람(SCR-023j). 최근에 반응한 순서, 비로그인 호출 가능. 첫 페이지의 totalElements 가 'N명'이다.
+// 팔로우를 누르면 user-follow.ts 가 REACTION_USERS_KEY 로 이 캐시의 following 을 바꾼다.
+export const REACTION_USERS_KEY = ['/api/v2/feed/reactions/users']
+export const useReactionUsersInfinite = (id: number) =>
+  useInfiniteQuery({
+    queryKey: [...REACTION_USERS_KEY, id],
+    queryFn: async ({ pageParam, signal }) =>
+      (
+        await getV2FeedByIdReactionsUsers(
+          id,
+          { pageRequest: { page: pageParam, size: PAGE_SIZE } },
+          { signal }
+        )
+      ).data.data ?? null,
+    initialPageParam: 0,
+    getNextPageParam: nextPageParam,
     staleTime: 0,
     gcTime: 0,
   })

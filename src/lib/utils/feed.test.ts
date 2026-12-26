@@ -4,6 +4,7 @@ import {
   applyReactionToggle,
   mergeReactionState,
   setAuthorFollowingInPages,
+  setReactionUserFollowingInPages,
   pickCardReactions,
   toFlowerKeys,
 } from './feed'
@@ -16,6 +17,20 @@ const overview = (...items: { key: string; emoji: string; count: number; reacted
 })
 
 describe('utils/feed', () => {
+  describe('setReactionUserFollowingInPages', () => {
+    const user = (userId: number) => ({ userId, nickname: `u${userId}`, emojis: [], following: false })
+
+    it('여러 페이지에서 그 사람만 바꾸고 원본은 그대로 둔다', () => {
+      const data = { pages: [{ content: [user(1), user(2)] }, null, { content: [user(3)] }] }
+      const next = setReactionUserFollowingInPages(data, 3, true)
+
+      expect(next?.pages[2]?.content[0].following).toBe(true)
+      expect(next?.pages[0]?.content.map((u) => u.following)).toEqual([false, false])
+      expect(data.pages[2]?.content[0].following).toBe(false)
+      expect(setReactionUserFollowingInPages(undefined, 3, true)).toBeUndefined()
+    })
+  })
+
   describe('toFlowerKeys', () => {
     it('꽃 키만 모으고 키가 없는 식물은 뺀다', () => {
       expect(

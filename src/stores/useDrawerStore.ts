@@ -15,6 +15,7 @@ type DrawerType =
   | 'reaction'
   | 'reaction-all'
   | 'feed-record'
+  | 'reaction-users'
   | 'feed-flower'
   | 'unfollow-confirm'
 
@@ -85,6 +86,8 @@ interface DrawerState {
   reactionData: ReactionData | null
   reactionAllData: ReactionAllData | null
   feedRecordData: FeedRecordData | null
+  // 반응 남긴 사람 시트 (SCR-023j) 의 기록 id
+  reactionUsersRecordId: number | null
   openFilterDrawer: () => void
   openFlowerFilterDrawer: () => void
   openPinDrawer: (data: MultiImageProps[]) => void
@@ -97,6 +100,7 @@ interface DrawerState {
   openReactionDrawer: (data: ReactionData) => void
   openReactionAllDrawer: (data: ReactionAllData) => void
   openFeedRecordDrawer: (data: FeedRecordData) => void
+  openReactionUsersDrawer: (recordId: number) => void
   // 피드 '식물 종류' 시트 (SCR-023c). 선택 상태는 useFeedFlowerStore 가 들고 있어 넘길 데이터가 없다.
   openFeedFlowerDrawer: () => void
   closeDrawer: () => void
@@ -118,6 +122,7 @@ export const useDrawerStore = create<DrawerState>((set) => ({
   reactionData: null,
   reactionAllData: null,
   feedRecordData: null,
+  reactionUsersRecordId: null,
   openFilterDrawer: () => set({ isOpen: true, type: 'filter', snapHeight: 400 }),
   openFlowerFilterDrawer: () => set({ isOpen: true, type: 'flower-filter', snapHeight: 400 }),
   openPinDrawer: (data) => set({ isOpen: true, type: 'pin', pinListData: data, snapHeight: 400 }),
@@ -143,6 +148,13 @@ export const useDrawerStore = create<DrawerState>((set) => ({
     set({ isOpen: true, type: 'reaction-all', reactionAllData: data, snapHeight: 0 }),
   openFeedRecordDrawer: (data) =>
     set({ isOpen: true, type: 'feed-record', feedRecordData: data, snapHeight: 0 }),
+  openReactionUsersDrawer: (recordId) =>
+    set({
+      isOpen: true,
+      type: 'reaction-users',
+      reactionUsersRecordId: recordId,
+      snapHeight: 0,
+    }),
   openFeedFlowerDrawer: () => set({ isOpen: true, type: 'feed-flower', snapHeight: 0 }),
   closeDrawer: () =>
     set((s) =>

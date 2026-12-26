@@ -150,6 +150,8 @@ interface AnalyticsEvents {
   feed_link_click: { record_id: number; source: 'card' | 'sheet' }
   // source: 본문 '더보기'(more) · 반응 '+N'(reaction_more)
   feed_record_sheet_open: { record_id: number; source: 'more' | 'reaction_more' }
+  // 반응 칩을 길게 눌러 반응 남긴 사람 시트를 엶. reaction_count 는 그때 화면이 알고 있던 반응 수의 합
+  feed_reaction_list_open: { record_id: number; reaction_count: number }
   feed_filter_open: { current_plant?: string }
   feed_filter_select: { plant: string; index: number }
   feed_filter_dismiss: Record<string, never>
@@ -282,6 +284,7 @@ const MIXPANEL_EVENT_NAMES: Record<keyof AnalyticsEvents, string | null> = {
   feed_author_click: 'Feed Author Clicked',
   feed_link_click: 'Feed Link Clicked',
   feed_record_sheet_open: 'Feed Record Sheet Opened',
+  feed_reaction_list_open: 'Feed Reaction List Opened',
   feed_filter_open: 'Feed Filter Opened',
   feed_filter_select: 'Feed Filter Selected',
   feed_filter_dismiss: 'Feed Filter Dismissed',

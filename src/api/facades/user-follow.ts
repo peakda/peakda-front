@@ -1,6 +1,7 @@
 import { type InfiniteData, useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
 import { track, type FollowSource } from '@/lib/analytics'
-import { setAuthorFollowingInPages } from '@/lib/utils/feed'
+import { REACTION_USERS_KEY } from '@/api/facades/feed'
+import { setAuthorFollowingInPages, setReactionUserFollowingInPages } from '@/lib/utils/feed'
 import {
   postUsersByUserIdFollow,
   getUsersByUserIdFollowers,
@@ -13,6 +14,7 @@ import type {
   GetUsersByUserIdFollowersParams,
   GetUsersByUserIdFollowingsParams,
   PageResponseFeedRecordSummaryResponse,
+  PageResponseReactionUserResponse,
 } from '@/api/facades/generated/peakdaApi.schemas'
 import { PAGE_SIZE, nextPageParam } from '@/api/facades/pagination'
 import { getGetUsersMeQueryKey } from '@/api/facades/generated/user/user'
@@ -86,11 +88,17 @@ const setFeedAuthorFollowing = (
   queryClient: ReturnType<typeof useQueryClient>,
   userId: number,
   following: boolean
-) =>
+) => {
   queryClient.setQueriesData<InfiniteData<PageResponseFeedRecordSummaryResponse | null, number>>(
     { queryKey: FEED_LIST_KEY },
     (data) => setAuthorFollowingInPages(data, userId, following)
   )
+  // 피드 위에 떠 있는 반응 남긴 사람 시트(SCR-023j)의 버튼도 같이 바꾼다.
+  queryClient.setQueriesData<InfiniteData<PageResponseReactionUserResponse | null, number>>(
+    { queryKey: REACTION_USERS_KEY },
+    (data) => setReactionUserFollowingInPages(data, userId, following)
+  )
+}
 
 // source: 어느 화면의 팔로우 버튼인지(피드 카드·프로필). 분석 이벤트에만 쓴다.
 export const useFollow = (source?: FollowSource) => {
