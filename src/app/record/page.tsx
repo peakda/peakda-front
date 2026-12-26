@@ -28,7 +28,12 @@ import { track, type RecordAction, type RecordLocationMethod } from '@/lib/analy
 import { getApiErrorCode } from '@/lib/utils/apiError'
 import { toBloomInput, type BloomInput } from '@/lib/utils/bloomInput'
 import { toWinterStampPath } from '@/lib/winterApp'
-import { INVALID_CONTENT_LINK_CODE, normalizeContentLinkUrl } from '@/lib/utils/contentLink'
+import {
+  EMPTY_RECORD_LINKS,
+  toCreateLinkFields,
+  toLinkErrorMessage,
+  type RecordLinks,
+} from '@/lib/utils/contentLink'
 
 // 매칭/생성에 필요한 스팟 정보 (카카오 검색 + 스팟 매칭 결과)
 // kakaoPlaceId: 스팟 상세(?spotId=)에서 넘어오면 응답에 없으므로 null 이다.
@@ -66,7 +71,7 @@ function RecordPageContent() {
   const [selectedPlantIds, setSelectedPlantIds] = useState<number[]>([])
   const [selectedStatus, setSelectedStatus] = useState<BloomStage | ''>('')
   const [memo, setMemo] = useState('')
-  const [contentLink, setContentLink] = useState('')
+  const [links, setLinks] = useState<RecordLinks>(EMPTY_RECORD_LINKS)
   const [plantDrawerOpen, setPlantDrawerOpen] = useState(false)
   const [isComplete, setIsComplete] = useState(false)
   // 저장을 마치고 스탬프 화면을 여는 동안. 다시 게시하거나 이탈로 잡히지 않게 한다.
@@ -331,8 +336,7 @@ function RecordPageContent() {
         // 다른 명소에서 고른 뒤 장소를 바꿨을 수 있어, 묻지 않는 명소면 남은 값을 보내지 않는다.
         bloomStage: bloomInput === 'NONE' || selectedStatus === '' ? null : selectedStatus,
         memo: memo.trim() || null,
-        // 생성은 빠지면 링크가 없는 것으로 저장되므로(임시저장 덮어쓰기 포함) 항상 현재 값을 보낸다.
-        contentLinkUrl: normalizeContentLinkUrl(contentLink),
+        ...toCreateLinkFields(links),
         plantIds: bloomInput === 'NONE' ? [] : selectedPlantIds,
         photoKeys,
         status: 'PUBLISHED',
@@ -349,11 +353,7 @@ function RecordPageContent() {
       setIsComplete(true)
     } catch (err) {
       console.error(err)
-      toast.error(
-        getApiErrorCode(err) === INVALID_CONTENT_LINK_CODE
-          ? '관련 콘텐츠 링크를 확인해주세요'
-          : '기록 저장에 실패했어요'
-      )
+      toast.error(toLinkErrorMessage(getApiErrorCode(err)) ?? '기록 저장에 실패했어요')
     }
   }
 
@@ -373,7 +373,7 @@ function RecordPageContent() {
     setSelectedPlantIds([])
     setSelectedStatus('')
     setMemo('')
-    setContentLink('')
+    setLinks(EMPTY_RECORD_LINKS)
     setPlantDrawerOpen(false)
     setIsComplete(false)
     // 새 기록을 시작한 것으로 보고 이탈 기준을 처음부터 다시 잡는다.
@@ -414,8 +414,8 @@ function RecordPageContent() {
           markAction('memo')
           setMemo(value)
         }}
-        contentLink={contentLink}
-        onContentLinkChange={setContentLink}
+        links={links}
+        onLinksChange={setLinks}
         isSubmitting={isSubmitting}
         onPublish={handlePublish}
         plantDrawerOpen={plantDrawerOpen}

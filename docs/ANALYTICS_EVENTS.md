@@ -79,7 +79,7 @@ PM 공유용 전체 설계(퍼널·대시보드·예정 이벤트 포함): https
 | `record_location_select` | Record Location Selected | 1단계(사진·위치·날짜)에서 "다음" | `method`(typed/search/from_spot), `photo_count` |
 | `record_plant_select` | Record Plant Selected | 2단계에서 식물을 고름 (해제는 세지 않음) | `plant_id` |
 | `record_submit_click` | Record Submit Clicked | 2단계 "등록"을 누른 순간. `record_create`와의 차이가 업로드·저장 실패 | `photo_count`, `plant_count` |
-| `record_create` | Record Created | 기록 등록 성공 | `spot_id`, `spot_type`, `bloom_stage`, `photo_count` |
+| `record_create` | Record Created | 기록 등록 성공 | `spot_id`, `spot_type`, `bloom_stage`, `photo_count`, `has_link`(관련 콘텐츠 링크), `link_type`(general/ad/sponsored. 링크가 없으면 생략), `has_affiliate_link`(제휴 상품 링크) |
 | `record_abandon` | Record Abandoned | **등록하지 않고 기록 화면을 떠난 순간**의 상태. 화면 이동(언마운트)·탭/앱 닫힘(`pagehide`, sendBeacon) 중 먼저 오는 쪽에서 한 번. 백그라운드 전환은 이탈로 보지 않는다. 안드로이드 앱을 스와이프로 강제 종료하면 빠질 수 있다 | `screen`(step1/location_search/step2), `last_action`(start/photo_picker_open/photo_add/photo_remove/location_search_open/location_search_close/place_select/location_type/category/date/step1_next/back_to_step1/plant/bloom_stage/memo/submit), `photo_count`, `has_location`, `has_date`, `plant_count`, `has_bloom_stage`, `has_memo`, `duration_sec` |
 | `record_edit_start` | Record Edit Started | 기록 수정 화면 진입 (수정하기 메뉴가 여러 곳이라 화면에서 보냄. 출처는 `prev_path`) | `record_id` |
 | `record_edit` / `record_delete` | Record Edited / Record Deleted | 수정·삭제 성공 | `record_id` |
@@ -140,7 +140,7 @@ Figma SCR-023·024 의 📊 Events 를 기준으로 넣었고(2026-12-08, 기획
 | `feed_place_save` / `feed_place_alert` | `spot_save`·`spot_unsave` / `bloom_alert_on`·`bloom_alert_off` | 기존 이벤트 유지 |
 | `feed_photo_swipe`의 `index` | 보내지 않음 | 기존 이벤트 유지(카드당 첫 1회, `photo_count`·`surface`) |
 | `feed_chrome_hidden` / `feed_chrome_shown` | 보내지 않음 | 스크롤할 때마다 생겨 양이 많다(무료 한도 월 100만 이벤트) |
-| `feed_record_impression`의 `link_type`·`is_ad`·`has_ad_link`, `feed_link_click`의 `link_type`(general·ad·sponsored·affiliate)·`is_ad`, `record_create`의 `has_link`·`link_type`·`has_affiliate_link` | 보내지 않음 | 링크 종류·제휴 링크를 저장·응답하는 필드가 아직 없다. SCR-018b 기록 작성 화면과 함께 한 번에 넣는다(백엔드 회신 후, 사용자 결정 2026-12-16) |
+| `feed_record_impression`의 `link_type`·`is_ad`·`has_ad_link`, `feed_link_click`의 `link_type`(general·ad·sponsored·affiliate)·`is_ad` | 보내지 않음 | 피드에 광고 표시와 제휴 상품 링크를 그릴 때 함께 넣는다 |
 | `feed_record_sheet_open`의 `source`(더보기·링크+N) | `more` / `reaction_more` | 링크는 하나만 보여 '+N'이 없고, 시트를 여는 '+N'은 반응 쪽에 있다 |
 
 ## 지표 정의 (Mixpanel 에서 설정)

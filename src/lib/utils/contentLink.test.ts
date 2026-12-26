@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { classifyContentLink, normalizeContentLinkUrl, toDisplayUrl } from '@/lib/utils/contentLink'
+import {
+  classifyContentLink,
+  EMPTY_RECORD_LINKS,
+  isRecordLinksValid,
+  normalizeContentLinkUrl,
+  toCreateLinkFields,
+  toDisplayUrl,
+  toRecordLinks,
+  toUpdateLinkFields,
+} from '@/lib/utils/contentLink'
 
 describe('lib/utils/contentLink', () => {
   describe('normalizeContentLinkUrl', () => {
@@ -57,5 +66,60 @@ describe('lib/utils/contentLink', () => {
 
   it('toDisplayUrl 은 스킴과 www. 를 뗀다', () => {
     expect(toDisplayUrl('https://www.instagram.com/p/1')).toBe('instagram.com/p/1')
+  })
+
+  describe('기록 링크 입력값', () => {
+    const filled = {
+      contentLink: 'instagram.com/p/1',
+      contentLinkType: 'SPONSORED' as const,
+      affiliateLink: 'link.coupang.com/a/1',
+      affiliateProductName: ' 경량 패딩 조끼 ',
+    }
+
+    it('둘 다 비워도 되고, 제휴 링크에는 상품명이 있어야 한다', () => {
+      expect(isRecordLinksValid(EMPTY_RECORD_LINKS)).toBe(true)
+      expect(isRecordLinksValid(filled)).toBe(true)
+      expect(isRecordLinksValid({ ...filled, affiliateProductName: ' ' })).toBe(false)
+      expect(isRecordLinksValid({ ...filled, affiliateLink: 'hello' })).toBe(false)
+      expect(isRecordLinksValid({ ...filled, contentLink: 'hello' })).toBe(false)
+    })
+
+    it('주소가 있을 때만 종류·상품명을 보낸다', () => {
+      expect(toCreateLinkFields(filled)).toEqual({
+        contentLinkUrl: 'https://instagram.com/p/1',
+        contentLinkType: 'SPONSORED',
+        affiliateLinkUrl: 'https://link.coupang.com/a/1',
+        affiliateProductName: '경량 패딩 조끼',
+      })
+      expect(toCreateLinkFields({ ...filled, contentLink: '', affiliateLink: '' })).toEqual({
+        contentLinkUrl: null,
+        affiliateLinkUrl: null,
+      })
+    })
+
+    it('수정에서 비운 주소는 빈 문자열로 보내 지우고, 광고를 끄면 GENERAL 을 보낸다', () => {
+      expect(toUpdateLinkFields(EMPTY_RECORD_LINKS)).toEqual({
+        contentLinkUrl: '',
+        affiliateLinkUrl: '',
+      })
+      expect(toUpdateLinkFields({ ...filled, contentLinkType: 'GENERAL' }).contentLinkType).toBe(
+        'GENERAL'
+      )
+    })
+
+    it('저장된 기록에서 입력값을 채운다', () => {
+      expect(toRecordLinks({})).toEqual(EMPTY_RECORD_LINKS)
+      expect(
+        toRecordLinks({
+          contentLink: { url: 'https://a.com', platform: 'UNSUPPORTED', type: 'AD' },
+          affiliateLink: { url: 'https://b.com', platform: 'UNSUPPORTED', productName: '조끼' },
+        })
+      ).toEqual({
+        contentLink: 'https://a.com',
+        contentLinkType: 'AD',
+        affiliateLink: 'https://b.com',
+        affiliateProductName: '조끼',
+      })
+    })
   })
 })

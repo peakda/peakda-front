@@ -99,7 +99,16 @@ interface AnalyticsEvents {
   spot_unsave: { spot_id: number }
   login_prompt: { reason: string }
   record_start: { spot_id?: number }
-  record_create: { spot_id?: number; spot_type: string; bloom_stage?: string; photo_count: number }
+  // link_type: 관련 콘텐츠 링크의 종류. 링크가 없으면 생략한다. 제휴 상품 링크는 has_affiliate_link 로만 본다
+  record_create: {
+    spot_id?: number
+    spot_type: string
+    bloom_stage?: string
+    photo_count: number
+    has_link: boolean
+    link_type?: 'general' | 'ad' | 'sponsored'
+    has_affiliate_link: boolean
+  }
   // source: 찜 시트에서 알림을 켠 채로 찜했는지(save_sheet), 이미 찜한 명소에서 종으로 켰는지(toggle)
   bloom_alert_on: { spot_id: number; source: 'save_sheet' | 'toggle' }
   bloom_alert_off: { spot_id: number }
