@@ -25,12 +25,7 @@ import { track } from '@/lib/analytics'
 import { AD_LINK_SHORT_LABEL, toAdTypes } from '@/lib/utils/contentLink'
 import { buildReportRequest, toFlowerKeys } from '@/lib/utils/feed'
 import { formatPostedAt, formatVisitDate } from '@/lib/utils/feedDate'
-import {
-  BLOOM_LABEL,
-  BLOOM_STAGE_BADGE,
-  toSummaryImages,
-  toSummaryPhotoSizes,
-} from '@/lib/utils/spotRecordToFeed'
+import { BLOOM_LABEL, BLOOM_STAGE_BADGE, toSummaryImages } from '@/lib/utils/spotRecordToFeed'
 import { toHttpsImageUrl } from '@/lib/utils/imageUrl'
 import { cn } from '@/lib/utils/cn'
 import type {
@@ -41,9 +36,6 @@ import type {
 // Chip_오버레이: Background/Quaternary 80%(#1A1D24) · Text/Primary inverse(#F8F9FB) — 기획 답변 7절
 const OVERLAY_CHIP =
   'flex h-7 shrink-0 items-center gap-1.5 rounded-md bg-gray-950/80 pl-2 text-[13px] leading-[1.4] font-semibold tracking-[0.01em] text-gray-50'
-
-// 서버가 크기를 모르는 사진이 로드 전에 차지할 자리 (4:5)
-const DEFAULT_PHOTO_SIZE = { width: 1080, height: 1350 }
 
 interface FeedPostCardProps {
   record: FeedRecordSummaryResponse
@@ -59,8 +51,8 @@ interface FeedPostCardProps {
 
 // 피드 v8 카드 (SCR-023 · 📐 사진 비율 규칙, 기획 답변 2026-12-11). 한 화면에 기록 1개(위아래 스냅).
 // 미디어 영역 = 헤더와 내비 사이 남는 높이 전체(헤더·내비가 숨으면 커진다 — FeedClient 의 data-chrome).
-// 사진은 너비 맞춤, 영역보다 길면 영역 높이에 맞춰 줄이고 자르지 않는다. 남는 곳은 같은 사진을 흐리게 깐다(장마다 같은 규칙).
-// 세로·정사각 사진은 사진 아래쪽 그라데이션 위에, 가로 사진은 사진 아래 흐린 배경 위에 작성자·본문·링크·반응을 둔다.
+// 사진은 자르지 않고 영역 안에 다 들어오게 맞춰 가운데에 둔다. 남는 곳은 같은 사진을 흐리게 깐다(장마다 같은 규칙).
+// 작성자·본문·링크·반응은 사진 비율과 상관없이 영역 맨 아래 그라데이션 위에 둔다(사용자 결정 2026-12-26 — 사진을 위쪽에 붙이면 아래가 비어 보였다).
 // 무한 스크롤로 수백 장이 쌓이므로 memo 로 감싸고, 화면 밖 카드는 content-visibility 로 그리기를 건너뛴다.
 export const FeedPostCard = memo(function FeedPostCard({
   record,
@@ -71,7 +63,6 @@ export const FeedPostCard = memo(function FeedPostCard({
   banner,
 }: FeedPostCardProps) {
   const images = toSummaryImages(record)
-  const photoSizes = toSummaryPhotoSizes(record)
   const adTypes = toAdTypes(record)
   const { ref: visibilityRef, isNear } = useNearViewport<HTMLElement>(false)
   const { emblaRef, selectedIndex, scrollSnaps } = useCarousel({ loop: true, active: isNear })
@@ -86,11 +77,6 @@ export const FeedPostCard = memo(function FeedPostCard({
     })
   )
 
-  // 글 위치는 첫 사진 기준이다 — 넘겨도 글은 그대로 있다. 서버가 준 크기로 처음부터 정하고,
-  // 크기가 없는 기존 사진은 받은 뒤에 가로인지 안다. 받기 전에는 세로(글이 사진 위)로 둔다.
-  const [isLoadedLandscape, setLoadedLandscape] = useState(false)
-  const firstSize = photoSizes[0]
-  const isLandscape = firstSize ? firstSize.width > firstSize.height : isLoadedLandscape
   const { overview, toggle } = useReactionToggle(record.id, record.reactions)
   const openFeedRecordDrawer = useDrawerStore((s) => s.openFeedRecordDrawer)
   const [isReportModalOpen, setReportModalOpen] = useState(false)
@@ -229,21 +215,14 @@ export const FeedPostCard = memo(function FeedPostCard({
                       priority={priority && i === 0}
                       className="scale-110 object-cover opacity-70 blur-2xl"
                     />
-                    {/* 너비 맞춤 · 길면 영역 높이에 맞춰 줄임(자르지 않음) · 위쪽 기준, 좁아지면 가운데 */}
                     <Image
                       src={src}
                       alt={mediaAlt(i)}
-                      {...(photoSizes[i] ?? DEFAULT_PHOTO_SIZE)}
+                      fill
                       sizes="(max-width: 430px) 100vw, 430px"
                       priority={priority && i === 0}
-                      className="relative block h-auto max-h-full w-full object-contain"
-                      onLoad={(event) => {
-                        if (i === 0) {
-                          const { naturalWidth, naturalHeight } = event.currentTarget
-                          setLoadedLandscape(naturalWidth > naturalHeight)
-                        }
-                        onImageSettled()
-                      }}
+                      className="object-contain"
+                      onLoad={onImageSettled}
                       onError={onImageSettled}
                     />
                   </>
@@ -253,28 +232,9 @@ export const FeedPostCard = memo(function FeedPostCard({
           </div>
         </div>
 
-        {/* 글 자리 — 첫 사진과 같은 크기의 보이지 않는 사진으로 사진 아래 끝을 잡는다(인라인 style 없이 위치를 맞추려고).
-            세로·정사각은 그 끝 위 그라데이션에, 가로는 그 끝 아래 흐린 배경에 둔다. 사진을 넘길 수 있게 빈 곳은 터치를 통과시킨다. */}
-        <div className="pointer-events-none absolute inset-0 flex flex-col">
-          <Image
-            src={images[0]}
-            alt=""
-            aria-hidden
-            {...(firstSize ?? DEFAULT_PHOTO_SIZE)}
-            sizes="(max-width: 430px) 100vw, 430px"
-            className="invisible block h-auto max-h-full w-full shrink-0 object-contain"
-          />
-          <div className="relative h-0">
-            {isLandscape ? (
-              <div className="pointer-events-auto absolute inset-x-4 top-4">{content}</div>
-            ) : (
-              <>
-                <div className="absolute inset-x-0 bottom-0 h-[200px] bg-linear-to-b from-transparent to-black/80" />
-                <div className="pointer-events-auto absolute inset-x-4 bottom-4">{content}</div>
-              </>
-            )}
-          </div>
-        </div>
+        {/* 글 자리 — 사진을 넘길 수 있게 그라데이션은 터치를 통과시킨다. */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[200px] bg-linear-to-b from-transparent to-black/80" />
+        <div className="absolute inset-x-4 bottom-4">{content}</div>
 
         {/* 작년 기록 배너(있으면) → 장소 · 방문일 · 상태 · n/N. 칩은 어떤 비율에서도 위쪽 12px */}
         <div className="absolute inset-x-0 top-0">
