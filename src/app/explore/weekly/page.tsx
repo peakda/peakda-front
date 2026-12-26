@@ -4,7 +4,7 @@ import { WeeklyClient } from './_components/WeeklyClient'
 
 export const metadata: Metadata = createPageMetadata({
   title: '이번 주 가볼 곳',
-  description: '피크다가 고른 이번 주 가볼 곳과 지금 절정인 명소를 확인해 보세요.',
+  description: '피크다가 고른 이번 주 가볼 곳과 명소를 확인해 보세요.',
   path: '/explore/weekly',
 })
 

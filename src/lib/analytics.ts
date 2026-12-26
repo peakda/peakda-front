@@ -7,7 +7,7 @@ export type SearchTrigger = 'typed' | 'hot' | 'recent'
 export type FilterSurface = 'map' | 'explore'
 export type LocationPermission = 'granted' | 'denied'
 // weekly_pick·season_story·season_more: 탐색 메인 v4 섹션(이번 주 가볼 곳·계절 이야기·알고 가면 다른 계절)
-// weekly_peak: 이번 주 가볼 곳 목록(SCR-022g)의 '지금 절정이에요'
+// weekly_peak: 이번 주 가볼 곳 목록(SCR-022g)의 '이번 주 가볼 명소'
 export type ExploreSection =
   | 'peak_now'
   | 'next_week'

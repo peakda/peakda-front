@@ -36,7 +36,7 @@ export const useCardNewsDetail = (id: number) =>
     },
   })
 
-// 이번 주 가볼 곳 목록(SCR-022g) '지금 절정이에요'. 가볼 곳 글의 명소 중 절정·피기 시작인 곳 최대 8개, 카드뉴스 순서.
+// 이번 주 가볼 곳 목록(SCR-022g) '이번 주 가볼 명소'. 가볼 곳 글의 명소 중 절정·피기 시작인 곳 최대 8개, 카드뉴스 순서.
 // 찜·알림을 바꾸면 '/api/card-news' 로 시작하는 키가 함께 무효화된다(spot-favorite.ts).
 export const useCardNewsPeakSpots = () =>
   useQuery({
