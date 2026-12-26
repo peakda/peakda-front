@@ -1,7 +1,8 @@
 'use client'
 
 import Image from 'next/image'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
+import { useClickOutside } from '@/hooks/useClickOutside'
 import { cn } from '@/lib/utils/cn'
 
 interface MoreMenuProps {
@@ -16,18 +17,8 @@ interface MoreMenuProps {
 export function MoreMenu({ isOwner, onEdit, onDelete, onReport, isLight = false }: MoreMenuProps) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
-
-  // 바깥 클릭 감지는 열려 있을 때만 건다 — 피드 카드마다 메뉴가 있어 항상 걸면 카드 수만큼 리스너가 쌓인다.
-  useEffect(() => {
-    if (!open) return
-    function handleClickOutside(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
-        setOpen(false)
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [open])
+  const close = useCallback(() => setOpen(false), [])
+  useClickOutside(ref, open, close)
 
   return (
     <div ref={ref} className="relative">
@@ -49,7 +40,7 @@ export function MoreMenu({ isOwner, onEdit, onDelete, onReport, isLight = false 
         />
       </button>
       {open && (
-        <div className="border-border-primary absolute top-9 right-0 z-20 min-w-[100px] overflow-hidden rounded-xl border bg-white shadow-lg">
+        <div className="border-border-primary absolute top-9 right-0 z-20 min-w-[100px] overflow-hidden rounded-xl border bg-bg-primary shadow-lg">
           {isOwner ? (
             <>
               <button

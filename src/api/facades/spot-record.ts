@@ -26,6 +26,7 @@ import type {
 import { PAGE_SIZE, nextPageParam } from '@/api/facades/pagination'
 import { getGetUsersMeQueryKey } from '@/api/facades/generated/user/user'
 import { track } from '@/lib/analytics'
+import { toLinkTypeEvent } from '@/lib/utils/contentLink'
 
 // 언랩 규칙: res.data (Orval 래퍼) → res.data.data (백엔드 실제 payload)
 
@@ -127,6 +128,12 @@ const invalidateProfileSummaries = (queryClient: ReturnType<typeof useQueryClien
     predicate: (query) =>
       typeof query.queryKey[0] === 'string' && /^\/api\/users\/\d+$/.test(query.queryKey[0]),
   })
+  // 계절 도감·꽃별 기록('/api/users/{id}/collection…')은 기록의 방문일·식물 태그로 채워진다.
+  void queryClient.invalidateQueries({
+    predicate: (query) =>
+      typeof query.queryKey[0] === 'string' &&
+      /^\/api\/users\/\d+\/collection/.test(query.queryKey[0]),
+  })
 }
 
 // 기록 변경 mutation — 성공 시 스팟별·본인 기록 리스트 캐시 무효화
@@ -143,6 +150,9 @@ export const useCreateSpotRecord = () => {
             spot_type: data.spotInput.type,
             bloom_stage: data.bloomStage ?? undefined,
             photo_count: data.photoKeys?.length ?? 0,
+            has_link: !!data.contentLinkUrl,
+            link_type: data.contentLinkUrl ? toLinkTypeEvent(data.contentLinkType) : undefined,
+            has_affiliate_link: !!data.affiliateLinkUrl,
           },
           // 새로 채운 칸이 있으면 화면이 곧바로 겨울 앱으로 떠난다.
           { beacon: !!res.data.data?.completedMissions?.length }

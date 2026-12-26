@@ -165,7 +165,7 @@ export function SpotDetailClient({ initialSpot }: SpotDetailClientProps) {
       { spotId: id, data: { enabled: !notifyEnabled } },
       {
         onSuccess: () => {
-          toast(notifyEnabled ? '만개 알림을 껐어요' : '만개 알림을 켰어요')
+          toast(notifyEnabled ? '절정 알림을 껐어요' : '절정 알림을 켰어요')
           if (!notifyEnabled) void enablePushForBloomAlert()
           queryClient.invalidateQueries({ queryKey: getGetSpotsByIdQueryKey(id) })
         },
@@ -212,7 +212,7 @@ export function SpotDetailClient({ initialSpot }: SpotDetailClientProps) {
             <div className="flex shrink-0 items-center gap-3 pt-1">
               <button
                 type="button"
-                aria-label="만개 알림 받기"
+                aria-label="절정 알림 받기"
                 aria-pressed={favorited && notifyEnabled}
                 onClick={() => {
                   trackAction(favorited && notifyEnabled ? 'alert_off' : 'alert_on')
@@ -246,7 +246,7 @@ export function SpotDetailClient({ initialSpot }: SpotDetailClientProps) {
 
           <span className="text-text-tertiary text-xs">
             방문 기록 {spot.recordCount}
-            {durationDays ? ` · 만개지속일 ${durationDays}일` : ''}
+            {durationDays ? ` · 절정지속일 ${durationDays}일` : ''}
           </span>
 
           {spot.bloom && (
@@ -266,7 +266,7 @@ export function SpotDetailClient({ initialSpot }: SpotDetailClientProps) {
         {/* 올해 만개 시기 */}
         {spot.bloom && headline && (
           <div className="flex flex-col gap-2">
-            <h2 className="text-text-primary text-base font-semibold">올해 만개 시기</h2>
+            <h2 className="text-text-primary text-base font-semibold">올해 절정 시기</h2>
             <div className="rounded-xl bg-green-50 px-4 py-3 text-center">
               <span className="text-sm font-semibold text-green-600">
                 {headline}

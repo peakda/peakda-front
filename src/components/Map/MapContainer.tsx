@@ -234,7 +234,7 @@ export const MapContainer = () => {
   // 시즌 추천어(홈 검색바 보조 카피). 절정 데이터 없으면(available=false) 기본 문구로 폴백.
   const { data: suggestion } = useHomeSuggestion()
   const searchDescription =
-    suggestion?.available && suggestion.message ? suggestion.message : '벚꽃 만개 지역'
+    suggestion?.available && suggestion.message ? suggestion.message : '벚꽃 절정 지역'
 
   const { handlePinClick, handleClusterClick } = useSpotPreviewDrawer(applied)
 

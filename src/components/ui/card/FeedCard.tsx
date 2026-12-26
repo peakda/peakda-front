@@ -23,6 +23,7 @@ import { buildReportRequest } from '@/lib/utils/feed'
 import { toHttpsImageUrl } from '@/lib/utils/imageUrl'
 import { ReportModal } from '@/components/ui/card/ReportModal'
 import { ContentLinkCard } from '@/components/ui/card/ContentLinkCard'
+import { toAdLinkLabel } from '@/lib/utils/contentLink'
 import type { ContentLink } from '@/api/facades/generated/peakdaApi.schemas'
 import { TimeAgoText } from '@/components/ui/display/TimeAgoText'
 import { cn } from '@/lib/utils/cn'
@@ -302,7 +303,13 @@ export function FeedCard({
       )}
 
       {/* 관련 콘텐츠 링크 — 읽기 전용(X 없음) */}
-      {contentLink && <ContentLinkCard url={contentLink.url} platform={contentLink.platform} />}
+      {contentLink && (
+        <ContentLinkCard
+          url={contentLink.url}
+          platform={contentLink.platform}
+          adLabel={toAdLinkLabel(contentLink.type)}
+        />
+      )}
 
       {/* 리액션 — 추가 버튼 + 남겨진 리액션만 카운트 칩으로 노출 */}
       <ReactionBar recordId={recordId} reactions={reactions} />

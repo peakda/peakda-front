@@ -81,7 +81,7 @@ export function SaveSpotDrawerContent({ spot, onClose }: Props) {
       <div className="flex items-center justify-between">
         <div className="flex flex-col">
           <span className="text-text-primary text-sm font-semibold">개화 알림 받기</span>
-          <span className="text-text-tertiary text-xs">만개가 임박하면 알려드려요.</span>
+          <span className="text-text-tertiary text-xs">절정이 임박하면 알려드려요.</span>
         </div>
         <Toggle label="개화 알림 받기" initialStatus={true} onChange={(isOn) => (notifyEnabled.current = isOn)} />
       </div>

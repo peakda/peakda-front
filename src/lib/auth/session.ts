@@ -20,6 +20,7 @@ export const PROTECTED_PATHS = [
   '/my/settings',
   '/my/records',
   '/my/saved',
+  '/my/collection',
   '/record',
   '/notification',
   '/profile/edit',

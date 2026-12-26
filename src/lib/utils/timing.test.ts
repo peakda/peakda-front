@@ -3,7 +3,7 @@ import { TIMINGS, timingToStatus, timingToStatuses } from './timing'
 
 // 시기 탭은 "언제 갈 거냐"(date)가 아니라 "지금 어떤 상태냐"(status)를 고른다.
 describe('lib/utils/timing', () => {
-  it('탭은 절정·피기시작·이르다 3개다', () => {
+  it('탭은 절정·피기 시작·이르다 3개다', () => {
     expect(TIMINGS.map((t) => t.key)).toEqual(['PEAK_NOW', 'STARTING', 'EARLY'])
   })
 

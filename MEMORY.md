@@ -24,6 +24,7 @@
     NEXT_PUBLIC_API_URL=https://api-dev.peakda.com node scripts/fetch-swagger.mjs && pnpm exec orval && node scripts/sync-generated.mjs
     ```
     `.env.development`를 바꾸면 개발 서버가 붙는 API도 함께 바뀌므로 임의로 고치지 않았다.
+  - **2026-12-26 기준 api-dev 스펙은 아직 재생성에 쓰지 말 것** — 피드 21~29번은 들어 있지만 명소 `bloomInput`이 빠져 있어, 지금 돌리면 생성 타입에서 `bloomInput`이 사라진다. `/v3/api-docs`에 `bloomInput`이 보이면 이 줄을 지운다.
   - 로컬 백엔드가 떠 있어도 **빌드가 낡으면 옛 스펙이 나온다.** 2026-08-18에 "재기동했다"는 서버가 PR 이전 코드를 그대로 서빙해 한참 헤맸다. 새 필드가 안 보이면 포트 확인보다 **재빌드 여부**를 먼저 의심할 것.
 - **파사드(facade)는 최초 1회만 자동 생성**: `pnpm generate:facades`는 `src/api/facades/{domain}.ts`가 이미 있으면 건드리지 않는다 (`scripts/generate-facades.mjs`). 기존 파사드 수정은 항상 수동.
 
@@ -95,6 +96,12 @@
   - 겨울 앱이 연결된 배포인지는 화면에서 `isWinterConnected()`(`src/lib/winterApp.ts`)로 본다. `next.config.ts` 가 `WINTER_APP_URL` 이 비었는지만 `NEXT_PUBLIC_WINTER_CONNECTED` 로 넘기므로 따로 등록하지 않는다.
   - 기록 화면의 식물·개화 상태는 명소의 `bloomInput`(`toBloomInput`, `src/lib/utils/bloomInput.ts`)을 따른다. REQUIRED 필수, OPTIONAL 선택(눈·트리·일출이면서 꽃·단풍 명소), NONE 입력 없음.
   - `vercel.json`의 `x-vercel-enable-rewrite-caching: 0` 을 빼지 말 것 — 이벤트 앱의 HTML 은 `s-maxage=31536000` 으로 내려와, Vercel 이 외부 rewrite 응답을 캐시하면 이벤트 앱을 다시 배포해도 옛 화면이 남는다.
+- **피드 v8·계절 도감(SCR-023·024)은 Figma Hand-off 명세가 기준이다** (2026-12): 기획 답변과 남은 확인은 [docs/FEED_V8_DOGAM_PLANNING_REVIEW.md](docs/FEED_V8_DOGAM_PLANNING_REVIEW.md), 백엔드 요청 21~29번은 [docs/FEED_V8_DOGAM_BACKEND_REQUESTS.md](docs/FEED_V8_DOGAM_BACKEND_REQUESTS.md).
+  - **기록 시트(SCR-023a)의 ⋯ 는 타인 꽃별 기록(SCR-024o)에서 열 때만 나온다.** 피드에서는 카드의 ⋯(SCR-023k)로 옮겼지만, 024o 는 카드가 없어 시트에서 빼면 신고할 곳이 사라진다.
+  - **반응 남긴 사람 시트(SCR-023j)의 팔로우 취소 확인은 `useDrawerStore`를 쓰지 않고 시트 위에 따로 띄운다.** 스토어는 한 번에 시트 하나라, 스토어로 열면 목록 시트가 확인 시트로 바뀌어 돌아갈 곳이 없다.
+  - **광고 표시(`AdLabel`)는 semantic 토큰 대신 고정색을 쓴다.** 어두운 카드·시트에서도 밝은 색 그대로인 시안이라, 토큰을 쓰면 `.dark`에서 색이 바뀐다.
+  - **제휴 상품은 피드 카드와 기록 시트에만 나온다.** 피드 상세(`/feed/[id]`)·기록 상세(`/record/[id]`)에는 시안이 없어 넣지 않았다(두 상세의 일반 링크에는 광고 표시가 나온다).
+  - **사진 크기(`width`·`height`)는 없을 수 있다** — 없으면 사진을 받은 뒤 가로·세로를 판단한다. 2026-12-26 기준 dev·운영의 기존 사진은 모두 비어 있다(서버가 채우는 작업 전).
 - **PR은 `main` 대상이고, `main`은 보호돼 있다** (2026-10-01): PR 필수 + `ci` 체크 통과 필수(관리자 우회 가능). 로컬 `develop`은 크게 뒤처져 있어 기준으로 쓰지 않는다. Android 워크플로는 필수 체크가 아니다.
 
 ## 자주 하는 작업

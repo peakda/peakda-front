@@ -11,12 +11,20 @@ import type { MyRecord } from '@/app/my/_components/MyRecordSection'
 import { recordPhotoUrl } from '@/lib/utils/recordPhotoUrl'
 import { findFlowerImageByName } from '@/constants/flower'
 
-const BLOOM_LABEL = {
+export const BLOOM_LABEL = {
   EARLY: '이르다',
   STARTING: '피기 시작',
   PEAK: '절정',
   LATE: '늦었다',
 } as const
+
+// 기록 상태 뱃지 색 (Figma Badge, 기획 답변 2026-12-11 — 밝은·어두운 화면 같음). 피드 카드·my_feed·도감 썸네일이 함께 쓴다.
+export const BLOOM_STAGE_BADGE: Record<keyof typeof BLOOM_LABEL, string> = {
+  EARLY: 'bg-green-50 text-green-300',
+  STARTING: 'bg-pink-50 text-pink-300',
+  PEAK: 'bg-pink-300 text-white',
+  LATE: 'bg-pink-50 text-pink-600',
+}
 
 const BLOOM_VARIANT: Record<keyof typeof BLOOM_LABEL, FeedCardProps['statusVariant']> = {
   EARLY: 'green',
@@ -70,10 +78,23 @@ export function toFeedCardProps(
   }
 }
 
-function toSummaryImages(record: SummaryWithPhotos | FeedRecordSummaryResponse): string[] {
+export function toSummaryImages(record: SummaryWithPhotos | FeedRecordSummaryResponse): string[] {
   const urls = record.photos?.map((photo) => recordPhotoUrl(photo, 'medium')) ?? []
   if (urls.length > 0) return urls
   return record.coverPhoto ? [recordPhotoUrl(record.coverPhoto, 'medium')] : ['/images/explore.png']
+}
+
+export interface PhotoSize {
+  width: number
+  height: number
+}
+
+// 피드 목록 사진 크기. toSummaryImages 와 순서·개수가 같다. 서버가 크기를 아직 모르는 사진(기존 사진)은 null.
+export function toSummaryPhotoSizes(record: FeedRecordSummaryResponse): (PhotoSize | null)[] {
+  const photos = record.photos?.length ? record.photos : [record.coverPhoto]
+  return photos.map((photo) =>
+    photo?.width && photo.height ? { width: photo.width, height: photo.height } : null
+  )
 }
 
 // SpotRecordResponse(상세) → FeedCard props
@@ -113,6 +134,7 @@ export function toMyRecordThumb(record: SpotRecordSummaryResponse): MyRecord {
       ? recordPhotoUrl(record.coverPhoto, 'thumbnail')
       : '/images/explore.png',
     date: toDot(record.visitedDate ?? record.createdAt),
+    bloomStage: record.bloomStage ?? undefined,
   }
 }
 

@@ -1,7 +1,10 @@
 import { describe, it, expect } from 'vitest'
-import { FLOWER_CATEGORIES, findFlowerImageByName } from './flower'
+import { FEED_FLOWERS, FLOWER_CATEGORIES, findFeedFlower, findFlowerImageByName } from './flower'
 import { CATEGORY_ICON } from './map'
-import { BloomCategory } from '@/api/facades/generated/peakdaApi.schemas'
+import {
+  BloomCategory,
+  CollectionFlowerResponseFlower,
+} from '@/api/facades/generated/peakdaApi.schemas'
 
 // 지도 필터 드로어가 쓰는 목록. Figma 필터 기준이라 API enum 의 부분집합이다.
 describe('constants/flower', () => {
@@ -87,5 +90,20 @@ describe('findFlowerImageByName', () => {
 
   it('필터 목록에 없는 식물은 undefined', () => {
     expect(findFlowerImageByName('튤립')).toBeUndefined()
+  })
+})
+
+// 피드 꽃 필터 시트(SCR-023c). 서버 19종과 종류가 같아야 고른 꽃이 그대로 API 로 나간다.
+describe('FEED_FLOWERS', () => {
+  it('서버 꽃 키 19종을 빠짐없이 한 번씩 담는다', () => {
+    expect(FEED_FLOWERS.map((f) => f.value).sort()).toEqual(
+      Object.values(CollectionFlowerResponseFlower).sort()
+    )
+  })
+
+  it('findFeedFlower 는 키로 찾고, 모르는 값이면 undefined', () => {
+    expect(findFeedFlower('MAPLE')?.label).toBe('단풍')
+    expect(findFeedFlower('ROSE')).toBeUndefined()
+    expect(findFeedFlower(null)).toBeUndefined()
   })
 })
