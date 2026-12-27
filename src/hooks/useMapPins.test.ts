@@ -38,8 +38,21 @@ class LatLng {
     return this.lng
   }
 }
+// 스케줄러 테스트는 화면 밖 준비분까지 등록 수를 센다. 실제 배치는 pinLayer.test.ts에서 검증한다.
+vi.mock('@/lib/kakao/pinLayer', () => ({
+  createPinLayer: () => ({
+    add(content: HTMLElement, position: LatLng) {
+      const pin = new Overlay({ content, position })
+      pin.setMap(true)
+      return () => pin.setMap(null)
+    },
+    flush() {},
+    sync() {},
+    destroy() {},
+  }),
+}))
 class Overlay {
-  constructor(public options: { content: HTMLElement }) {}
+  constructor(public options: { content: HTMLElement; position: LatLng }) {}
   setMap(value: unknown) {
     if (value) visible.add(this)
     else visible.delete(this)
@@ -89,7 +102,6 @@ beforeEach(() => {
   vi.stubGlobal('kakao', {
     maps: {
       LatLng,
-      CustomOverlay: Overlay,
       Point: class {
         constructor(
           public x: number,

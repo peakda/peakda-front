@@ -50,13 +50,14 @@ export function usePromotionalPins(
     const layer = document.createElement('div')
     layer.className = 'absolute top-0 left-0 z-10'
 
+    const preload = new Set<string>()
     const views = pins.flatMap((pin) => {
       const icon = PROMOTIONAL_PIN_ICON[pin.iconKey]
       if (!icon) return []
 
       // 레벨이 바뀌는 순간 이미지가 비어 보이지 않게 두 크기를 미리 받아 둔다.
-      new Image().src = icon.small
-      new Image().src = icon.large
+      preload.add(icon.small)
+      preload.add(icon.large)
 
       const image = document.createElement('img')
       image.alt = ''
@@ -91,6 +92,8 @@ export function usePromotionalPins(
       return [{ position, content, image, icon }]
     })
 
+    for (const src of preload) new Image().src = src
+
     // CustomOverlay 를 쓰지 않는다. 카카오는 화면에 새로 들어온 CustomOverlay 를 이동이 멈출 때 한꺼번에 붙이며
     // 하나마다 크기를 재서(강제 레이아웃), 핀이 수십 개면 손을 뗄 때마다 멈칫했다. 홍보 핀은 크기가 정해져 있어
     // 잴 필요가 없으므로 한 판에 모아 두고 좌표만 찍는다.
@@ -108,12 +111,13 @@ export function usePromotionalPins(
       const { y: height } = projection.containerPointFromCoords(bounds.getSouthWest())
       views.forEach(({ position, content }) => {
         const screen = projection.containerPointFromCoords(position)
-        content.hidden = screen.x < 0 || screen.y < 0 || screen.x > width || screen.y > height
-        if (content.hidden) return
+        const hidden = screen.x < 0 || screen.y < 0 || screen.x > width || screen.y > height
+        if (content.hidden !== hidden) content.hidden = hidden
+        if (hidden) return
 
         const { x, y } = projection.pointFromCoords(position)
-        content.style.left = `${x}px`
-        content.style.top = `${y}px`
+        if (content.style.left !== x + 'px') content.style.left = `${x}px`
+        if (content.style.top !== y + 'px') content.style.top = `${y}px`
       })
     }
     overlay.draw = placePins
@@ -128,7 +132,8 @@ export function usePromotionalPins(
       isLarge = next
       views.forEach(({ content, image, icon }) => {
         content.classList.toggle(LARGE_PIN_CLASS, next)
-        image.src = next ? icon.large : icon.small
+        const src = next ? icon.large : icon.small
+        if (image.getAttribute('src') !== src) image.src = src
       })
     }
     applyPinSize()

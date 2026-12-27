@@ -1,7 +1,7 @@
 ﻿'use client'
 
 import { Drawer as VaulDrawer } from 'vaul'
-import { useCallback, useState, useEffect } from 'react'
+import { memo, useCallback, useState, useEffect } from 'react'
 import dynamic from 'next/dynamic'
 import { useRouter } from 'next/navigation'
 import { useShallow } from 'zustand/react/shallow'
@@ -25,6 +25,9 @@ import { timingToStatus } from '@/lib/utils/timing'
 import { track, type FilterSurface } from '@/lib/analytics'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils/cn'
+
+// 스냅 높이 또는 다른 카드의 찜 상태가 바뀌어도 그대로인 행은 다시 그리지 않는다.
+const MemoPinList = memo(PinList)
 
 // 필터 시트와 날짜 선택 달력은 드로어 중 가장 무거운 두 덩어리인데, <Drawer /> 를 올리는
 // 화면 대부분은 이 둘을 열지 않는다(약관·기록 상세 등). 실제로 열 때 받아 온다.
@@ -94,7 +97,7 @@ export function Drawer() {
   // visibleSpotIds·mapCenter 는 지도 이동(idle)마다 새 값으로 발행된다. 구독하면 드로어가 닫혀
   // 있어도 팬할 때마다 다시 렌더되므로, 쓰는 순간(openPreviewList)에 getState() 로 읽는다.
   const isVisibleStale = useFilterStore((s) => s.isVisibleStale)
-  const draftVisibleCount = useFilterStore((s) => s.draftVisibleCount)
+  const draftVisibleCount = useFilterStore((s) => (type === 'filter' ? s.draftVisibleCount : 0))
   const applied = useFilterStore((s) => s.applied)
   const visibleAppliedFor = useFilterStore((s) => s.visibleAppliedFor)
   const applyDraft = useFilterStore((s) => s.applyDraft)
@@ -407,7 +410,7 @@ export function Drawer() {
                     if (e.key === 'Enter' || e.key === ' ') handleOpenSpot(pin.spotId, i)
                   }}
                 >
-                  <PinList {...pin} />
+                  <MemoPinList {...pin} />
                 </div>
               ))}
             </div>

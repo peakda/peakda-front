@@ -344,3 +344,23 @@ describe('usePromotionalPins', () => {
     expect(allPins()).toHaveLength(0)
   })
 })
+
+it('같은 아이콘은 한 번만 미리 받고 크기만 바뀌면 src를 다시 쓰지 않는다', async () => {
+  const preload = vi.fn()
+  vi.stubGlobal(
+    'Image',
+    class {
+      set src(value: string) {
+        preload(value)
+      }
+    }
+  )
+  await render([TREE, { ...TREE, id: 'second' }, SUNRISE, SHARK])
+  expect(preload).toHaveBeenCalledTimes(4)
+  const image = allPins()[0].querySelector('img')!
+  const setter = vi.spyOn(image, 'src', 'set')
+  zoomTo(3)
+  zoomTo(5)
+  expect(setter).not.toHaveBeenCalled()
+  setter.mockRestore()
+})
