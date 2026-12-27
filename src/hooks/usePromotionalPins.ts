@@ -59,7 +59,7 @@ export function usePromotionalPins(
 
       const image = document.createElement('img')
       image.alt = ''
-      image.className = 'block size-full max-w-none'
+      image.className = icon.imageClassName ?? 'block size-full max-w-none'
 
       const content = document.createElement('div')
       content.className = 'pointer-events-none relative size-15 origin-[50%_96%]'

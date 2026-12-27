@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import type { FestivalDetailResponse } from '@/api/facades/generated/peakdaApi.schemas'
 import { toFestivalJsonLd, toFestivalSeoDescription } from './festivalSeo'
+import { landmark, sunrise, tree } from '@/test/fixtures/landmark'
 
 const festival: FestivalDetailResponse = {
   festivalId: 4718,
@@ -20,6 +21,27 @@ const festival: FestivalDetailResponse = {
 const graph = (f: FestivalDetailResponse) => toFestivalJsonLd(f)['@graph']
 
 describe('lib/utils/festivalSeo', () => {
+  it('일출은 Place로 노출하고 기간·행사 상태를 만들지 않는다', () => {
+    const [place] = graph(sunrise)
+    expect(place).toMatchObject({ '@type': 'Place', name: sunrise.name })
+    expect(place).not.toHaveProperty('startDate')
+    expect(place).not.toHaveProperty('endDate')
+    expect(toFestivalSeoDescription({ ...sunrise, phase: 'ENDED' })).not.toContain('종료')
+  })
+
+  it('추정·미정 트리의 종료 상태를 숨기고 날짜에 추정 여부를 표시한다', () => {
+    const estimated = {
+      ...tree,
+      phase: 'ENDED' as const,
+      landmark: { ...landmark, endDateStatus: 'ESTIMATED' as const },
+    }
+    expect(toFestivalSeoDescription(estimated)).toContain('(추정)')
+    expect(toFestivalSeoDescription(estimated)).not.toMatch(/ · 종료$/)
+    expect(toFestivalSeoDescription({ ...tree, endsOn: null, phase: null })).toContain('종료 미정')
+    expect(graph(estimated)[0]).toMatchObject({ '@type': 'Place' })
+    expect(graph(estimated)[0]).not.toHaveProperty('endDate')
+  })
+
   describe('toFestivalSeoDescription', () => {
     it('기간 · 장소 · 진행 상태 순으로 잇는다', () => {
       expect(toFestivalSeoDescription(festival)).toBe(

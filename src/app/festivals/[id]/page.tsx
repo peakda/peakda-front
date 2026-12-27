@@ -7,6 +7,7 @@ import { isApiErrorStatus } from '@/lib/utils/apiError'
 import { toFestivalJsonLd, toFestivalSeoDescription } from '@/lib/utils/festivalSeo'
 import { toJsonLdScript } from '@/lib/utils/spotSeo'
 import { FestivalDetailClient } from './_components/FestivalDetailClient'
+import { LandmarkDetailClient } from '@/app/festivals/[id]/_components/LandmarkDetailClient'
 
 interface FestivalDetailPageProps {
   params: Promise<{ id: string }>
@@ -37,11 +38,12 @@ export async function generateMetadata({ params }: FestivalDetailPageProps): Pro
   const festival = await getFestival((await params).id)
   if (!festival) return {}
 
-  const title = `${festival.name} 일정·장소`
+  const title = `${festival.name} ${festival.kind === 'SUNRISE' ? '일출·관람 안내' : festival.kind === 'TREE' ? '점등·관람 안내' : '일정·장소'}`
   const description = toFestivalSeoDescription(festival)
   const path = `/festivals/${festival.festivalId}`
   // 대표 이미지는 CDN(cdn.peakda.com) 영구 URL 이라 공유 카드에 써도 깨지지 않는다.
-  const image = festival.editorial?.heroImageUrl ?? DEFAULT_OG_IMAGE
+  const image =
+    festival.landmark?.photoUrls[0] ?? festival.editorial?.heroImageUrl ?? DEFAULT_OG_IMAGE
 
   return {
     title: { absolute: `${title} | ${SITE_BRAND_NAME}` },
@@ -73,7 +75,11 @@ export default async function FestivalDetailPage({ params }: FestivalDetailPageP
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: toJsonLdScript(toFestivalJsonLd(festival)) }}
       />
-      <FestivalDetailClient festival={festival} />
+      {festival.kind === 'TREE' || festival.kind === 'SUNRISE' ? (
+        <LandmarkDetailClient festival={festival} />
+      ) : (
+        <FestivalDetailClient festival={festival} />
+      )}
     </>
   )
 }

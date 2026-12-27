@@ -33,6 +33,14 @@ const TREE: PromotionalMapPinResponse = {
   iconKey: 'TREE',
   linkUrl: '/festivals/12',
 }
+const SUNRISE: PromotionalMapPinResponse = {
+  id: 'SUNRISE_20886',
+  name: '일출 명소',
+  latitude: 33.3,
+  longitude: 126.8,
+  iconKey: 'SUNRISE',
+  linkUrl: '/festivals/20886',
+}
 let level: number
 const map = { getLevel: () => level } as kakao.maps.Map
 
@@ -110,6 +118,7 @@ describe('usePromotionalPins', () => {
     const content = onlyContent()
     expect(content.getAttribute('aria-label')).toBe('부산 북항')
     expect(content.querySelector('img')?.getAttribute('src')).toBe('/images/shark-pin.svg')
+    expect(content.querySelector('img')?.classList.contains('size-full')).toBe(true)
   })
 
   it('레벨 3 이하는 개별 핀 크기와 기본 이미지로 그린다', async () => {
@@ -201,6 +210,56 @@ describe('usePromotionalPins', () => {
     expect(mocks.browserOpen).not.toHaveBeenCalled()
     expect(window.open).not.toHaveBeenCalled()
     expect(mocks.track).toHaveBeenCalledWith('map_promo_pin_click', { pin_id: 'TREE_12' })
+  })
+
+  it.each([false, true])(
+    'SUNRISE 핀은 응답 좌표에 표시하고 앱 안의 상세로 이동한다 (native=%s)',
+    async (native) => {
+      mocks.isNativeApp.mockReturnValue(native)
+      await render([SUNRISE])
+
+      const content = onlyContent()
+      expect([...visible][0].options.position).toEqual({
+        lat: SUNRISE.latitude,
+        lng: SUNRISE.longitude,
+      })
+      expect(content.getAttribute('aria-label')).toBe(SUNRISE.name)
+      expect(content.querySelector('img')?.getAttribute('src')).toBe('/images/sunrise-pin.svg')
+      expect(content.querySelector('img')?.classList.contains('h-auto')).toBe(true)
+      expect(content.querySelector('img')?.classList.contains('w-full')).toBe(true)
+      content.click()
+
+      expect(mocks.router.push).toHaveBeenCalledWith('/festivals/20886')
+      expect(mocks.browserOpen).not.toHaveBeenCalled()
+      expect(window.open).not.toHaveBeenCalled()
+      expect(mocks.track).toHaveBeenCalledWith('map_promo_pin_click', { pin_id: SUNRISE.id })
+    }
+  )
+
+  it('SUNRISE 핀은 줌에 따라 크기를 바꿔도 벡터 아이콘을 유지한다', async () => {
+    await render([SUNRISE])
+    const content = onlyContent()
+    expect(content.classList.contains('scale-140')).toBe(false)
+
+    zoomTo(4)
+    expect(content.classList.contains('scale-140')).toBe(true)
+    expect(content.querySelector('img')?.getAttribute('src')).toBe('/images/sunrise-pin.svg')
+    expect(content.querySelector('img')?.classList.contains('h-auto')).toBe(true)
+
+    zoomTo(3)
+    expect(content.classList.contains('scale-140')).toBe(false)
+    expect(visible.size).toBe(1)
+  })
+
+  it('서로 다른 핀이 섞인 응답에서도 SUNRISE 핀을 함께 표시한다', async () => {
+    await render([SHARK, TREE, SUNRISE])
+
+    expect(visible.size).toBe(3)
+    expect([...visible].map(({ options }) => options.content.getAttribute('aria-label'))).toEqual([
+      SHARK.name,
+      TREE.name,
+      SUNRISE.name,
+    ])
   })
 
   it("'//' 로 시작하는 주소는 내부 경로로 보지 않고 새 창으로 연다", async () => {
