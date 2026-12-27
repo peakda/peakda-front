@@ -26,6 +26,7 @@ function fakeSdkExecuted() {
       LatLng: class {},
       MapTypeId: { ROADMAP: 1 },
       CustomOverlay: class {},
+      AbstractOverlay: class {},
       event: {},
     })
     callbacks.splice(0).forEach((callback) => callback())

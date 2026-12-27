@@ -41,27 +41,63 @@ const SUNRISE: PromotionalMapPinResponse = {
   iconKey: 'SUNRISE',
   linkUrl: '/festivals/20886',
 }
-let level: number
-const map = { getLevel: () => level } as kakao.maps.Map
 
-interface OverlayOptions {
-  content: HTMLElement
-  position: { lat: number; lng: number }
+interface Coords {
+  lat: number
+  lng: number
 }
+const KOREA = { south: 33, west: 126, north: 38, east: 130 }
+
+let level: number
+let screen: typeof KOREA
+// 오버레이 판에서 좌표 1도가 차지하는 px. 줌이 바뀌면 달라진다.
+let pxPerDegree: number
+const map = {
+  getLevel: () => level,
+  getBounds: () => ({
+    getSouthWest: () => ({ lat: screen.south, lng: screen.west }),
+    getNorthEast: () => ({ lat: screen.north, lng: screen.east }),
+  }),
+  getProjection: () => ({
+    containerPointFromCoords: ({ lat, lng }: Coords) => ({
+      x: lng - screen.west,
+      y: screen.north - lat,
+    }),
+    pointFromCoords: ({ lat, lng }: Coords) => ({ x: lng * pxPerDegree, y: -lat * pxPerDegree }),
+  }),
+} as unknown as kakao.maps.Map
 
 let root: Root
-let visible: Set<Overlay>
-let zoomListeners: Set<() => void>
+let pane: HTMLElement
+let overlays: Set<Overlay>
+let listeners: Map<string, Set<() => void>>
+const fire = (type: string) => listeners.get(type)?.forEach((listener) => listener())
+const listenerCount = () => [...listeners.values()].reduce((sum, { size }) => sum + size, 0)
+// 카카오는 줌이 끝나면 오버레이를 다시 그린 뒤 zoom_changed → idle 순으로 알린다.
 const zoomTo = (next: number) => {
   level = next
-  zoomListeners.forEach((listener) => listener())
+  overlays.forEach((overlay) => overlay.draw())
+  fire('zoom_changed')
+  fire('idle')
 }
 
+// 카카오는 setMap(map) 에서 onAdd → draw 를, setMap(null) 에서 onRemove 를 부른다.
 class Overlay {
-  constructor(public options: OverlayOptions) {}
+  onAdd() {}
+  draw() {}
+  onRemove() {}
   setMap(value: unknown) {
-    if (value) visible.add(this)
-    else visible.delete(this)
+    if (!value) {
+      overlays.delete(this)
+      this.onRemove()
+      return
+    }
+    overlays.add(this)
+    this.onAdd()
+    this.draw()
+  }
+  getPanels() {
+    return { overlayLayer: pane }
   }
 }
 
@@ -71,16 +107,24 @@ function Component({ pins }: { pins: PromotionalMapPinResponse[] | undefined }) 
 }
 const render = (pins: PromotionalMapPinResponse[] | undefined) =>
   act(async () => root.render(h(Component, { pins })))
+const allPins = () => [...pane.querySelectorAll<HTMLElement>('[role="button"]')]
+const shownNames = () =>
+  allPins()
+    .filter((pin) => !pin.hidden)
+    .map((pin) => pin.getAttribute('aria-label'))
 const onlyContent = () => {
-  expect(visible.size).toBe(1)
-  return [...visible][0].options.content
+  expect(shownNames()).toHaveLength(1)
+  return allPins()[0]
 }
 
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
-  visible = new Set()
-  zoomListeners = new Set()
+  pane = document.createElement('div')
+  overlays = new Set()
+  listeners = new Map()
   level = 3
+  screen = KOREA
+  pxPerDegree = 1
   mocks.isNativeApp.mockReturnValue(false)
   mocks.browserOpen.mockClear()
   mocks.track.mockClear()
@@ -88,12 +132,12 @@ beforeEach(() => {
   vi.stubGlobal('open', vi.fn())
   vi.stubGlobal('kakao', {
     maps: {
-      CustomOverlay: Overlay,
+      AbstractOverlay: Overlay,
       event: {
-        addListener: (_target: object, _type: string, handler: () => void) =>
-          zoomListeners.add(handler),
-        removeListener: (_target: object, _type: string, handler: () => void) =>
-          zoomListeners.delete(handler),
+        addListener: (_target: object, type: string, handler: () => void) =>
+          listeners.set(type, (listeners.get(type) ?? new Set()).add(handler)),
+        removeListener: (_target: object, type: string, handler: () => void) =>
+          listeners.get(type)?.delete(handler),
       },
       LatLng: class {
         constructor(
@@ -114,8 +158,9 @@ describe('usePromotionalPins', () => {
   it('SHARK 핀을 응답 좌표에 상어 아이콘과 이름표로 그린다', async () => {
     await render([SHARK])
 
-    expect([...visible][0].options.position).toEqual({ lat: 35.11, lng: 129.04 })
     const content = onlyContent()
+    expect(content.style.left).toBe('129.04px')
+    expect(content.style.top).toBe('-35.11px')
     expect(content.getAttribute('aria-label')).toBe('부산 북항')
     expect(content.querySelector('img')?.getAttribute('src')).toBe('/images/shark-pin.svg')
     expect(content.querySelector('img')?.classList.contains('size-full')).toBe(true)
@@ -151,12 +196,34 @@ describe('usePromotionalPins', () => {
     expect(content.querySelector('img')?.getAttribute('src')).toBe('/images/shark-pin.svg')
   })
 
-  it('핀을 내리면 줌 리스너도 해제한다', async () => {
+  it('줌으로 배율이 바뀌면 새 위치로 옮긴다', async () => {
     await render([SHARK])
-    expect(zoomListeners.size).toBe(1)
+
+    pxPerDegree = 2
+    zoomTo(2)
+    expect(onlyContent().style.left).toBe('258.08px')
+    expect(onlyContent().style.top).toBe('-70.22px')
+  })
+
+  it('화면 밖 핀은 감추고, 이동이 멈추면 새 화면에 맞춘다', async () => {
+    screen = { ...KOREA, east: 128 }
+    await render([SHARK, TREE])
+    expect(shownNames()).toEqual([TREE.name])
+
+    screen = { ...KOREA, west: 128 }
+    fire('bounds_changed') // 드래그 중에는 건드리지 않는다
+    expect(shownNames()).toEqual([TREE.name])
+    fire('idle')
+    expect(shownNames()).toEqual([SHARK.name])
+  })
+
+  it('핀을 내리면 지도 리스너도 해제한다', async () => {
+    await render([SHARK])
+    expect(listenerCount()).toBeGreaterThan(0)
 
     await act(async () => root.render(h(Component, { pins: undefined })))
-    expect(zoomListeners.size).toBe(0)
+    expect(listenerCount()).toBe(0)
+    expect(allPins()).toHaveLength(0)
   })
 
   it('투명 여백은 탭을 흘려보내고 보이는 원과 꼬리만 눌린다', async () => {
@@ -219,10 +286,8 @@ describe('usePromotionalPins', () => {
       await render([SUNRISE])
 
       const content = onlyContent()
-      expect([...visible][0].options.position).toEqual({
-        lat: SUNRISE.latitude,
-        lng: SUNRISE.longitude,
-      })
+      expect(content.style.left).toBe(`${SUNRISE.longitude}px`)
+      expect(content.style.top).toBe(`${-SUNRISE.latitude}px`)
       expect(content.getAttribute('aria-label')).toBe(SUNRISE.name)
       expect(content.querySelector('img')?.getAttribute('src')).toBe('/images/sunrise-pin.webp')
       expect(content.querySelector('img')?.classList.contains('h-auto')).toBe(true)
@@ -236,7 +301,7 @@ describe('usePromotionalPins', () => {
     }
   )
 
-  it('SUNRISE 핀은 줌에 따라 크기를 바꿔도 벡터 아이콘을 유지한다', async () => {
+  it('SUNRISE 핀은 줌에 따라 크기를 바꿔도 같은 이미지와 비율을 유지한다', async () => {
     await render([SUNRISE])
     const content = onlyContent()
     expect(content.classList.contains('scale-140')).toBe(false)
@@ -248,18 +313,13 @@ describe('usePromotionalPins', () => {
 
     zoomTo(3)
     expect(content.classList.contains('scale-140')).toBe(false)
-    expect(visible.size).toBe(1)
+    expect(allPins()).toHaveLength(1)
   })
 
   it('서로 다른 핀이 섞인 응답에서도 SUNRISE 핀을 함께 표시한다', async () => {
     await render([SHARK, TREE, SUNRISE])
 
-    expect(visible.size).toBe(3)
-    expect([...visible].map(({ options }) => options.content.getAttribute('aria-label'))).toEqual([
-      SHARK.name,
-      TREE.name,
-      SUNRISE.name,
-    ])
+    expect(shownNames()).toEqual([SHARK.name, TREE.name, SUNRISE.name])
   })
 
   it("'//' 로 시작하는 주소는 내부 경로로 보지 않고 새 창으로 연다", async () => {
@@ -273,14 +333,14 @@ describe('usePromotionalPins', () => {
   it('모르는 iconKey 는 그리지 않는다', async () => {
     await render([{ ...SHARK, iconKey: 'WHALE' }])
 
-    expect(visible.size).toBe(0)
+    expect(allPins()).toHaveLength(0)
   })
 
   it('응답에서 핀이 빠지면(다른 권역) 지도에서 내린다', async () => {
     await render([SHARK])
-    expect(visible.size).toBe(1)
+    expect(allPins()).toHaveLength(1)
 
     await render([])
-    expect(visible.size).toBe(0)
+    expect(allPins()).toHaveLength(0)
   })
 })
