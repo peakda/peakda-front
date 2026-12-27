@@ -1,7 +1,7 @@
 ﻿'use client'
 
 import { Drawer as VaulDrawer } from 'vaul'
-import { useCallback, useState, useEffect } from 'react'
+import { memo, useCallback, useState, useEffect } from 'react'
 import dynamic from 'next/dynamic'
 import { useRouter } from 'next/navigation'
 import { useShallow } from 'zustand/react/shallow'
@@ -25,6 +25,9 @@ import { timingToStatus } from '@/lib/utils/timing'
 import { track, type FilterSurface } from '@/lib/analytics'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils/cn'
+
+// 스냅 높이 또는 다른 카드의 찜 상태가 바뀌어도 그대로인 행은 다시 그리지 않는다.
+const MemoPinList = memo(PinList)
 
 // 필터 시트와 날짜 선택 달력은 드로어 중 가장 무거운 두 덩어리인데, <Drawer /> 를 올리는
 // 화면 대부분은 이 둘을 열지 않는다(약관·기록 상세 등). 실제로 열 때 받아 온다.
@@ -398,13 +401,7 @@ export function Drawer() {
             >
               {pinListData.map((pin, i) => (
                 <div
-                  key={(pin.spotId ?? 'fallback') + '-' + i}
-                  // 긴 목록은 화면 밖 레이아웃·페인트만 건너뛴다. 키보드 탐색과 찜 상태를 위해 DOM은 유지한다.
-                  style={
-                    pinListData.length > 30
-                      ? { contentVisibility: 'auto', containIntrinsicBlockSize: 'auto 220px' }
-                      : undefined
-                  }
+                  key={i}
                   role="button"
                   tabIndex={0}
                   className={pin.spotId != null ? 'cursor-pointer' : undefined}
@@ -413,7 +410,7 @@ export function Drawer() {
                     if (e.key === 'Enter' || e.key === ' ') handleOpenSpot(pin.spotId, i)
                   }}
                 >
-                  <PinList {...pin} />
+                  <MemoPinList {...pin} />
                 </div>
               ))}
             </div>

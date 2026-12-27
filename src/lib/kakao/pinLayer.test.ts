@@ -23,10 +23,7 @@ it('개화 핀은 같은 판에 붙이고 앵커·화면 경계·줌·삭제를 
   vi.stubGlobal('kakao', { maps: { AbstractOverlay: Overlay } })
   let scale = 1
   const map = {
-    getBounds: () => ({
-      getNorthEast: () => ({ x: 390, y: 0 }),
-      getSouthWest: () => ({ x: 0, y: 844 }),
-    }),
+    getNode: () => ({ clientWidth: 390, clientHeight: 844 }),
     getProjection: () => ({
       containerPointFromCoords: (p: unknown) => p,
       pointFromCoords: ({ x, y }: kakao.maps.Point) => ({ x: x * scale, y: y * scale }),
@@ -61,6 +58,17 @@ it('개화 핀은 같은 판에 붙이고 앵커·화면 경계·줌·삭제를 
   expect(second.hidden).toBe(false)
   expect(second.style.left).toBe('10px')
   expect(second.style.marginLeft).toBe('-28px')
+  for (const [x, y, hidden] of [
+    [0, 0, false],
+    [389, 843, false],
+    [390, 843, true],
+    [389, 844, true],
+    [0, -1, true],
+  ] as const) {
+    Object.assign(q, { x, y })
+    layer.sync()
+    expect(second.hidden).toBe(hidden)
+  }
   scale = 2
   redraw()
   expect(first.style.left).toBe('260px')
