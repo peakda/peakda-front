@@ -5,12 +5,15 @@ import { IconBtn } from '@/components/ui/button/IconBtn'
 import { SectionHeader } from '@/app/my/_components/SectionHeader'
 import { MyFeed } from '@/app/my/_components/MyFeed'
 import { myRecordsHref } from '@/lib/utils/myRecords'
+import type { BLOOM_LABEL } from '@/lib/utils/spotRecordToFeed'
 
 export interface MyRecord {
   id: number
   image: string
   date: string
   isPopular?: boolean
+  // 기록자가 고른 상태. my_feed 썸네일 오른쪽 위 뱃지(기획 답변 4-1)
+  bloomStage?: keyof typeof BLOOM_LABEL
 }
 
 interface Props {

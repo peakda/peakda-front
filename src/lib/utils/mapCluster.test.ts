@@ -67,7 +67,7 @@ describe('clusterSlices', () => {
     ])
   })
 
-  it('개수가 같으면 만개 > 피기시작 > 늦었다 > 개화전 순으로 둔다', () => {
+  it('개수가 같으면 절정 > 피기 시작 > 늦었다 > 개화전 순으로 둔다', () => {
     expect(slices(['Before', 'End', 'Start', 'Peak'])).toEqual([
       { stage: 'Peak', count: 1 },
       { stage: 'Start', count: 1 },
@@ -76,7 +76,7 @@ describe('clusterSlices', () => {
     ])
   })
 
-  it('5-3-3-1 이면 동률인 피기시작(3)이 개화전(3)보다 앞에 온다', () => {
+  it('5-3-3-1 이면 동률인 피기 시작(3)이 개화전(3)보다 앞에 온다', () => {
     const stages: Stage[] = [
       ...Array<Stage>(5).fill('Peak'),
       ...Array<Stage>(3).fill('Start'),

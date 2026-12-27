@@ -56,14 +56,14 @@ export function SpotBloomSummary({
 
       {calendar ? (
         <section key="calendar" className="mx-4 flex flex-col gap-2">
-          <h2 className="text-text-primary text-base font-semibold">올해 만개 시기</h2>
+          <h2 className="text-text-primary text-base font-semibold">올해 절정 시기</h2>
           <div className="flex items-center justify-between gap-2 rounded-xl bg-green-50 px-4 py-3">
             <span className="text-sm font-semibold text-green-600">{peakHeadline(calendar)}</span>
             {period && <span className="text-sm font-medium text-green-500">{period}</span>}
           </div>
           {calendar.peakDurationDays ? (
             <span className="text-text-tertiary text-xs">
-              만개 지속 {calendar.peakDurationDays}일
+              절정 지속 {calendar.peakDurationDays}일
             </span>
           ) : null}
         </section>
@@ -75,7 +75,7 @@ export function SpotBloomSummary({
         calendarParams &&
         isPending && (
           <section key="calendar-placeholder" aria-busy="true" className="mx-4 flex flex-col gap-2">
-            <h2 className="text-text-primary text-base font-semibold">올해 만개 시기</h2>
+            <h2 className="text-text-primary text-base font-semibold">올해 절정 시기</h2>
             <div className="h-11 animate-pulse rounded-xl bg-green-50" />
             <div className="h-4 w-20 animate-pulse rounded bg-gray-100" />
           </section>

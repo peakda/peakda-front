@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type {
-  PhotoEntry,
-  SpotRecordSummaryResponse,
-} from '@/api/facades/generated/peakdaApi.schemas'
+import type { PhotoEntry, SpotRecordSummaryResponse } from '@/api/facades/generated/peakdaApi.schemas'
 import { toFeedCardProps, toMyRecordThumb } from '@/lib/utils/spotRecordToFeed'
 
 const PLACEHOLDER = '/images/explore.png'

@@ -17,7 +17,7 @@ export const STAGE_LABEL: Record<Stage, string> = {
   Before: '개화 전',
   Early: '이르다',
   Start: '개화 시작',
-  Peak: '만개',
+  Peak: '절정',
   End: '개화 종료',
 }
 

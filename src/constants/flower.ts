@@ -1,4 +1,7 @@
-import type { BloomSlotCategory } from '@/api/facades/generated/peakdaApi.schemas'
+import type {
+  BloomSlotCategory,
+  CollectionFlowerResponseFlower,
+} from '@/api/facades/generated/peakdaApi.schemas'
 import { CATEGORY_ICON } from '@/constants/map'
 
 export type FlowerSeason = 'SPRING' | 'SUMMER' | 'FALL'
@@ -61,4 +64,68 @@ const FLOWER_IMAGE_BY_NAME = new Map(
  */
 export function findFlowerImageByName(name: string): string | undefined {
   return FLOWER_IMAGE_BY_NAME.get(normalizeFlowerName(name))
+}
+
+export interface FeedFlowerMeta {
+  value: CollectionFlowerResponseFlower
+  label: string
+  image: string
+}
+
+/**
+ * 피드 꽃 필터 19종 (SCR-023c '식물 종류' 시트). 순서·이름은 Figma 를 따른다 — 계절 순 고정이라 칩 위치가 바뀌지 않는다.
+ * 서버 `/api/collection/flowers` 와 종류·이름은 같고 국화 자리만 다르다(서버는 억새 다음). 꽃이 늘면 그래픽도 필요해 여기서 함께 관리한다.
+ *
+ * 핑크뮬리는 지도 핀(CATEGORY_ICON)이 아직 코스모스 그림을 빌려 쓰므로 전용 그래픽을 따로 가리킨다.
+ */
+export const FEED_FLOWERS: FeedFlowerMeta[] = [
+  { value: 'PLUM', label: '매화', image: CATEGORY_ICON.PLUM },
+  { value: 'CHERRY', label: '벚꽃', image: CATEGORY_ICON.CHERRY },
+  { value: 'FORSYTHIA', label: '개나리', image: CATEGORY_ICON.FORSYTHIA },
+  { value: 'AZALEA_KR', label: '진달래', image: CATEGORY_ICON.AZALEA_KR },
+  { value: 'AZALEA', label: '철쭉', image: CATEGORY_ICON.AZALEA },
+  { value: 'CANOLA', label: '유채꽃', image: CATEGORY_ICON.CANOLA },
+  { value: 'TULIP', label: '튤립', image: '/flowers/tulip.webp' },
+  { value: 'HYDRANGEA', label: '수국', image: CATEGORY_ICON.HYDRANGEA },
+  { value: 'LOTUS', label: '연꽃', image: CATEGORY_ICON.LOTUS },
+  { value: 'SUNFLOWER', label: '해바라기', image: CATEGORY_ICON.SUNFLOWER },
+  { value: 'BUCKWHEAT', label: '메밀꽃', image: '/flowers/buckwheat.webp' },
+  { value: 'CHRYSANTHEMUM', label: '국화', image: CATEGORY_ICON.CHRYSANTHEMUM },
+  { value: 'COSMOS', label: '코스모스', image: CATEGORY_ICON.COSMOS },
+  { value: 'PINK_MUHLY', label: '핑크뮬리', image: '/flowers/pink-muhly.webp' },
+  { value: 'SILVERGRASS', label: '억새', image: CATEGORY_ICON.SILVERGRASS },
+  { value: 'MAPLE', label: '단풍', image: CATEGORY_ICON.MAPLE },
+  { value: 'GINKGO', label: '은행나무', image: '/flowers/ginkgo.webp' },
+  { value: 'CAMELLIA', label: '동백꽃', image: CATEGORY_ICON.CAMELLIA },
+  { value: 'CHRISTMAS_TREE', label: '트리 명소', image: '/flowers/christmas-tree.webp' },
+]
+
+/**
+ * 도감 수집 칸 바탕 (SCR-024, Flower_tint/{꽃} = Flower_colors 25%). Tailwind 가 찾도록 클래스 전체를 적는다.
+ * 연한 색은 따로 저장하지 않고 강조색에 /25 를 붙여 계산한다 — 강조색만 바꾸면 함께 바뀐다(기획 답변 2026-12-11).
+ */
+export const FLOWER_TINT: Record<CollectionFlowerResponseFlower, string> = {
+  PLUM: 'bg-flower-plum/25',
+  CHERRY: 'bg-flower-cherry/25',
+  FORSYTHIA: 'bg-flower-forsythia/25',
+  AZALEA_KR: 'bg-flower-azalea/25',
+  AZALEA: 'bg-flower-royal-azalea/25',
+  CANOLA: 'bg-flower-canola/25',
+  TULIP: 'bg-pink-500/25',
+  HYDRANGEA: 'bg-flower-hydrangea/25',
+  LOTUS: 'bg-flower-lotus/25',
+  SUNFLOWER: 'bg-flower-sunflower/25',
+  BUCKWHEAT: 'bg-flower-buckwheat/25',
+  COSMOS: 'bg-flower-cosmos/25',
+  PINK_MUHLY: 'bg-flower-pink-muhly/25',
+  SILVERGRASS: 'bg-flower-pampas-grass/25',
+  CHRYSANTHEMUM: 'bg-flower-chrysanthemum/25',
+  MAPLE: 'bg-flower-autumn-maple/25',
+  GINKGO: 'bg-flower-ginkgo/25',
+  CAMELLIA: 'bg-flower-camellia/25',
+  CHRISTMAS_TREE: 'bg-flower-christmas-tree/25',
+}
+
+export function findFeedFlower(value: string | null): FeedFlowerMeta | undefined {
+  return FEED_FLOWERS.find((flower) => flower.value === value)
 }

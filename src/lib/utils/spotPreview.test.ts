@@ -32,7 +32,7 @@ describe('lib/utils/spotPreview', () => {
           title: '남산',
           location: '서울 중구 남산공원길',
           description: '벚꽃',
-          tagText: '만개',
+          tagText: '절정',
           badges: [{ label: '벚꽃', icon: '/flowers/cherry-blossom.webp' }],
           isFavorite: false,
           notifyEnabled: false,
@@ -90,7 +90,7 @@ describe('lib/utils/spotPreview', () => {
         { category: 'MAPLE', displayName: '단풍', status: 'PEAK' },
         { category: 'COSMOS', displayName: '코스모스', status: 'STARTED' },
       ]
-      expect(toPinListItems([item({ badges })])[0].tagText).toBe('만개')
+      expect(toPinListItems([item({ badges })])[0].tagText).toBe('절정')
     })
 
     it('상태 라벨은 지도 핀과 같은 표기를 쓴다', () => {

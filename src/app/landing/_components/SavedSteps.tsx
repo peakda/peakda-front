@@ -11,21 +11,21 @@ const STEPS = [
     label: '01 마음에 드는 곳 찜하기',
     hint: '명소 화면에서 하트를 눌러요.',
     eyebrow: '이번 주, 어디가 좋을까요?',
-    lead: '준비중·피기시작·만개,',
+    lead: '준비중·피기 시작·절정,',
     highlight: '세 단계로 바로 확인해요',
     image: '/images/landing/phone-save.webp',
-    alt: '피크다 명소 상세 화면 — 하트를 눌러 찜하고 올해 만개 시기를 확인한다',
+    alt: '피크다 명소 상세 화면 — 하트를 눌러 찜하고 올해 절정 시기를 확인한다',
     caption: '명소 상세 화면에서 하트를 눌러 찜해두세요.',
   },
   {
-    label: '02 만개 알림 켜기',
-    hint: '찜한 명소의 만개 소식을 받아요.',
+    label: '02 절정 알림 켜기',
+    hint: '찜한 명소의 절정 소식을 받아요.',
     eyebrow: '찜만 해둬도, 놓치지 않아요',
-    lead: '만개 예상 시기,',
+    lead: '절정 예상 시기,',
     highlight: '미리 알려드릴게요',
     image: '/images/landing/phone-alert.webp',
-    alt: '찜 목록 추가 안내와 만개 7일 전 푸시 알림 설정 화면',
-    caption: '찜한 명소의 만개 알림을 켤 수 있어요.',
+    alt: '찜 목록 추가 안내와 절정 7일 전 푸시 알림 설정 화면',
+    caption: '찜한 명소의 절정 알림을 켤 수 있어요.',
   },
 ]
 
@@ -91,12 +91,12 @@ export const SavedSteps = () => {
             <h2 className="text-landing-ink text-3xl leading-[1.55] font-bold md:text-[40px]">
               가고 싶은 곳은 찜.
               <br />
-              만개 소식은 알림으로.
+              절정 소식은 알림으로.
             </h2>
             <p className="text-landing-muted text-[15px] leading-[1.55] md:text-[17px]">
               가보고 싶은 곳을 찾았다면 하트를 눌러두세요.
               <br />
-              찜한 곳은 모아보고, 만개 알림도 받을 수 있어요.
+              찜한 곳은 모아보고, 절정 알림도 받을 수 있어요.
             </p>
             <ol className="flex flex-col gap-4">
               {STEPS.map((step, index) => (

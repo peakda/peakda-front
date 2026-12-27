@@ -130,10 +130,10 @@
   /* flower → Tailwind: bg-flower-plum, text-flower-cherry 등 */
   --color-flower-plum: #ff7f92;
   --color-flower-forsythia: #ffd63a;
-  --color-flower-azalea: #e82a78;
+  --color-flower-azalea: #ff6fa0;
   --color-flower-cherry: #ffa8b4;
   --color-flower-canola: #ffe87a;
-  --color-flower-royal-azalea: #dc3f62;
+  --color-flower-royal-azalea: #e82a78;
   --color-flower-hydrangea: #97caff;
   --color-flower-lotus: #ffcfd6;
   --color-flower-cosmos: #f07088;
@@ -141,6 +141,12 @@
   --color-flower-pampas-grass: #c2aa8a;
   --color-flower-autumn-maple: #f0603a;
   --color-flower-camellia: #c8202a;
+  /* 도감 수집 칸 바탕(Flower_tint)용 — 지도·뱃지에서는 아직 쓰지 않는다 */
+  --color-flower-sunflower: #ffb800;
+  --color-flower-buckwheat: #a0b884;
+  --color-flower-chrysanthemum: #f9bc5a;
+  --color-flower-ginkgo: #e0a800;
+  --color-flower-christmas-tree: #8dc468;
 
   /* 랜딩(Visual story 시안) 전용 — Figma 변수가 아닌 hex 라 랜딩에서만 쓴다 */
   --color-landing-ink: #202c1c;
@@ -331,10 +337,10 @@
   /* ── PEAKDA Flower Colors (13종 사용) ── */
   --flower-plum: #ff7f92; /* 매화 */
   --flower-forsythia: #ffd63a; /* 개나리 */
-  --flower-azalea: #e82a78; /* 진달래 */
+  --flower-azalea: #ff6fa0; /* 진달래 */
   --flower-cherry: #ffa8b4; /* 벚꽃 */
   --flower-canola: #ffe87a; /* 유채 */
-  --flower-royal-azalea: #dc3f62; /* 철쭉 */
+  --flower-royal-azalea: #e82a78; /* 철쭉 */
   --flower-hydrangea: #97caff; /* 수국 */
   --flower-lotus: #ffcfd6; /* 연꽃 */
   --flower-cosmos: #f07088; /* 코스모스 */
@@ -383,7 +389,21 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: #ff7f92;
-  --border-primary: #f0f2f5;
+
+  /* PEAKDA Semantic — Figma Main UI 변수 Dark 모드 값(SCR-023a 기록 시트에서 확인, 2026-12-14).
+     semantic 토큰은 @theme inline 이라 .dark 안에서는 아래 값으로 칠해진다. 꽃 색은 Light·Dark 같음. */
+  --bg-primary: #2c313a;
+  --bg-secondary: #1a1d24;
+  --bg-tertiary: #363d4a;
+  --bg-quaternary-80: rgba(26, 29, 36, 0.8);
+  --text-primary: #ffffff;
+  --text-secondary: #a8b0bc;
+  --text-tertiary: #8c95a4;
+  --text-primary-inverse: #f8f9fb;
+  --icon-secondary: #a8b0bc;
+  --icon-tertiary: #8c95a4;
+  --icon-quaternary: #6a7382;
+  --border-primary: #363d4a;
 }
 
 @layer base {
@@ -402,6 +422,11 @@
   [role='button']:not(:disabled) {
     cursor: pointer;
   }
+}
+
+/* 릴스형 피드(SCR-023) — 창 스크롤을 카드 한 장씩 스냅한다. 카드는 snap-start snap-always(FeedPostCard). */
+html:has([data-feed-reels]) {
+  scroll-snap-type: y mandatory;
 }
 
 /* 랜딩 스크롤 등장 — Reveal(data-reveal)이 화면에 들어오면 data-shown 이 붙고 안쪽 .reveal-item 이 떠오른다.

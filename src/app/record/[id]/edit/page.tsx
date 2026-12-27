@@ -23,7 +23,7 @@ import { readPhotoExif } from '@/lib/utils/photoExif'
 import { loadAppSettings } from '@/lib/utils/appSettings'
 import { track } from '@/lib/analytics'
 import { getApiErrorCode } from '@/lib/utils/apiError'
-import { INVALID_CONTENT_LINK_CODE, normalizeContentLinkUrl } from '@/lib/utils/contentLink'
+import { toLinkErrorMessage, toRecordLinks, toUpdateLinkFields } from '@/lib/utils/contentLink'
 import type {
   SpotRecordResponse,
   UpdateSpotRecordRequest,
@@ -89,7 +89,7 @@ function RecordEditForm({ record }: { record: SpotRecordResponse }) {
   )
   const [selectedStatus, setSelectedStatus] = useState<BloomStage | ''>(record.bloomStage ?? '')
   const [memo, setMemo] = useState(record.memo ?? '')
-  const [contentLink, setContentLink] = useState(record.contentLink?.url ?? '')
+  const [links, setLinks] = useState(() => toRecordLinks(record))
   const [selectedPlantIds, setSelectedPlantIds] = useState<number[]>(record.plants.map((p) => p.id))
   const [plantDrawerOpen, setPlantDrawerOpen] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -168,8 +168,7 @@ function RecordEditForm({ record }: { record: SpotRecordResponse }) {
       const payload: UpdateSpotRecordRequest = {
         visitedDate: date ? date.replaceAll('.', '-') : null,
         memo,
-        // 수정은 빠지면 유지, '' 이면 삭제, URL 이면 교체다. 화면 값 그대로 반영되도록 항상 보낸다.
-        contentLinkUrl: normalizeContentLinkUrl(contentLink) ?? '',
+        ...toUpdateLinkFields(links),
         photoKeys,
         // 묻지 않은 값은 빼서 서버에 저장된 그대로 둔다.
         ...(bloomInput !== 'NONE' && { plantIds: selectedPlantIds }),
@@ -180,11 +179,7 @@ function RecordEditForm({ record }: { record: SpotRecordResponse }) {
       router.push(`/record/${record.id}`)
     } catch (err) {
       console.error(err)
-      toast.error(
-        getApiErrorCode(err) === INVALID_CONTENT_LINK_CODE
-          ? '관련 콘텐츠 링크를 확인해주세요'
-          : '기록 수정에 실패했어요'
-      )
+      toast.error(toLinkErrorMessage(getApiErrorCode(err)) ?? '기록 수정에 실패했어요')
     }
   }
 
@@ -201,8 +196,8 @@ function RecordEditForm({ record }: { record: SpotRecordResponse }) {
         onSelectStatus={(value) => setSelectedStatus(value || (record.bloomStage ?? ''))}
         memo={memo}
         onMemoChange={setMemo}
-        contentLink={contentLink}
-        onContentLinkChange={setContentLink}
+        links={links}
+        onLinksChange={setLinks}
         isSubmitting={isSubmitting}
         onPublish={handleSave}
         plantDrawerOpen={plantDrawerOpen}
