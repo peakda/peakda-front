@@ -35,7 +35,14 @@ export const getKakaoMapSdkBootstrap = (appKey: string) => `(function () {
  */
 export const isKakaoMapEngineReady = () => {
   const maps = window.kakao?.maps
-  return Boolean(maps?.Map && maps.LatLng && maps.MapTypeId && maps.CustomOverlay && maps.event)
+  return Boolean(
+    maps?.Map &&
+    maps.LatLng &&
+    maps.MapTypeId &&
+    maps.CustomOverlay &&
+    maps.AbstractOverlay &&
+    maps.event
+  )
 }
 
 class KakaoSDKLoader {
