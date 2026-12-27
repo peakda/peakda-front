@@ -129,6 +129,16 @@ function clusterIndex(spots: MapSpot[]): Supercluster<SpotProps> {
   return index
 }
 
+// 위치 승인이나 SDK를 기다리는 동안 여유가 있는 브라우저에서만 준비한다.
+// 실제 그리기와 동일한 WeakMap을 사용하므로 조회가 먼저 끝났어도 중복 생성하지 않는다.
+export function scheduleClusterWarmup(spots: MapSpot[]) {
+  if (!spots.length || !window.requestIdleCallback || indexCache.has(spots)) return
+  const id = window.requestIdleCallback((deadline) => {
+    if (deadline.timeRemaining() >= 16) clusterIndex(spots)
+  })
+  return () => window.cancelIdleCallback(id)
+}
+
 // 거리 기반이라 가까운 스팟끼리 묶이고, 줌 단계마다 아래 레벨 묶음을 합쳐 올라가므로
 // 확대하면 묶음이 갈라질 뿐 다른 묶음으로 옮겨 가지 않는다.
 export function clusterSpots(spots: MapSpot[], level: number): ClusterGroup[] {

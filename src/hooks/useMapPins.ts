@@ -1,3 +1,4 @@
+import { createPinLayer } from '@/lib/kakao/pinLayer'
 import { useCallback, useEffect, useRef } from 'react'
 import { createClusterHTML, createPinHTML } from '@/components/Map/overlayHtml'
 import { advanceFrame } from '@/lib/utils/frameTask'
@@ -15,11 +16,7 @@ import {
 // 핀치줌 중 zoom_changed 가 연속 발화하므로 마지막 한 번만 다시 그린다.
 const ZOOM_DEBOUNCE_MS = 120
 
-// 한 프레임에 핀을 갱신하는 데 쓸 협력적 시간 예산(ms). 카카오 CustomOverlay 는 지도에
-// 붙을 때마다 콘텐츠 크기를 읽어(강제 레이아웃) 여러 개를 한 번에 만들면 프레임이 끊긴다.
-// 개수가 아니라 시간으로 자르므로 빠른 기기는 많이, 느린 기기는 적게 만들고 나머지는 다음 프레임에 이어 간다.
-// 초기 표시·필터·줌·idle·이동 중 보충 모두 같은 예산을 쓴다. 한 SDK 호출의 상한은 아니다.
-// 진행 위치를 보존해 준비 작업을 반복하지 않는다.
+// 준비·제거·생성의 협력적 시간 예산. 마지막 일괄 측정과 인덱스 생성은 원자적이다.
 const FRAME_BUDGET_MS = 4
 // 좌표 결과만 더 넓게 보관한다. 이 여백 전체에 DOM을 붙이지 않는다.
 const QUERY_MARGIN_PX = 200
@@ -53,7 +50,7 @@ interface OverlayView {
 }
 
 interface OverlayEntry {
-  overlay: kakao.maps.CustomOverlay
+  remove: () => void
   // 클릭 시점의 최신 데이터. 오버레이를 재사용해도 리스너가 옛 spot 을 붙들지 않도록 여기서 읽는다.
   spots: MapSpot[]
   // 오버레이 콘텐츠. 줌 동안 숨겼다가 새 레벨에서도 쓰이면 다시 보인다.
@@ -87,6 +84,7 @@ export function useMapCluster(
   // 준비·순회·제거·생성을 모두 프레임에 나눈다. 인덱스 생성과 SDK 호출 하나는 원자적이다.
   const render = useCallback(function* (
     map: kakao.maps.Map,
+    layer: ReturnType<typeof createPinLayer>,
     complete: (bounds: MapBounds, level: number) => void
   ): Generator<void, void> {
     const level = map.getLevel()
@@ -120,7 +118,11 @@ export function useMapCluster(
       container.setAttribute('role', 'button')
       container.setAttribute('aria-label', label)
       container.tabIndex = 0
-      const entry: OverlayEntry = { overlay: null!, spots: members, content: container }
+      const entry: OverlayEntry = {
+        remove: layer.add(container, new kakao.maps.LatLng(lat, lng)),
+        spots: members,
+        content: container,
+      }
 
       const activate =
         members.length >= 2
@@ -153,14 +155,6 @@ export function useMapCluster(
         activate()
       })
 
-      entry.overlay = new kakao.maps.CustomOverlay({
-        position: new kakao.maps.LatLng(lat, lng),
-        content: container,
-        xAnchor: 0.5,
-        // 클러스터도 핀처럼 꼬리 끝으로 좌표를 가리킨다.
-        yAnchor: 1,
-      })
-      entry.overlay.setMap(map)
       entries.set(key, entry)
     }
 
@@ -228,7 +222,7 @@ export function useMapCluster(
     for (const [key, entry] of entries) {
       yield
       if (nextKeys.has(key)) continue
-      entry.overlay.setMap(null)
+      entry.remove()
       entries.delete(key)
     }
 
@@ -252,6 +246,7 @@ export function useMapCluster(
   useEffect(() => {
     if (!map) return
 
+    const layer = createPinLayer(map)
     let zoomTimer: ReturnType<typeof setTimeout> | undefined
     let job: Generator<void, void> | null = null
     let frameId: number | null = null
@@ -275,7 +270,9 @@ export function useMapCluster(
     const tick = () => {
       frameId = null
       if (!job) return
-      if (advanceFrame(job, FRAME_BUDGET_MS)) {
+      const finished = advanceFrame(job, FRAME_BUDGET_MS)
+      layer.flush()
+      if (finished) {
         job = null
         // 작업하는 동안 화면이 더 움직였으면 바로 이어서 보충한다.
         onMove()
@@ -284,7 +281,7 @@ export function useMapCluster(
       }
     }
     const startJob = () => {
-      job = render(map, (bounds, level) => {
+      job = render(map, layer, (bounds, level) => {
         coverage = { bounds, level }
       })
       frameId = requestAnimationFrame(tick)
@@ -321,6 +318,7 @@ export function useMapCluster(
     // 카카오는 드래그를 놓을 때 idle 을 dragend 보다 먼저 보낸다(2026-10 실측, 마우스·터치 동일).
     // 그래서 드래그 중인지로 거르면 드래그 뒤 정착 갱신이 항상 빠진다.
     const onIdle = () => {
+      layer.sync()
       clearTimeout(zoomTimer)
       isZooming = false
       cancelJob()
@@ -344,7 +342,8 @@ export function useMapCluster(
       kakao.maps.event.removeListener(map, 'zoom_changed', onZoom)
       kakao.maps.event.removeListener(map, 'bounds_changed', onMove)
       kakao.maps.event.removeListener(map, 'idle', onIdle)
-      entries.forEach((e) => e.overlay.setMap(null))
+      entries.forEach((e) => e.remove())
+      layer.destroy()
       entries.clear()
     }
   }, [map, render])

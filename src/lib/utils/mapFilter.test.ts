@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { filterMapSpots } from './mapFilter'
+import { cachedFilterMapSpots, filterMapSpots } from './mapFilter'
 import type { MapSpot } from '@/lib/utils/mapCluster'
 import type {
   BloomMapPinType,
@@ -168,8 +168,20 @@ describe('lib/utils/mapFilter', () => {
   })
 
   it('조건에 맞는 핀이 없으면 빈 배열', () => {
-    expect(filterMapSpots(ALL_SPOTS, filter({ pinType: 'ATTRACTION', statuses: ['STARTED'] }))).toEqual(
-      []
-    )
+    expect(
+      filterMapSpots(ALL_SPOTS, filter({ pinType: 'ATTRACTION', statuses: ['STARTED'] }))
+    ).toEqual([])
   })
+})
+
+it('같은 응답과 필터 조합에서만 지도 인덱스를 재사용한다', () => {
+  const input = [...ALL_SPOTS]
+  const f = filter({ categories: ['CHERRY', 'MAPLE'] })
+  const first = cachedFilterMapSpots(input, f)
+  expect(cachedFilterMapSpots(input, filter({ categories: ['MAPLE', 'CHERRY'] }))).toBe(first)
+  expect(cachedFilterMapSpots([...input], f)).not.toBe(first)
+  expect(cachedFilterMapSpots(input, filter({}))).toBe(input)
+  for (const category of ['LOTUS', 'PLUM', 'CHERRY', 'MAPLE'] as const)
+    cachedFilterMapSpots(input, filter({ categories: [category] }))
+  expect(cachedFilterMapSpots(input, f)).not.toBe(first)
 })

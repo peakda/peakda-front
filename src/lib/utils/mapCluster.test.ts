@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest'
-import { clusterSlices, clusterSpots, pinLabel } from './mapCluster'
+import { describe, it, expect, vi } from 'vitest'
+import { clusterSlices, clusterSpots, pinLabel, scheduleClusterWarmup } from './mapCluster'
 import type { MapSpot } from './mapCluster'
 import type { Stage } from '@/constants/map'
 
@@ -207,4 +207,27 @@ describe('pinLabel', () => {
   it('이름이 없으면 대체 문구를 쓴다', () => {
     expect(pinLabel({ ...spot(37.5, 127), flowers: [{ src: 'a' }] })).toBe('이름 없는 명소 개화 정보')
   })
+})
+
+it('지도 생성 대기 중 여유가 있을 때만 인덱스를 미리 만들고 이후에는 재사용한다', () => {
+  const spots = [spot(37, 127)]
+  let run = (_budget: number) => {}
+  const cancel = vi.fn()
+  vi.stubGlobal('requestIdleCallback', (callback: IdleRequestCallback) => {
+    run = (budget) => callback({ timeRemaining: () => budget, didTimeout: false })
+    return 11
+  })
+  vi.stubGlobal('cancelIdleCallback', cancel)
+  try {
+    const stop = scheduleClusterWarmup(spots)
+    stop?.()
+    expect(cancel).toHaveBeenCalledWith(11)
+    scheduleClusterWarmup(spots)
+    run(1)
+    expect(scheduleClusterWarmup(spots)).toBeTypeOf('function')
+    run(40)
+    expect(scheduleClusterWarmup(spots)).toBeUndefined()
+  } finally {
+    vi.unstubAllGlobals()
+  }
 })

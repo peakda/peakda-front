@@ -94,7 +94,7 @@ export function Drawer() {
   // visibleSpotIds·mapCenter 는 지도 이동(idle)마다 새 값으로 발행된다. 구독하면 드로어가 닫혀
   // 있어도 팬할 때마다 다시 렌더되므로, 쓰는 순간(openPreviewList)에 getState() 로 읽는다.
   const isVisibleStale = useFilterStore((s) => s.isVisibleStale)
-  const draftVisibleCount = useFilterStore((s) => s.draftVisibleCount)
+  const draftVisibleCount = useFilterStore((s) => (type === 'filter' ? s.draftVisibleCount : 0))
   const applied = useFilterStore((s) => s.applied)
   const visibleAppliedFor = useFilterStore((s) => s.visibleAppliedFor)
   const applyDraft = useFilterStore((s) => s.applyDraft)
@@ -398,7 +398,13 @@ export function Drawer() {
             >
               {pinListData.map((pin, i) => (
                 <div
-                  key={i}
+                  key={(pin.spotId ?? 'fallback') + '-' + i}
+                  // 긴 목록은 화면 밖 레이아웃·페인트만 건너뛴다. 키보드 탐색과 찜 상태를 위해 DOM은 유지한다.
+                  style={
+                    pinListData.length > 30
+                      ? { contentVisibility: 'auto', containIntrinsicBlockSize: 'auto 220px' }
+                      : undefined
+                  }
                   role="button"
                   tabIndex={0}
                   className={pin.spotId != null ? 'cursor-pointer' : undefined}
