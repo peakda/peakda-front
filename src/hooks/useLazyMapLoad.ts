@@ -1,6 +1,6 @@
 'use client'
 
-import { kakaoLoader } from '@/lib/kakao/kakaoLoader'
+import { isKakaoMapEngineReady, kakaoLoader } from '@/lib/kakao/kakaoLoader'
 import { useCallback, useEffect, useState } from 'react'
 
 // 이 훅 자체가 /map 클라이언트 번들에서만 실행된다. 화면을 가득 채우는 지도를
@@ -22,9 +22,9 @@ export const useLazyMapLoad = () => {
   }, [retryCount])
 
   const retry = useCallback(() => {
-    // sdk.js 는 실행됐는데 maps.load 가 못 끝난 상태. SDK 내부 스크립트 로더에 onerror 가 없어
-    // 요청이 실패했다면 다시 load() 해도 콜백이 영영 오지 않으므로 새로 고침으로만 복구된다.
-    if (window.kakao?.maps && !window.kakao.maps.Map) {
+    // sdk.js 는 실행됐는데 엔진이 없거나 일부만 있는 상태. SDK 는 엔진을 다시 받지 않아
+    // load() 를 또 불러도 콜백이 영영 오지 않거나 같은 실패를 돌려준다. 새로 고침으로만 복구된다.
+    if (window.kakao?.maps && !isKakaoMapEngineReady()) {
       window.location.reload()
       return
     }

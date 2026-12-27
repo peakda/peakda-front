@@ -18,6 +18,7 @@
   - 피드 목록·상세(`usePhotoCarouselImages`): 현재 장만 그리고, 사진 하나를 다 받은 뒤 지나간 장의 양옆(loop 라 맨 끝 장 포함)을 그린다. 첫 사진을 받기 전에 넘기면 옆 장이 잠깐 회색 칸으로 보인다.
   - 대가: 서버 HTML 에 2번째 이후 사진의 `<img>`(alt 에 장소명)가 빠진다.
 - **토큰 refresh 동시성**: 401 발생 시 `runRefresh()`가 진행 중인 refresh Promise를 공유해 동시 다발 요청이 refresh를 중복 호출하지 않게 한다 (`src/api/mutator/index.ts`).
+- **Sentry 의 서버 렌더링 `API 503` 은 백엔드 운영 배포 시각부터 대조한다** (2026-12-27): 운영 앱 컨테이너가 하나라 배포로 교체되는 동안 Caddy 가 503 을 준다. GitHub 이슈 #201 은 배포 중, #207 은 배포 직후에 생겼다. 1분 안팎 이어져 `spotDetailApi` 의 즉시 재시도로는 못 넘긴다(#207 은 재시도가 있는데도 났다). 그래서 재시도를 다른 조회로 늘리지 않고, `error.tsx` 의 '다시 시도'가 `router.refresh()` 로 서버 조회를 다시 하게 했다 — `reset()` 만으로는 요청이 나가지 않는다.
 - **swagger.json은 커밋하지 않음**: `pnpm generate:api`가 `.env.development`의 `NEXT_PUBLIC_API_URL` 백엔드에서 `/v3/api-docs`를 받아와 로컬에 생성한다 (`scripts/fetch-swagger.mjs`). 즉 API 재생성에는 해당 백엔드가 떠 있어야 한다.
   - **⚠️ `.env.development`는 `http://localhost:8080`을 가리키는데, 현재 최신 스펙은 `https://api-dev.peakda.com`에 있다** (2026-08-18 기준). 그냥 `pnpm generate:api`를 돌리면 **로컬에 떠 있는 백엔드 버전으로 스키마가 되돌아간다.** 최신 dev 스펙으로 재생성하려면 그 실행에만 환경변수를 주입한다:
     ```
