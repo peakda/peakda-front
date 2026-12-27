@@ -29,6 +29,15 @@ export const getKakaoMapSdkBootstrap = (appKey: string) => `(function () {
   document.head.appendChild(s);
 })();`
 
+/**
+ * 지도가 쓰는 엔진 클래스가 모두 있는지 본다. sdk.js 만 실행된 직후엔 kakao.maps.load 만 있는 껍데기다.
+ * Map 하나만 보면 안 된다 — 엔진이 일부만 등록된 채 끝난 환경에서 MapTypeId 가 없어 지도 생성이 터졌다(Sentry NEXTJS-H).
+ */
+export const isKakaoMapEngineReady = () => {
+  const maps = window.kakao?.maps
+  return Boolean(maps?.Map && maps.LatLng && maps.MapTypeId && maps.CustomOverlay && maps.event)
+}
+
 class KakaoSDKLoader {
   private status: Status = 'idle'
   private promise: Promise<void> | null = null
@@ -36,10 +45,8 @@ class KakaoSDKLoader {
   load(appKey: string): Promise<void> {
     if (!appKey) return Promise.reject(new Error('카카오맵 앱 키가 없습니다.'))
 
-    // 이미 로드됨. autoload=false 라 sdk.js 실행 직후엔 kakao.maps.load 만 있는 껍데기이고,
-    // 실제 클래스(Map 등)는 maps.load 가 끝나야 생긴다. 껍데기만 보고 ready 로 두면
-    // 타임아웃 후 재시도에서 new kakao.maps.Map 이 undefined 로 터진다.
-    if (window.kakao?.maps?.Map) {
+    // 이미 로드됨. 껍데기만 보고 ready 로 두면 타임아웃 후 재시도에서 new kakao.maps.Map 이 undefined 로 터진다.
+    if (isKakaoMapEngineReady()) {
       this.status = 'ready'
       return Promise.resolve()
     }
@@ -75,6 +82,11 @@ class KakaoSDKLoader {
       const loadEngine = () => {
         window.kakao.maps.load(() => {
           if (settled) return
+          // SDK 는 엔진 스크립트가 실행 중 깨져도 콜백을 부른다(내부 로더가 script onload 만 본다).
+          if (!isKakaoMapEngineReady()) {
+            fail('SDK 엔진 초기화 실패')
+            return
+          }
           settled = true
           window.clearTimeout(timeoutId)
           this.status = 'ready'

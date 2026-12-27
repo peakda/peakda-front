@@ -21,7 +21,13 @@ function fakeSdkExecuted() {
   }
   window.kakao = { maps } as unknown as Window['kakao']
   const finishEngine = () => {
-    Object.assign(maps, { Map: class {} })
+    Object.assign(maps, {
+      Map: class {},
+      LatLng: class {},
+      MapTypeId: { ROADMAP: 1 },
+      CustomOverlay: class {},
+      event: {},
+    })
     callbacks.splice(0).forEach((callback) => callback())
   }
   return { maps, finishEngine }
@@ -94,6 +100,22 @@ describe('lib/kakao/kakaoLoader', () => {
 
     retried.dispatchEvent(new Event('error'))
     await expect(retrying).rejects.toThrow('SDK 로드 실패')
+  })
+
+  it('엔진이 일부만 등록된 채 콜백이 오면 준비 완료로 보지 않고, 다시 불러도 실패한다', async () => {
+    const { kakaoLoader, isKakaoMapEngineReady } = await loadModule()
+    // 엔진을 다 받은 뒤의 maps.load 는 콜백을 바로 부른다. MapTypeId 가 없는 상태를 흉내 낸다.
+    const maps = {
+      load: (callback: () => void) => callback(),
+      Map: class {},
+      LatLng: class {},
+    }
+    window.kakao = { maps } as unknown as Window['kakao']
+
+    await expect(kakaoLoader.load('key')).rejects.toThrow('SDK 엔진 초기화 실패')
+    expect(kakaoLoader.isReady).toBe(false)
+    expect(isKakaoMapEngineReady()).toBe(false)
+    await expect(kakaoLoader.load('key')).rejects.toThrow('SDK 엔진 초기화 실패')
   })
 
   it('sdk.js 가 load 됐는데 kakao 가 없으면 바로 실패하고, 다시 부르면 새로 붙인다', async () => {

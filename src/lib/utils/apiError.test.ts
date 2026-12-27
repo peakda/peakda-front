@@ -5,6 +5,7 @@ import {
   getApiErrorStatus,
   isApiErrorStatus,
   shouldRetryQuery,
+  toEndpoint,
 } from './apiError'
 
 // customInstance 가 던지는 에러 모양에서 HTTP 상태를 판정한다. 서버 페이지의 notFound() 분기에 쓴다.
@@ -34,6 +35,13 @@ describe('lib/utils/apiError', () => {
     expect(getApiErrorStatus({ response: { status: 502 } })).toBe(502)
     expect(getApiErrorStatus({ response: { status: '502' } })).toBeUndefined()
     expect(getApiErrorStatus(new SyntaxError('Unexpected token <'))).toBeUndefined()
+  })
+})
+
+describe('toEndpoint', () => {
+  it('쿼리를 빼고 숫자 id 를 :id 로 접는다', () => {
+    expect(toEndpoint('/api/spots/12?lat=37.5&lng=127')).toBe('/api/spots/:id')
+    expect(toEndpoint('/api/v2/feed/3/reactions/users')).toBe('/api/v2/feed/:id/reactions/users')
   })
 })
 

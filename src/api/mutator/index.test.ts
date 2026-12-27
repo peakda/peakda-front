@@ -89,9 +89,11 @@ describe('customInstance', () => {
       })
     )
 
-    const error = await catchError(customInstance('/api/spots'))
+    const error = await catchError(customInstance('/api/spots/12?lat=37.5'))
 
     expect((error as ApiError).response).toEqual({ status: 502, data: null })
+    // Sentry 이슈 제목에 어느 API 인지 남는다. 쿼리(좌표 등)는 담지 않는다.
+    expect((error as ApiError).message).toBe('API 502 GET /api/spots/:id')
   })
 
   it('비로그인 401 은 refresh 없이 던지고 로그인 시트를 열지 않는다', async () => {

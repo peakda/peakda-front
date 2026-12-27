@@ -6,7 +6,7 @@ import {
   isNativeApp,
   refreshNativeAuthSession,
 } from '@/lib/auth/nativeAuth'
-import { ApiError } from '@/lib/utils/apiError'
+import { ApiError, toEndpoint } from '@/lib/utils/apiError'
 
 // 프론트(Vercel)·백엔드(AWS) 도메인이 달라, 브라우저/서버 모두 백엔드를 직접 호출하고
 // 크로스사이트 쿠키(SameSite=None; Secure)를 credentials: 'include' 로 주고받는다.
@@ -81,7 +81,7 @@ export const customInstance = async <T>(url: string, options?: RequestInit): Pro
     const data = res.headers.get('content-type')?.includes('json')
       ? await res.json().catch(() => null)
       : null
-    throw new ApiError(res.status, data)
+    throw new ApiError(res.status, data, `${options?.method ?? 'GET'} ${toEndpoint(url)}`)
   }
 
   // 204 No Content 처럼 본문이 비어 있으면 res.json() 이 SyntaxError 를 던지므로 null 로 둔다.
