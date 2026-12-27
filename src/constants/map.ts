@@ -78,11 +78,12 @@ export const PROMOTIONAL_PIN_ICON: Record<
   { small: string; large: string; imageClassName?: string } | undefined
 > = {
   SHARK: { small: '/images/shark-pin.svg', large: '/images/shark-pin-large.svg' },
-  // 트리 명소. 큰 핀(1.4배)에서도 선명한 해상도로 넣어 두어 두 크기가 같은 파일을 쓴다.
-  TREE: { small: '/images/tree-pin.svg', large: '/images/tree-pin.svg' },
+  // 트리·일출은 수십 개씩 뜨므로 그림자까지 구운 WebP 를 쓴다. 필터가 든 SVG 는 핀마다 다시 그려져 지도가 끊긴다.
+  // 폭 252px(큰 핀 84px × 3배 화면) 한 장을 두 크기에 같이 쓴다.
+  TREE: { small: '/images/tree-pin.webp', large: '/images/tree-pin.webp' },
   SUNRISE: {
-    small: '/images/sunrise-pin.svg',
-    large: '/images/sunrise-pin.svg',
+    small: '/images/sunrise-pin.webp',
+    large: '/images/sunrise-pin.webp',
     // Figma 원본(52×58)의 폭을 기존 핀과 맞추고 아래 그림자는 원래 비율로 보존한다.
     imageClassName: 'block h-auto w-full max-w-none',
   },

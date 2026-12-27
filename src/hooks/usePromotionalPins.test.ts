@@ -202,7 +202,7 @@ describe('usePromotionalPins', () => {
     mocks.isNativeApp.mockReturnValue(true)
     await render([TREE])
     const content = onlyContent()
-    expect(content.querySelector('img')?.getAttribute('src')).toBe('/images/tree-pin.svg')
+    expect(content.querySelector('img')?.getAttribute('src')).toBe('/images/tree-pin.webp')
 
     content.click()
 
@@ -224,7 +224,7 @@ describe('usePromotionalPins', () => {
         lng: SUNRISE.longitude,
       })
       expect(content.getAttribute('aria-label')).toBe(SUNRISE.name)
-      expect(content.querySelector('img')?.getAttribute('src')).toBe('/images/sunrise-pin.svg')
+      expect(content.querySelector('img')?.getAttribute('src')).toBe('/images/sunrise-pin.webp')
       expect(content.querySelector('img')?.classList.contains('h-auto')).toBe(true)
       expect(content.querySelector('img')?.classList.contains('w-full')).toBe(true)
       content.click()
@@ -243,7 +243,7 @@ describe('usePromotionalPins', () => {
 
     zoomTo(4)
     expect(content.classList.contains('scale-140')).toBe(true)
-    expect(content.querySelector('img')?.getAttribute('src')).toBe('/images/sunrise-pin.svg')
+    expect(content.querySelector('img')?.getAttribute('src')).toBe('/images/sunrise-pin.webp')
     expect(content.querySelector('img')?.classList.contains('h-auto')).toBe(true)
 
     zoomTo(3)
