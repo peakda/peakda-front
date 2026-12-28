@@ -61,7 +61,7 @@ flowchart TD
 
 | 비로그인 가능 | 로그인 필요 |
 | --- | --- |
-| `/`, `/map`, `/explore`, `/search`, `/spot/[id]`, `/feed`, `/feed/[id]`, `/festivals/[id]`, `/creators/[id]`, `/my`(안내 화면) | `/record`, `/my/saved`, `/my/records`, `/my/settings`, `/notification`, `/profile/edit`, `/followers`, `/following`, `/users/[id]` |
+| `/`, `/map`, `/explore`, `/search`, `/spot/[id]`, `/feed`, `/feed/[id]`, `/festivals/[id]`, `/creators/[id]`, `/my`(안내 화면) | `/record`, `/my/saved`, `/my/records`, `/my/collection`, `/my/settings`, `/notification`, `/profile/edit`, `/followers`, `/following`, `/users/[id]` |
 
 막힌 경로 목록은 `src/lib/auth/session.ts` 의 `PROTECTED_PATHS` 한 곳에서 관리합니다.
 

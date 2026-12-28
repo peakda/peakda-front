@@ -6,9 +6,25 @@ import { readStorage, removeStorage, writeStorage } from '@/lib/utils/storage'
 export type SearchTrigger = 'typed' | 'hot' | 'recent'
 export type FilterSurface = 'map' | 'explore'
 export type LocationPermission = 'granted' | 'denied'
-export type ExploreSection = 'peak_now' | 'next_week' | 'festival' | 'creator'
+// weekly_pick·season_story·season_more: 탐색 메인 v4 섹션(이번 주 가볼 곳·계절 이야기·알고 가면 다른 계절)
+// weekly_peak: 이번 주 가볼 곳 목록(SCR-022g)의 '이번 주 가볼 명소'
+export type ExploreSection =
+  | 'peak_now'
+  | 'next_week'
+  | 'festival'
+  | 'creator'
+  | 'weekly_pick'
+  | 'weekly_peak'
+  | 'season_story'
+  | 'season_more'
 export type SpotAction = 'save' | 'unsave' | 'alert_on' | 'alert_off' | 'record'
+// 카드뉴스 상세(SCR-022a~c)에 어디서 들어왔는지: 탐색 메인 / 계절 이야기 모음 / 이번 주 가볼 곳 목록 / 링크·알림
+export type CardNewsSource = 'main' | 'archive' | 'weekly_list' | 'link'
+// 카드뉴스에서 명소 상세로 간 위치: 메인 '이번 주 가볼 곳' 칩 / 상세 / 행동 카드
+export type CardNewsSpotPosition = 'main_chip' | 'detail' | 'action_card'
 export type RecordLocationMethod = 'typed' | 'search' | 'from_spot'
+// 팔로우 버튼을 누른 화면. 검색·팔로워 목록처럼 따로 나누지 않는 곳은 비운다.
+export type FollowSource = 'feed' | 'profile'
 // 기록 작성 중 마지막으로 한 행동. 등록하지 않고 나갈 때(record_abandon) 어디서 멈췄는지 본다.
 export type RecordAction =
   | 'start'
@@ -93,11 +109,38 @@ interface AnalyticsEvents {
   festival_view: { festival_id: number; festival_name: string }
   // 공식 홈페이지 — 서비스 밖으로 나가는 지점
   festival_homepage_click: { festival_id: number }
+  // 카드뉴스(기획 회신 2026-12-12). 모든 이벤트에 card_news_id, 명소 관련 이벤트에는 spot_id 를 붙인다.
+  // 제휴 링크 클릭은 서버가 기록하므로 앱에서 보내지 않는다.
+  card_news_view: { card_news_id: number; card_news_type: string; source: CardNewsSource }
+  // 계절 이야기의 마지막 슬라이드 또는 행동 카드가 보인 순간. 상세를 한 번 열 때 한 번만 보낸다.
+  card_news_last_slide: { card_news_id: number }
+  card_news_spot_click: {
+    card_news_id: number
+    spot_id: number
+    chip_order: number
+    position: CardNewsSpotPosition
+  }
+  // 상세·행동 카드에서 찜·알림을 켜고 끌 때. 로그인 여부와 상관없이 누른 순간 보낸다(spot_action_click 과 같은 기준).
+  card_news_spot_action: {
+    card_news_id: number
+    spot_id: number
+    action: 'save' | 'unsave' | 'alert_on' | 'alert_off'
+  }
+  card_news_direction_click: { card_news_id: number; spot_id: number }
   spot_save: { spot_id: number }
   spot_unsave: { spot_id: number }
   login_prompt: { reason: string }
   record_start: { spot_id?: number }
-  record_create: { spot_id?: number; spot_type: string; bloom_stage?: string; photo_count: number }
+  // link_type: 관련 콘텐츠 링크의 종류. 링크가 없으면 생략한다. 제휴 상품 링크는 has_affiliate_link 로만 본다
+  record_create: {
+    spot_id?: number
+    spot_type: string
+    bloom_stage?: string
+    photo_count: number
+    has_link: boolean
+    link_type?: 'general' | 'ad' | 'sponsored'
+    has_affiliate_link: boolean
+  }
   // source: 찜 시트에서 알림을 켠 채로 찜했는지(save_sheet), 이미 찜한 명소에서 종으로 켰는지(toggle)
   bloom_alert_on: { spot_id: number; source: 'save_sheet' | 'toggle' }
   bloom_alert_off: { spot_id: number }
@@ -111,12 +154,11 @@ interface AnalyticsEvents {
   notification_tab_change: { tab: string }
   notification_read_all: { unread_count: number }
   feed_view: { record_id: number; spot_id: number }
-  feed_tab_change: { tab: string }
   feed_photo_swipe: { record_id: number; photo_count: number; surface: 'feed_list' | 'feed_detail' }
   reaction_add: { record_id: number; reaction_type: string }
   reaction_remove: { record_id: number; reaction_type: string }
-  follow: { target_user_id: number }
-  unfollow: { target_user_id: number }
+  follow: { target_user_id: number; source?: FollowSource }
+  unfollow: { target_user_id: number; source?: FollowSource }
   report_submit: { target_type: string }
   record_photo_add: { added: number; photo_count: number }
   record_location_search_open: Record<string, never>
@@ -139,6 +181,67 @@ interface AnalyticsEvents {
   record_edit_start: { record_id: number }
   record_edit: { record_id: number }
   record_delete: { record_id: number }
+  // ── 피드 v8 (SCR-023, Figma 📊 Events). plant 는 꽃 키(CHERRY 등)다 ──
+  // 피드 탭 진입. Figma 이름은 feed_view 지만 그 이름은 기록 상세 진입으로 이미 쓰고 있어 나눴다(사용자 결정 2026-12-08).
+  feed_list_view: { filter_plant?: string }
+  // 카드가 절반 이상 1초 보임. 카드당 1회. plant 는 기록에 붙은 식물의 꽃 키 목록이다(40종 flowerKey, 키 없는 식물은 뺀다).
+  // has_ad_link: 광고·협찬 링크나 제휴 상품 링크가 하나라도 있음
+  feed_record_impression: {
+    record_id: number
+    plant: string[]
+    has_ad_link: boolean
+    visit_year?: number
+  }
+  feed_place_click: { record_id: number; place_id: number }
+  feed_author_click: { author_id: number }
+  feed_link_click: {
+    record_id: number
+    source: 'card' | 'sheet'
+    link_type: 'general' | 'ad' | 'sponsored' | 'affiliate'
+    is_ad: boolean
+  }
+  // source: 본문 '더보기'(more) · 반응 '+N'(reaction_more)
+  feed_record_sheet_open: { record_id: number; source: 'more' | 'reaction_more' }
+  // 반응 칩을 길게 눌러 반응 남긴 사람 시트를 엶. reaction_count 는 그때 화면이 알고 있던 반응 수의 합
+  feed_reaction_list_open: { record_id: number; reaction_count: number }
+  feed_filter_open: { current_plant?: string }
+  feed_filter_select: { plant: string; index: number }
+  feed_filter_dismiss: Record<string, never>
+  // source: 칩의 ✕(x) · 저장돼 있던 필터의 시즌이 끝나 자동 해제(season_end)
+  feed_filter_clear: { plant: string; source: 'x' | 'season_end' }
+  feed_lastseason_view: { plant: string }
+  feed_lastseason_notify_click: { plant: string }
+  feed_lastseason_dismiss: { plant: string }
+  // ── 계절 도감 (SCR-024, Figma 📊 Events) ──
+  my_view: Record<string, never>
+  profile_view: { owner_id: number }
+  dogam_card_click: { year: number; collected_count: number }
+  dogam_item_click: { plant: string; year: number; collected: boolean; source: 'my' | 'dogam' }
+  dogam_view: { year: number; collected_count: number; total: number }
+  // 연도 목록(SCR-024n) 진입 · 연도 행 누름. 도감 화면의 연도 칩(dogam_year_select)은 없어졌다(기획 답변 2026-12-11).
+  dogam_year_list_view: Record<string, never>
+  dogam_year_click: { year: number; is_current_year: boolean }
+  // 타인 프로필 도감 칸(SCR-024h). 미수집 칸도 collected=false 로 보낸다(사용자 결정 2026-12-13).
+  profile_dogam_item_click: { owner_id: number; plant: string; collected: boolean }
+  // in_season 은 기록 없음 화면(SCR-024m)에서만 보낸다(Figma 024m 에만 있다). 오늘이 그 꽃의 이번 시즌 안인지.
+  // owner_id 는 타인 꽃별 기록(SCR-024o)일 때만.
+  dogam_plant_view: {
+    plant: string
+    year: number
+    record_count: number
+    in_season?: boolean
+    owner_id?: number
+  }
+  dogam_plant_year_select: { plant: string; year: number }
+  dogam_plant_record_click: { record_id: number; plant: string }
+  // source: 기록 있음 화면의 '다른 사람 기록'(collected) · 기록 없음 화면의 '작년 기록 보기'(empty_lastyear)
+  //   · '이번 시즌 기록 보기'(empty_thisseason, SCR-024m-2)
+  //   · 시즌 기간이 없는 꽃의 '기록 보기'(empty_all, 값 이름은 기획 확인 중 — 사용자 결정 2026-12-16)
+  dogam_plant_feed_click: {
+    plant: string
+    source: 'collected' | 'empty_lastyear' | 'empty_thisseason' | 'empty_all'
+  }
+  dogam_plant_notify_click: { plant: string }
   // My 화면의 겨울 빙고 카드. filled_count 는 판을 열기 전이면 0
   my_bingo_card_click: { filled_count: number; has_test_result: boolean }
   // 앱을 백그라운드에서 다시 연 것. 새로 켠 경우는 페이지뷰가 잡으므로 보내지 않는다.
@@ -196,6 +299,11 @@ const MIXPANEL_EVENT_NAMES: Record<keyof AnalyticsEvents, string | null> = {
   spot_action_click: 'Spot Action Clicked',
   festival_view: 'Festival Viewed',
   festival_homepage_click: 'Festival Homepage Clicked',
+  card_news_view: 'Card News Viewed',
+  card_news_last_slide: 'Card News Last Slide Reached',
+  card_news_spot_click: 'Card News Spot Clicked',
+  card_news_spot_action: 'Card News Spot Action Clicked',
+  card_news_direction_click: 'Card News Direction Clicked',
   spot_save: 'Spot Saved',
   spot_unsave: 'Spot Unsaved',
   login_prompt: 'Login Prompt Shown',
@@ -211,7 +319,6 @@ const MIXPANEL_EVENT_NAMES: Record<keyof AnalyticsEvents, string | null> = {
   notification_tab_change: 'Notification Tab Changed',
   notification_read_all: 'Notifications All Read',
   feed_view: 'Feed Viewed',
-  feed_tab_change: 'Feed Tab Changed',
   feed_photo_swipe: 'Feed Photos Swiped',
   reaction_add: 'Reaction Added',
   reaction_remove: 'Reaction Removed',
@@ -228,6 +335,33 @@ const MIXPANEL_EVENT_NAMES: Record<keyof AnalyticsEvents, string | null> = {
   record_edit_start: 'Record Edit Started',
   record_edit: 'Record Edited',
   record_delete: 'Record Deleted',
+  feed_list_view: 'Feed List Viewed',
+  feed_record_impression: 'Feed Record Impression',
+  feed_place_click: 'Feed Place Clicked',
+  feed_author_click: 'Feed Author Clicked',
+  feed_link_click: 'Feed Link Clicked',
+  feed_record_sheet_open: 'Feed Record Sheet Opened',
+  feed_reaction_list_open: 'Feed Reaction List Opened',
+  feed_filter_open: 'Feed Filter Opened',
+  feed_filter_select: 'Feed Filter Selected',
+  feed_filter_dismiss: 'Feed Filter Dismissed',
+  feed_filter_clear: 'Feed Filter Cleared',
+  feed_lastseason_view: 'Feed Last Season Banner Viewed',
+  feed_lastseason_notify_click: 'Feed Last Season Notify Clicked',
+  feed_lastseason_dismiss: 'Feed Last Season Banner Dismissed',
+  my_view: 'My Viewed',
+  profile_view: 'Profile Viewed',
+  dogam_card_click: 'Dogam Card Clicked',
+  dogam_item_click: 'Dogam Item Clicked',
+  dogam_view: 'Dogam Viewed',
+  dogam_year_list_view: 'Dogam Year List Viewed',
+  dogam_year_click: 'Dogam Year Clicked',
+  profile_dogam_item_click: 'Profile Dogam Item Clicked',
+  dogam_plant_view: 'Dogam Plant Viewed',
+  dogam_plant_year_select: 'Dogam Plant Year Selected',
+  dogam_plant_record_click: 'Dogam Plant Record Clicked',
+  dogam_plant_feed_click: 'Dogam Plant Feed Clicked',
+  dogam_plant_notify_click: 'Dogam Plant Notify Clicked',
   my_bingo_card_click: 'My Bingo Card Clicked',
   app_open: 'App Opened',
   web_vitals: null,
@@ -279,9 +413,10 @@ export async function initMixpanel() {
     // 기본 번들('mixpanel-browser')은 세션 리플레이 녹화기(rrweb)까지 실어 약 430KB 다. 녹화를 쓰지 않으므로
     // README 가 안내하는 코어 로더만 받는다(약 130KB). 녹화를 켜려면 loader-module-with-async-modules 로 바꾼다.
     // 이 경로의 타입 선언은 export * 라 default 가 실제(인스턴스)와 다르게 잡혀 패키지 본체의 타입으로 맞춘다.
-    const { default: mp } = (await import(
-      'mixpanel-browser/src/loaders/loader-module-core'
-    )) as unknown as { default: OverridedMixpanel }
+    const { default: mp } =
+      (await import('mixpanel-browser/src/loaders/loader-module-core')) as unknown as {
+        default: OverridedMixpanel
+      }
     // 페이지뷰는 trackPageView 가 직접 보낸다 — 자동 페이지뷰는 prev_path 가 갱신되기 전에 나갈 수 있다.
     mp.init(MIXPANEL_TOKEN, { track_pageview: false, autocapture: AUTOCAPTURE_CONFIG })
     baseProperties.platform = Capacitor.getPlatform()

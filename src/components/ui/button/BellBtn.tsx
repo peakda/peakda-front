@@ -48,7 +48,7 @@ export function BellBtn({
       { spotId, data: { enabled: next } },
       {
         onSuccess: () => {
-          toast(next ? '만개 알림을 켰어요' : '만개 알림을 껐어요')
+          toast(next ? '절정 알림을 켰어요' : '절정 알림을 껐어요')
           if (next) void enablePushForBloomAlert()
         },
         onError: (err) => {

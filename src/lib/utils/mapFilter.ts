@@ -69,3 +69,21 @@ export function filterMapSpots(spots: MapSpot[], filter: MapSpotFilter): MapSpot
     return narrowed ? [narrowed] : []
   })
 }
+
+// 응답 배열별로 최근 4개 조합의 결과를 보존한다. 같은 배열이면 Supercluster 인덱스도 재사용된다.
+const recent = new WeakMap<MapSpot[], Map<string, MapSpot[]>>()
+export function cachedFilterMapSpots(spots: MapSpot[], filter: MapSpotFilter) {
+  const { pinType, statuses, categories } = filter
+  if (pinType === 'ALL' && !statuses.length && !categories.length) return spots
+  const key = JSON.stringify([pinType, [...statuses].sort(), [...categories].sort()])
+  let cache = recent.get(spots)
+  if (!cache) {
+    cache = new Map()
+    recent.set(spots, cache)
+  }
+  const result = cache.get(key) ?? filterMapSpots(spots, filter)
+  cache.delete(key)
+  cache.set(key, result)
+  if (cache.size > 4) cache.delete(cache.keys().next().value!)
+  return result
+}

@@ -6,6 +6,7 @@ import { Header } from '@/components/ui/layout/Header'
 import { LeftArrow } from '@/components/ui/button/LeftArrow'
 import { UserRow } from '@/components/ui/list/UserRow'
 import { InfiniteScrollFooter } from '@/components/ui/display/InfiniteScrollFooter'
+import { LazyDrawer } from '@/components/ui/layout/LazyDrawer'
 import { useCurrentUser } from '@/api/facades/auth'
 import { useFollowingListInfinite } from '@/api/facades/user-follow'
 import { useInfiniteScroll } from '@/hooks/useInfiniteScroll'
@@ -63,6 +64,8 @@ function FollowingContent() {
       </div>
 
       {userId != null && <FollowingList userId={userId} />}
+      {/* '팔로잉'을 누르면 뜨는 팔로우 취소 확인 시트(SCR-023i) */}
+      <LazyDrawer />
     </div>
   )
 }

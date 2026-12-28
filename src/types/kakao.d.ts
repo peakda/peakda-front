@@ -3,6 +3,7 @@ declare namespace kakao.maps {
     constructor(container: HTMLElement, options: MapOptions)
     setCenter(latlng: LatLng): void
     panTo(latlng: LatLng): void
+    getNode(): HTMLElement
     getCenter(): LatLng
     setLevel(level: number, options?: { anchor?: LatLng; animate?: boolean }): void
     getLevel(): number
@@ -34,6 +35,8 @@ declare namespace kakao.maps {
     containerPointFromCoords(latlng: LatLng): Point
     /** 지도 엘리먼트 좌상단 기준 화면 px → 좌표 (엘리먼트 밖 px 도 된다) */
     coordsFromContainerPoint(point: Point): LatLng
+    /** 좌표 → 오버레이 판(overlayLayer) 기준 px. 드래그는 판째 옮기므로 이 값이 바뀌지 않는다 */
+    pointFromCoords(latlng: LatLng): Point
   }
 
   class LatLngBounds {
@@ -58,6 +61,16 @@ declare namespace kakao.maps {
     setContent(content: string | HTMLElement): void
     setVisible(visible: boolean): void
     setZIndex(zIndex: number): void
+  }
+
+  /** DOM 을 붙이고 놓는 일을 직접 하는 오버레이. onAdd·draw·onRemove 를 채워 쓴다 */
+  class AbstractOverlay {
+    setMap(map: Map | null): void
+    getPanels(): { overlayLayer: HTMLElement }
+    onAdd(): void
+    /** 줌이 끝났을 때처럼 위치를 다시 잡아야 할 때 불린다. 드래그 중에는 불리지 않는다 */
+    draw(): void
+    onRemove(): void
   }
 
   function load(callback: () => void): void

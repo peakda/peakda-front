@@ -1,4 +1,9 @@
-import { type InfiniteData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import {
+  type InfiniteData,
+  keepPreviousData,
+  useInfiniteQuery,
+  useQuery,
+} from '@tanstack/react-query'
 import {
   getGetExploreFestivalsQueryKey,
   getGetExploreQueryKey,
@@ -14,7 +19,7 @@ import type {
 } from '@/api/facades/generated/peakdaApi.schemas'
 import { PAGE_SIZE, nextPageParam } from '@/api/facades/pagination'
 import { exploreCurationApi } from '@/api/facades/explore-curation'
-import { exploreFestivalsApi } from '@/api/facades/explore-festivals'
+import { exploreFestivalsApi, explorePastFestivalsApi } from '@/api/facades/explore-festivals'
 import { exploreSpotsApi } from '@/api/facades/explore-spots'
 import { useSsrInitialQuery } from '@/hooks/useSsrInitialQuery'
 
@@ -69,4 +74,19 @@ export const useExploreFestivals = (
     queryKey: getGetExploreFestivalsQueryKey(params),
     queryFn: ({ signal }) => exploreFestivalsApi(params, { signal }),
     initialData: initialFestivals,
+  })
+
+// 지난 축제(SCR-022f) — 연·월별 20개씩 무한 스크롤. year·month 가 없으면 서버가 가장 최근 달을 준다.
+// 연·월을 바꾸는 동안 연도·월 칩이 사라지지 않게 이전 응답을 잠깐 유지한다.
+export const useExplorePastFestivalsInfinite = (year?: number, month?: number) =>
+  useInfiniteQuery({
+    queryKey: ['/api/explore/festivals/past', 'infinite', year ?? null, month ?? null],
+    queryFn: ({ pageParam, signal }) =>
+      explorePastFestivalsApi(
+        { year, month, pageRequest: { page: pageParam, size: PAGE_SIZE } },
+        { signal }
+      ),
+    initialPageParam: 0,
+    getNextPageParam: (last) => nextPageParam(last?.items ?? null),
+    placeholderData: keepPreviousData,
   })

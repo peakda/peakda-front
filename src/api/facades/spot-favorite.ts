@@ -28,6 +28,7 @@ const invalidateFavoriteViews = (queryClient: ReturnType<typeof useQueryClient>)
         (/^\/api\/spots\/\d+$/.test(key) ||
           key.startsWith('/api/explore') ||
           key.startsWith('/api/search') ||
+          key.startsWith('/api/card-news') ||
           key.startsWith('/api/spots/preview'))
     },
   })

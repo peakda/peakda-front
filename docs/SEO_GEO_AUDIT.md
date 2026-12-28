@@ -382,7 +382,7 @@ Google Event 전용 검색 기능은 지역별 지원 범위가 있으므로 한
 > 2026-09-22 재확인 (curl): `b0548c3`·`aacfc17`·`56c9779`·`695b9ba` 모두 `origin/main` 포함 / `/sitemap.xml` URL 350개 / 홈 설명문·`sameAs` 유튜브 운영 반영 / `/festivals/1`·`/creators/1` `200`(리다이렉트 없음) / `/CLAUDE.md`·`/terms-prompt.md` `404`. `main` 반영 여부는 `git merge-base --is-ancestor <커밋> origin/main` 으로 확인.
 >
 > 비로그인 공개 경로: `/`, `/map`, `/explore`, `/feed`, `/feed/[id]`, `/search`, `/spot/[id]`, `/spot/[id]/feed`, `/my`(비로그인용 빈 화면, noindex). `/festivals/[id]`, `/creators/[id]` (`b0548c3`)
-> 로그인 필요(바텀시트): `/my/settings`, `/my/records`, `/my/saved`, `/record`, `/notification`, `/profile/edit`, `/followers`, `/following`, `/users` — 목록은 `src/lib/auth/session.ts` `PROTECTED_PATHS`
+> 로그인 필요(바텀시트): `/my/settings`, `/my/records`, `/my/saved`, `/my/collection`, `/record`, `/notification`, `/profile/edit`, `/followers`, `/following`, `/users` — 목록은 `src/lib/auth/session.ts` `PROTECTED_PATHS`
 
 ### 9.2 외부 답변 대기 — 답이 오면 할 일
 

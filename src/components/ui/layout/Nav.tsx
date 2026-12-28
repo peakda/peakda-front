@@ -4,20 +4,45 @@ import { Plus } from 'lucide-react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { useIsPageLoaded } from '@/hooks/useIsPageLoaded'
+import { cn } from '@/lib/utils/cn'
 
 interface NavProps {
   activeTab: 'map' | 'explore' | 'feed' | 'my' | 'none'
+  // 피드 v8 은 어두운 배경 오버라이드(SCR-023 'Nav (어두운 배경 오버라이드)')를 쓴다.
+  tone?: 'light' | 'dark'
+  // 피드에서 아래로 스크롤하면 200ms 슬라이드로 숨긴다(SCR-023b).
+  hidden?: boolean
 }
 
-export function Nav({ activeTab }: NavProps) {
+export function Nav({ activeTab, tone = 'light', hidden = false }: NavProps) {
   const itemClass = 'flex cursor-pointer flex-col items-center gap-1 justify-center'
+  const isDark = tone === 'dark'
+  // 어두운 배경에서는 아이콘을 흰색으로 바꾸고, 꺼진 탭은 흐리게(45%) 둔다.
+  const iconClass = (tab: NavProps['activeTab']) =>
+    cn(isDark && 'brightness-0 invert', activeTab === tab ? 'opacity-100' : isDark ? 'opacity-45' : 'opacity-50')
+  const labelClass = (tab: NavProps['activeTab']) =>
+    isDark
+      ? activeTab === tab
+        ? 'text-white'
+        : 'text-white/45'
+      : activeTab === tab
+        ? 'text-black'
+        : 'text-gray-400'
   // 다른 탭 prefetch(RSC + 화면 JS)는 페이지 load 뒤에 시작한다. 내비가 보이자마자 받으면 첫 화면(지도 타일 등)과
   // 대역폭을 다퉈 느린 망에서 LCP 가 늦어졌다. load 뒤에는 기본값(auto)으로 돌아가 화면에 보이는 링크를 prefetch 한다.
   const prefetch = useIsPageLoaded() ? 'auto' : false
   return (
     <nav
       aria-label="주요 메뉴"
-      className="border-border shadow-background fixed right-0 bottom-0 left-0 z-10 mx-auto min-h-20 max-w-[430px] border bg-white px-4 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]"
+      // 숨긴 동안 화면 밖 링크에 포커스·탭이 가지 않게 한다.
+      inert={hidden}
+      className={cn(
+        'fixed right-0 bottom-0 left-0 z-10 mx-auto min-h-20 max-w-[430px] px-4 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] transition-transform duration-200',
+        isDark
+          ? 'border-t border-white/8 bg-gray-950 backdrop-blur-[4px]'
+          : 'border-border shadow-background border bg-white',
+        hidden && 'translate-y-full'
+      )}
     >
       <div className="flex justify-around text-sm">
         {/* 지도 */}
@@ -32,9 +57,9 @@ export function Nav({ activeTab }: NavProps) {
             alt="지도"
             width={20}
             height={20}
-            className={activeTab === 'map' ? 'opacity-100' : 'opacity-50'}
+            className={iconClass('map')}
           />
-          <p className={activeTab === 'map' ? 'text-black' : 'text-gray-400'}>지도</p>
+          <p className={labelClass('map')}>지도</p>
         </Link>
 
         {/* 추천 */}
@@ -49,9 +74,9 @@ export function Nav({ activeTab }: NavProps) {
             alt="탐색"
             width={20}
             height={20}
-            className={activeTab === 'explore' ? 'opacity-100' : 'opacity-50'}
+            className={iconClass('explore')}
           />
-          <p className={activeTab === 'explore' ? 'text-black' : 'text-gray-400'}>탐색</p>
+          <p className={labelClass('explore')}>탐색</p>
         </Link>
 
         {/* 플러스 버튼 (중앙) */}
@@ -76,9 +101,9 @@ export function Nav({ activeTab }: NavProps) {
             alt="피드"
             width={20}
             height={20}
-            className={activeTab === 'feed' ? 'opacity-100' : 'opacity-50'}
+            className={iconClass('feed')}
           />
-          <p className={activeTab === 'feed' ? 'text-black' : 'text-gray-400'}>피드</p>
+          <p className={labelClass('feed')}>피드</p>
         </Link>
 
         {/* My */}
@@ -89,11 +114,16 @@ export function Nav({ activeTab }: NavProps) {
           aria-current={activeTab === 'my' ? 'page' : undefined}
         >
           <div
-            className={`rounded-full bg-gray-200 p-1 ${activeTab === 'my' ? 'opacity-100' : 'opacity-50'}`}
+            className={cn(
+              'rounded-full p-1',
+              isDark ? 'bg-gray-800' : 'bg-gray-200',
+              // 어두운 배경의 My 아바타는 꺼져 있어도 흐리지 않는다(Figma: 라벨만 45%).
+              activeTab === 'my' || isDark ? 'opacity-100' : 'opacity-50'
+            )}
           >
             <Image src={'/icons/my.svg'} alt="My" width={18} height={18} />
           </div>
-          <p className={activeTab === 'my' ? 'text-black' : 'text-gray-400'}>My</p>
+          <p className={labelClass('my')}>My</p>
         </Link>
       </div>
     </nav>

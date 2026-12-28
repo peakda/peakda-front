@@ -25,6 +25,8 @@ export function PinList(props: MultiImageProps) {
         {props.images.map((src, idx) => (
           <div
             key={idx}
+            // 높이가 가변적인 카드 대신 크기가 확정된 정사각형 썸네일만 화면 밖 그리기를 생략한다.
+            style={{ contentVisibility: 'auto' }}
             className={cn(
               'relative aspect-square overflow-hidden rounded-md',
               !src && 'bg-gray-100'

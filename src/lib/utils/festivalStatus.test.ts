@@ -2,7 +2,9 @@ import { describe, it, expect } from 'vitest'
 import {
   formatFestivalBannerPeriod,
   formatFestivalChipPeriod,
+  getFestivalCardBadge,
   getFestivalStatusChip,
+  matchesFestivalTiming,
 } from './festivalStatus'
 
 // 오늘 = 2026-11-30 (KST 정오)
@@ -61,6 +63,41 @@ describe('lib/utils/festivalStatus', () => {
     it('시작일이 없거나 형식이 깨지면 null', () => {
       expect(getFestivalStatusChip(null, '2026-12-01', NOW)).toBeNull()
       expect(getFestivalStatusChip('invalid', null, NOW)).toBeNull()
+    })
+  })
+
+  describe('getFestivalCardBadge', () => {
+    it('진행중 / D-n / 오늘 마지막 / 종료 4가지만 쓴다', () => {
+      expect(getFestivalCardBadge('2026-11-01', '2026-12-05', NOW)?.label).toBe('진행중')
+      expect(getFestivalCardBadge('2026-12-04', '2026-12-31', NOW)?.label).toBe('D-4')
+      expect(getFestivalCardBadge('2026-11-01', '2026-11-30', NOW)?.label).toBe('오늘 마지막')
+      expect(getFestivalCardBadge('2026-11-01', '2026-11-29', NOW)).toEqual({
+        label: '종료',
+        ended: true,
+      })
+    })
+  })
+
+  describe('matchesFestivalTiming', () => {
+    // 2026-11-30 은 월요일 → 이번 주말은 12-05(토)·12-06(일)
+    it('이번 주말과 하루라도 겹치면 weekend', () => {
+      expect(matchesFestivalTiming('weekend', '2026-11-01', '2026-12-05', NOW)).toBe(true)
+      expect(matchesFestivalTiming('weekend', '2026-12-06', '2026-12-20', NOW)).toBe(true)
+      expect(matchesFestivalTiming('weekend', '2026-11-01', '2026-12-04', NOW)).toBe(false)
+      expect(matchesFestivalTiming('weekend', '2026-12-07', '2026-12-20', NOW)).toBe(false)
+    })
+
+    it('일요일에는 오늘(일요일)만 이번 주말로 본다', () => {
+      const sunday = Date.UTC(2026, 11, 6, 3) // KST 12-06(일) 정오
+      expect(matchesFestivalTiming('weekend', '2026-11-01', '2026-12-05', sunday)).toBe(false)
+      expect(matchesFestivalTiming('weekend', '2026-11-01', '2026-12-06', sunday)).toBe(true)
+    })
+
+    it('진행중은 시작했고 안 끝난 축제, 곧 시작은 시작 전 축제', () => {
+      expect(matchesFestivalTiming('ongoing', '2026-11-30', '2026-12-01', NOW)).toBe(true)
+      expect(matchesFestivalTiming('ongoing', '2026-12-01', '2026-12-10', NOW)).toBe(false)
+      expect(matchesFestivalTiming('upcoming', '2026-12-01', '2026-12-10', NOW)).toBe(true)
+      expect(matchesFestivalTiming('upcoming', '2026-11-01', '2026-11-29', NOW)).toBe(false)
     })
   })
 
