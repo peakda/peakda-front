@@ -14,7 +14,7 @@
   - 앱 WebView 콘솔은 평소 못 본다. `CAPACITOR_DEBUG=true` 로 빌드·sync 하면 `webContentsDebuggingEnabled` 가 켜져 `chrome://inspect` 로 볼 수 있다(`capacitor.config.ts`). 네이티브 설정이라 바꾸면 재빌드가 필요하고, 릴리스 빌드에는 쓰지 않는다.
   - `unoptimized: true` 에서는 `remotePatterns` 가 검사되지 않는다. 목록은 최적화를 다시 켤 때를 대비해 남겨 둔 것이며, 지금 도메인을 빼거나 넣어도 동작은 같다.
 - **캐러셀은 화면에 들어온 장만 `<img>`를 그린다 — 모든 장을 그리는 것으로 되돌리지 말 것** (2026-10-08): Chrome 은 `overflow:hidden` 캐러셀 안의 `loading="lazy"` 이미지도 가로로 약 2장 거리까지 바로 받는다(통제 실험·운영 실측). 운영에서 피드 상세는 첫 사진(약 500KB)이 옆 2장과 대역폭을 나눠 Slow 4G LCP 가 10.9초였고 옆 장 요청을 막으면 6.1초였다. 탐색은 안 보이는 절정 4번째 카드의 관광공사 BMP(약 1MB) 때문에 `load`가 13.9초로 늦어져, `useIsPageLoaded` 뒤로 미룬 Mixpanel·GA·탭 prefetch까지 밀렸다.
-  - 탐색(`Carousel`의 `eagerImageCount`): 첫 화면에 보이는 2장만 그리고, 나머지는 Embla `slidesInView`로 화면에 들어올 때 그린다. 카드(`ExplorCard`)는 `useShouldRenderSlideImage()`로 읽는다.
+  - 탐색(`Carousel`의 `eagerImageCount`): 첫 화면에 보이는 2장만 그리고, 나머지는 Embla `slidesInView`로 화면에 들어올 때 그린다. 카드(`ExploreFestivalCard`)는 `useShouldRenderSlideImage()`로 읽는다.
   - 피드 목록·상세(`usePhotoCarouselImages`): 현재 장만 그리고, 사진 하나를 다 받은 뒤 지나간 장의 양옆(loop 라 맨 끝 장 포함)을 그린다. 첫 사진을 받기 전에 넘기면 옆 장이 잠깐 회색 칸으로 보인다.
   - 대가: 서버 HTML 에 2번째 이후 사진의 `<img>`(alt 에 장소명)가 빠진다.
 - **토큰 refresh 동시성**: 401 발생 시 `runRefresh()`가 진행 중인 refresh Promise를 공유해 동시 다발 요청이 refresh를 중복 호출하지 않게 한다 (`src/api/mutator/index.ts`).

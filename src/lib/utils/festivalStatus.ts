@@ -16,7 +16,7 @@ const ENDING_SOON_DAYS = 7
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000
 const DAY_MS = 24 * 60 * 60 * 1000
 
-function daysUntilKst(iso: string, now: number): number | null {
+export function daysUntilKst(iso: string, now: number): number | null {
   const [y, m, d] = iso.split('-').map(Number)
   if (!y || !m || !d) return null
   const todayKst = Math.floor((now + KST_OFFSET_MS) / DAY_MS) * DAY_MS

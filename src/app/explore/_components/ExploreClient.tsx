@@ -12,7 +12,7 @@ import { useHomeSuggestion } from '@/api/facades/home'
 import { useExploreCuration } from '@/api/facades/explore'
 import type { ExploreResponse } from '@/api/facades/generated/peakdaApi.schemas'
 import { track, type ExploreSection } from '@/lib/analytics'
-import { splitExploreCurations } from '@/lib/utils/explore'
+import { Carousel, CarouselItem } from '@/components/ui/display/Carousel'
 import { ExploreFestivalSection } from './ExploreFestivalSection'
 import { ExploreSectionHeader } from './ExploreSectionHeader'
 import { ExploreStoryCard } from './ExploreStoryCard'
@@ -29,7 +29,7 @@ interface ExploreClientProps {
 }
 
 // SCR-022 탐색 메인 v4(가로형 큐레이션): 이번 주 가볼 곳 / 이번 주 계절 이야기 / 이번 주 축제 / 알고 가면 다른 계절.
-// 계절 이야기·알고 가면 다른 계절은 인스타 카드뉴스 자리지만 API 가 없어 큐레이션으로 채운다(splitExploreCurations).
+// 가볼 곳·계절 이야기·알고 가면 다른 계절은 카드뉴스(cardNews)로 채운다. 비어 있는 섹션은 숨긴다(Figma 노출 예외).
 export function ExploreClient({ initialExplore }: ExploreClientProps) {
   const openFlowerFilterDrawer = useDrawerStore((s) => s.openFlowerFilterDrawer)
   const { data: suggestion } = useHomeSuggestion()
@@ -48,10 +48,9 @@ export function ExploreClient({ initialExplore }: ExploreClientProps) {
     category ? undefined : (initialExplore ?? undefined)
   )
   const festivals = explore?.festivals ?? []
-  const { weeklyPick, story, more } = splitExploreCurations(
-    explore?.curations ?? [],
-    explore?.today ?? ''
-  )
+  const featured = explore?.cardNews.featured ?? null
+  const seasonStories = explore?.cardNews.seasonStories ?? []
+  const otherSeasonStories = explore?.cardNews.otherSeasonStories ?? []
 
   const searchPlaceholder =
     suggestion?.available && suggestion.message
@@ -89,32 +88,36 @@ export function ExploreClient({ initialExplore }: ExploreClientProps) {
 
       {!isLoading && (!isError || explore) && (
         <>
-          {/* 노출 기간 안인 큐레이션이 없으면 섹션을 숨긴다(Figma 노출 예외). */}
-          {weeklyPick && <ExploreWeeklyPick curation={weeklyPick} />}
+          {featured && <ExploreWeeklyPick featured={featured} />}
 
-          {story && (
+          {seasonStories.length > 0 && (
             <section className="flex flex-col gap-3 py-6">
-              {/* 계절 이야기 모음(SCR-022d)이 아직 없어 전체 보기를 숨긴다. */}
               <ExploreSectionHeader
                 title="이번 주 계절 이야기"
+                href="/explore/stories"
                 section="season_story"
                 className="px-4"
               />
-              <div className="px-4">
-                <ExploreStoryCard
-                  curation={story}
-                  size="large"
-                  priority
-                  onOpen={() => trackCardClick('season_story', story.id, 0)}
-                />
-              </div>
+              <Carousel className="pl-4" eagerImageCount={2}>
+                {seasonStories.map((card, idx) => (
+                  <CarouselItem key={card.id} className="flex-[0_0_292px] pr-3">
+                    <ExploreStoryCard
+                      card={card}
+                      size="large"
+                      from="season"
+                      priority={idx === 0}
+                      onOpen={() => trackCardClick('season_story', card.id, idx)}
+                    />
+                  </CarouselItem>
+                ))}
+              </Carousel>
             </section>
           )}
 
           <div className="bg-border-primary h-px" />
           <ExploreFestivalSection festivals={festivals} />
 
-          {more.length > 0 && (
+          {otherSeasonStories.length > 0 && (
             <>
               <div className="bg-border-primary h-px" />
               <section className="flex flex-col gap-3 py-6">
@@ -124,12 +127,13 @@ export function ExploreClient({ initialExplore }: ExploreClientProps) {
                   className="px-4"
                 />
                 <ul className="grid grid-cols-2 gap-x-[11px] gap-y-5 px-4">
-                  {more.map((curation, idx) => (
-                    <li key={curation.id}>
+                  {otherSeasonStories.map((card, idx) => (
+                    <li key={card.id}>
                       <ExploreStoryCard
-                        curation={curation}
+                        card={card}
                         size="small"
-                        onOpen={() => trackCardClick('season_more', curation.id, idx)}
+                        from="other"
+                        onOpen={() => trackCardClick('season_more', card.id, idx)}
                       />
                     </li>
                   ))}
