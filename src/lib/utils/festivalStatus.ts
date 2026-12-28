@@ -44,6 +44,41 @@ export function getFestivalStatusChip(
   return { label: '진행중', tone: 'ongoing' }
 }
 
+// 탐색 축제 카드(Card_축제)의 Badge_축제상태. Figma 컴포넌트 값은 진행중 / D-n / 오늘 마지막 / 종료 4가지뿐이라
+// 상세 칩의 '종료 D-n'(마무리 직전)은 카드에서는 진행중으로 보인다. ended 면 회색 배지.
+export function getFestivalCardBadge(
+  startsOn: string,
+  endsOn: string | null | undefined,
+  now: number = Date.now()
+): { label: string; ended: boolean } | null {
+  const untilStart = daysUntilKst(startsOn, now)
+  const untilEnd = daysUntilKst(endsOn ?? startsOn, now)
+  if (untilStart == null || untilEnd == null) return null
+  if (untilEnd < 0) return { label: '종료', ended: true }
+  if (untilStart > 0) return { label: `D-${untilStart}`, ended: false }
+  if (untilEnd === 0) return { label: '오늘 마지막', ended: false }
+  return { label: '진행중', ended: false }
+}
+
+// 탐색 '이번 주 축제' 칩 분류. 이번 주말 = 이번 주 토·일(오늘이 일요일이면 오늘까지), 기간이 하루라도 겹치면 포함.
+export type FestivalTimingFilter = 'ongoing' | 'weekend' | 'upcoming'
+
+export function matchesFestivalTiming(
+  filter: FestivalTimingFilter,
+  startsOn: string,
+  endsOn: string | null | undefined,
+  now: number = Date.now()
+): boolean {
+  const untilStart = daysUntilKst(startsOn, now)
+  const untilEnd = daysUntilKst(endsOn ?? startsOn, now)
+  if (untilStart == null || untilEnd == null || untilEnd < 0) return false
+  if (filter === 'ongoing') return untilStart <= 0
+  if (filter === 'upcoming') return untilStart > 0
+  const dayOfWeek = new Date(now + KST_OFFSET_MS).getUTCDay() // 0 = 일요일
+  const untilSaturday = dayOfWeek === 0 ? -1 : 6 - dayOfWeek
+  return untilStart <= untilSaturday + 1 && untilEnd >= Math.max(untilSaturday, 0)
+}
+
 // '2026-10-30' → '10.30'. 파싱 실패 시 원본 반환.
 const toMonthDay = (iso: string) => {
   const [, m, d] = iso.split('-')
