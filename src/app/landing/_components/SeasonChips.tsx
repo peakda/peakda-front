@@ -7,21 +7,21 @@ import { cn } from '@/lib/utils/cn'
 
 // 아이콘이 없는 메밀꽃·은행나무는 시안대로 글자만 둔다
 const SEASON_CHIPS = [
-  { label: '벚꽃', icon: '/flowers/cherry-blossom.webp', color: 'bg-[#FFA8B4]/20 text-[#FFA8B4]' },
-  { label: '철쭉', icon: '/flowers/royal-azalea.webp', color: 'bg-[#E82A78]/20 text-[#E82A78]' },
-  { label: '진달래', icon: '/flowers/azalea.webp', color: 'bg-[#FF6FA0]/20 text-[#FF6FA0]' },
-  { label: '유채꽃', icon: '/flowers/canola.webp', color: 'bg-[#FFE87A]/20 text-[#FFE87A]' },
-  { label: '매화', icon: '/flowers/plum.webp', color: 'bg-[#FF7F92]/20 text-[#FF7F92]' },
-  { label: '산수유', icon: '/flowers/forsythia.webp', color: 'bg-[#FFD63A]/20 text-[#FFD63A]' },
-  { label: '수국', icon: '/flowers/hydrangea.webp', color: 'bg-[#97CAFF]/20 text-[#97CAFF]' },
-  { label: '연꽃', icon: '/flowers/lotus.webp', color: 'bg-[#FFCFD6]/20 text-[#FFCFD6]' },
-  { label: '해바라기', icon: '/flowers/sunflower.webp', color: 'bg-[#FFB800]/20 text-[#FFB800]' },
-  { label: '메밀꽃', icon: null, color: 'bg-[#A0B884]/20 text-[#A0B884]' },
-  { label: '단풍', icon: '/flowers/maple.webp', color: 'bg-[#F0603A]/20 text-[#F0603A]' },
-  { label: '은행나무', icon: null, color: 'bg-[#E0A800]/20 text-[#E0A800]' },
-  { label: '억새', icon: '/flowers/SilverGrass.webp', color: 'bg-[#C2AA8A]/20 text-[#C2AA8A]' },
-  { label: '코스모스', icon: '/flowers/cosmos.webp', color: 'bg-[#F07088]/20 text-[#F07088]' },
-  { label: '동백꽃', icon: '/flowers/camellia.webp', color: 'bg-[#C8202A]/20 text-[#C8202A]' },
+  { label: '벚꽃', icon: '/flowers/cherry-blossom.webp', color: 'bg-[#FFA8B4]/25 text-[#FFA8B4]' },
+  { label: '철쭉', icon: '/flowers/royal-azalea.webp', color: 'bg-[#E82A78]/25 text-[#E82A78]' },
+  { label: '진달래', icon: '/flowers/azalea.webp', color: 'bg-[#FF6FA0]/25 text-[#FF6FA0]' },
+  { label: '유채꽃', icon: '/flowers/canola.webp', color: 'bg-[#FFE87A]/25 text-[#FFE87A]' },
+  { label: '매화', icon: '/flowers/plum.webp', color: 'bg-[#FF7F92]/25 text-[#FF7F92]' },
+  { label: '산수유', icon: '/flowers/forsythia.webp', color: 'bg-[#FFD63A]/25 text-[#FFD63A]' },
+  { label: '수국', icon: '/flowers/hydrangea.webp', color: 'bg-[#97CAFF]/25 text-[#97CAFF]' },
+  { label: '연꽃', icon: '/flowers/lotus.webp', color: 'bg-[#FFCFD6]/25 text-[#FFCFD6]' },
+  { label: '해바라기', icon: '/flowers/sunflower.webp', color: 'bg-[#FFB800]/25 text-[#FFB800]' },
+  { label: '메밀꽃', icon: null, color: 'bg-[#A0B884]/25 text-[#A0B884]' },
+  { label: '단풍', icon: '/flowers/maple.webp', color: 'bg-[#F0603A]/25 text-[#F0603A]' },
+  { label: '은행나무', icon: null, color: 'bg-[#E0A800]/25 text-[#E0A800]' },
+  { label: '억새', icon: '/flowers/SilverGrass.webp', color: 'bg-[#C2AA8A]/25 text-[#C2AA8A]' },
+  { label: '코스모스', icon: '/flowers/cosmos.webp', color: 'bg-[#F07088]/25 text-[#F07088]' },
+  { label: '동백꽃', icon: '/flowers/camellia.webp', color: 'bg-[#C8202A]/25 text-[#C8202A]' },
 ]
 
 // 칩이 왼쪽부터 차례로 떠오르게 하는 지연(Tailwind 가 읽을 수 있게 클래스를 그대로 적는다)

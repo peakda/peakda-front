@@ -18,12 +18,14 @@
   - 피드 목록·상세(`usePhotoCarouselImages`): 현재 장만 그리고, 사진 하나를 다 받은 뒤 지나간 장의 양옆(loop 라 맨 끝 장 포함)을 그린다. 첫 사진을 받기 전에 넘기면 옆 장이 잠깐 회색 칸으로 보인다.
   - 대가: 서버 HTML 에 2번째 이후 사진의 `<img>`(alt 에 장소명)가 빠진다.
 - **토큰 refresh 동시성**: 401 발생 시 `runRefresh()`가 진행 중인 refresh Promise를 공유해 동시 다발 요청이 refresh를 중복 호출하지 않게 한다 (`src/api/mutator/index.ts`).
+- **Sentry 의 서버 렌더링 `API 503` 은 백엔드 운영 배포 시각부터 대조한다** (2026-12-27): 운영 앱 컨테이너가 하나라 배포로 교체되는 동안 Caddy 가 503 을 준다. GitHub 이슈 #201 은 배포 중, #207 은 배포 직후에 생겼다. 1분 안팎 이어져 `spotDetailApi` 의 즉시 재시도로는 못 넘긴다(#207 은 재시도가 있는데도 났다). 그래서 재시도를 다른 조회로 늘리지 않고, `error.tsx` 의 '다시 시도'가 `router.refresh()` 로 서버 조회를 다시 하게 했다 — `reset()` 만으로는 요청이 나가지 않는다.
 - **swagger.json은 커밋하지 않음**: `pnpm generate:api`가 `.env.development`의 `NEXT_PUBLIC_API_URL` 백엔드에서 `/v3/api-docs`를 받아와 로컬에 생성한다 (`scripts/fetch-swagger.mjs`). 즉 API 재생성에는 해당 백엔드가 떠 있어야 한다.
   - **⚠️ `.env.development`는 `http://localhost:8080`을 가리키는데, 현재 최신 스펙은 `https://api-dev.peakda.com`에 있다** (2026-08-18 기준). 그냥 `pnpm generate:api`를 돌리면 **로컬에 떠 있는 백엔드 버전으로 스키마가 되돌아간다.** 최신 dev 스펙으로 재생성하려면 그 실행에만 환경변수를 주입한다:
     ```
     NEXT_PUBLIC_API_URL=https://api-dev.peakda.com node scripts/fetch-swagger.mjs && pnpm exec orval && node scripts/sync-generated.mjs
     ```
     `.env.development`를 바꾸면 개발 서버가 붙는 API도 함께 바뀌므로 임의로 고치지 않았다.
+  - **2026-12-26 기준 api-dev 스펙은 아직 재생성에 쓰지 말 것** — 피드 21~29번은 들어 있지만 명소 `bloomInput`이 빠져 있어, 지금 돌리면 생성 타입에서 `bloomInput`이 사라진다. `/v3/api-docs`에 `bloomInput`이 보이면 이 줄을 지운다.
   - 로컬 백엔드가 떠 있어도 **빌드가 낡으면 옛 스펙이 나온다.** 2026-08-18에 "재기동했다"는 서버가 PR 이전 코드를 그대로 서빙해 한참 헤맸다. 새 필드가 안 보이면 포트 확인보다 **재빌드 여부**를 먼저 의심할 것.
 - **파사드(facade)는 최초 1회만 자동 생성**: `pnpm generate:facades`는 `src/api/facades/{domain}.ts`가 이미 있으면 건드리지 않는다 (`scripts/generate-facades.mjs`). 기존 파사드 수정은 항상 수동.
 
@@ -44,6 +46,9 @@
   - **이동 중 보충은 `bounds_changed`마다 범위만 확인하고, 시간 간격(throttle)으로 묶지 않는다 — 카카오는 드래그를 놓을 때 `idle`을 `dragend`보다 먼저 보낸다** (2026-10-14, 헤드리스 Chromium 마우스·Android UA 터치 실측. 누른 채 멈춰 있는 동안엔 `idle`이 없다). 그래서 `idle`에서 "드래그 중이면 건너뛰기"를 하면 드래그 뒤 정착 갱신이 항상 빠진다. 160ms 간격 확인을 넣었던 첫 구현(PR #177)은 시뮬레이션에서 드래그 중 가장자리 핀이 최대 185ms 늦게 붙고, 드래그 직후 필터 반응이 약 160ms 늦었다. 범위 확인은 O(1)이라 매 이벤트에 해도 되고, 실제 비용은 화면 주변만 도는 보충 작업이다. 근거·수치는 `reports/map-drag-implementation-2026-10-14.md`.
   - **줌이 시작되면(`zoom_start`) 화면의 핀을 `visibility: hidden`으로 숨기고, 새 레벨에서도 그대로인 핀만 render 가 되살린다 — 숨김을 빼지 말 것** (2026-10-14). 카카오는 줌 애니메이션 동안 오버레이를 감췄다가 끝나면 다시 보이는데, 그때 아직 안 걷힌 이전 레벨 묶음이 저사양 폰에서 보였다(사용자 제보). CPU 6배 헤드리스 측정에서 이전 핀 5~7개가 줌 뒤 최대 0.7~1.9초 보였고, 숨김 후 0개였다(새 핀이 붙는 시간은 같음). 대가로 줌 직후 핀이 잠깐 비어 보인다. `display: none`은 크기가 0이 돼 SDK 위치 계산이 틀어질 수 있어 쓰지 않는다.
   - **핀·클러스터 SVG 안에 변환(`transform`, 확대되는 `viewBox`)을 넣지 말 것** (2026-10-14). 카카오는 드래그 때 오버레이 판을 `left`/`top`으로 옮겨, 매 프레임 판 아래 요소를 다시 처리한다(PrePaint·Layerize). 저사양 드래그 끊김 제보로 운영을 CPU 6배 트레이스해 보니 핀이 그리기 비용을 약 65% 늘렸고 그 절반 이상이 인라인 SVG였다. 링의 `rotate(-90)`·꼬리의 `viewBox` 확대를 같은 좌표로 풀어 그리기 비용이 레벨 9 −8%·레벨 11 −18%였고, 스크린샷 픽셀 비교로 모양이 같음(차이 30 초과 0px)을 확인했다. 시도했지만 버린 것: CSS 도형(−24%지만 링 색 경계가 각져 보임), `<img>` data URI SVG(픽셀은 같지만 Paint 가 늘어 이득 없음), `will-change`·`contain`(Layerize 가 늘어 손해).
+  - **홍보 핀(상어·트리·일출)을 `CustomOverlay`로 되돌리지 말고, 수십 개씩 뜨는 핀 이미지는 그림자까지 구운 WebP 로 넣을 것** (2026-12-27). 일출 핀 73개가 배포된 뒤 지도가 끊긴다는 제보가 있었고 원인은 둘이었다. ① 일출 핀이 Figma 원본 SVG(1.65MB, 큰 PNG + 그림자 필터)라 GPU 가 핀마다 다시 그렸다 → 트리·일출을 폭 252px(큰 핀 84px × 3배 화면) WebP 약 15KB로 구웠다. 원본 SVG 는 git 기록(`9a57e6b`, `b75a61a`)에 있다. ② 카카오는 화면 밖에 만든 `CustomOverlay`를 등록만 해 두고, 화면에 들어와도 이동이 멈춘 뒤에야 한꺼번에 붙이며 하나마다 크기를 잰다(위 시간 예산 항목의 강제 레이아웃) → 홍보 핀은 크기가 정해져 있어 잴 필요가 없으므로 `AbstractOverlay` 한 판에 모아 좌표만 찍는다(`usePromotionalPins.ts`). PC 헤드리스·CPU 4배·레벨 12 측정(3회 중앙값)에서 드래그 26→45fps, 가장 긴 멈춤 450→234ms, GPU 3.4→1.1초였다. 레벨 8 은 GPU 만 줄고 fps 는 비슷하다. 실기기에서는 재지 않았다.
+    - 시도했지만 버린 것: 여러 프레임에 나눠 붙이기(50ms 넘는 프레임이 7→19회로 늘었다), 드래그 중에 들어온 핀을 바로 보이기(6→9회). 그래서 새로 들어온 홍보 핀은 예전처럼 이동이 멈춘 뒤에 나타난다.
+    - 개화 핀(`useMapPins.ts`)에는 ②가 남아 있다. 화면 밖 100px 여유에서 미리 만든 핀은 드래그로 화면에 들어와도 멈출 때까지 보이지 않는다(브라우저에서 확인, 미수정).
   - 화면 안 개수('N개의 명소 보기')는 idle 마다 갱신되는 `viewport` state로 센다. 지도에서 `getBounds()`를 직접 읽으면 그 값이 effect deps에 안 잡혀 개수가 옛 화면 기준으로 남는다.
 - **지도 초기 로딩은 SDK 준비가 아니라 첫 `tilesloaded`까지 가린다** (2026-09-02): SDK 콜백 직후에도 실제 타일은 수 초간 비어 있을 수 있어, 상단 UI는 먼저 표시하고 지도 영역의 CSS 스켈레톤만 첫 타일 완료까지 유지한다. `/map` HTML에서 SDK를 preload하며, 화면 전체 지도에 불필요했던 `IntersectionObserver` 지연은 제거했다.
   - **`/map` HTML이 SDK 엔진 로드를 직접 시작한다** (2026-10-07): sdk.js(`autoload=false`)는 `maps.load()`가 불려야 엔진을 kakao.js → services.js 순으로 **하나씩** 받는데, 예전엔 그 호출이 `/map` 번들을 받아 실행한 뒤에야 나갔다(Lighthouse 모바일 기준 프레임워크 JS 실행만 0.6~1초). 그래서 페이지 HTML의 인라인 스크립트(`kakaoLoader.ts`의 `getKakaoMapSdkBootstrap`)가 SDK를 붙이고 `maps.load`까지 불러, 번들을 받는 동안 엔진을 미리 받는다. 로더는 같은 id(`kakao-map-sdk`)의 요소나 이미 실행된 sdk.js에 이어 탄다. 다른 화면에서 클라이언트 이동으로 들어오면 React가 인라인 스크립트를 실행하지 않아 로더가 예전처럼 직접 시작한다.
@@ -95,6 +100,12 @@
   - 겨울 앱이 연결된 배포인지는 화면에서 `isWinterConnected()`(`src/lib/winterApp.ts`)로 본다. `next.config.ts` 가 `WINTER_APP_URL` 이 비었는지만 `NEXT_PUBLIC_WINTER_CONNECTED` 로 넘기므로 따로 등록하지 않는다.
   - 기록 화면의 식물·개화 상태는 명소의 `bloomInput`(`toBloomInput`, `src/lib/utils/bloomInput.ts`)을 따른다. REQUIRED 필수, OPTIONAL 선택(눈·트리·일출이면서 꽃·단풍 명소), NONE 입력 없음.
   - `vercel.json`의 `x-vercel-enable-rewrite-caching: 0` 을 빼지 말 것 — 이벤트 앱의 HTML 은 `s-maxage=31536000` 으로 내려와, Vercel 이 외부 rewrite 응답을 캐시하면 이벤트 앱을 다시 배포해도 옛 화면이 남는다.
+- **피드 v8·계절 도감(SCR-023·024)은 Figma Hand-off 명세가 기준이다** (2026-12): 기획 답변과 남은 확인은 [docs/FEED_V8_DOGAM_PLANNING_REVIEW.md](docs/FEED_V8_DOGAM_PLANNING_REVIEW.md), 백엔드 요청 21~29번은 [docs/FEED_V8_DOGAM_BACKEND_REQUESTS.md](docs/FEED_V8_DOGAM_BACKEND_REQUESTS.md).
+  - **기록 시트(SCR-023a)의 ⋯ 는 타인 꽃별 기록(SCR-024o)에서 열 때만 나온다.** 피드에서는 카드의 ⋯(SCR-023k)로 옮겼지만, 024o 는 카드가 없어 시트에서 빼면 신고할 곳이 사라진다.
+  - **반응 남긴 사람 시트(SCR-023j)의 팔로우 취소 확인은 `useDrawerStore`를 쓰지 않고 시트 위에 따로 띄운다.** 스토어는 한 번에 시트 하나라, 스토어로 열면 목록 시트가 확인 시트로 바뀌어 돌아갈 곳이 없다.
+  - **광고 표시(`AdLabel`)는 semantic 토큰 대신 고정색을 쓴다.** 어두운 카드·시트에서도 밝은 색 그대로인 시안이라, 토큰을 쓰면 `.dark`에서 색이 바뀐다.
+  - **제휴 상품은 피드 카드와 기록 시트에만 나온다.** 피드 상세(`/feed/[id]`)·기록 상세(`/record/[id]`)에는 시안이 없어 넣지 않았다(두 상세의 일반 링크에는 광고 표시가 나온다).
+  - **피드 카드의 사진은 세로 가운데, 글은 비율과 상관없이 맨 아래에 둔다** (사용자 결정 2026-12-26, 기획 확인 전). 12-11 기획 답변은 사진을 위쪽에 붙이고 가로 사진은 글을 사진 아래에 두라고 했는데, 그러면 가장 흔한 3:4 사진도 화면 아래가 약 35% 비었다. 글 위치가 사진 비율을 따르지 않아 서버가 주는 `width`·`height`는 쓰지 않는다.
 - **PR은 `main` 대상이고, `main`은 보호돼 있다** (2026-10-01): PR 필수 + `ci` 체크 통과 필수(관리자 우회 가능). 로컬 `develop`은 크게 뒤처져 있어 기준으로 쓰지 않는다. Android 워크플로는 필수 체크가 아니다.
 
 ## 자주 하는 작업

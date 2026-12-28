@@ -107,7 +107,7 @@ export async function enablePushForBloomAlert(): Promise<void> {
   try {
     const enabled = await requestAndStartPushNotifications()
     if (!enabled) {
-      toast('휴대폰 알림이 꺼져 있어 만개 알림이 오지 않아요', {
+      toast('휴대폰 알림이 꺼져 있어 절정 알림이 오지 않아요', {
         description: '기기 설정에서 피크다 알림을 허용해 주세요.',
       })
       return

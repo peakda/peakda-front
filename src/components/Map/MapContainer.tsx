@@ -13,10 +13,10 @@ import { toast } from 'sonner'
 import { useMapCluster } from '@/hooks/useMapPins'
 import { usePromotionalPins } from '@/hooks/usePromotionalPins'
 import { useSpotPreviewDrawer } from '@/hooks/useSpotPreviewDrawer'
-import type { MapSpot } from '@/lib/utils/mapCluster'
+import { scheduleClusterWarmup, type MapSpot } from '@/lib/utils/mapCluster'
 import { useDrawerStore } from '@/stores/useDrawerStore'
 import { hasActiveFilter, useFilterStore, type PinTypeFilter } from '@/stores/useFilterStore'
-import { filterMapSpots } from '@/lib/utils/mapFilter'
+import { cachedFilterMapSpots } from '@/lib/utils/mapFilter'
 import { timingToStatuses } from '@/lib/utils/timing'
 import { useBloomMap } from '@/api/facades/seasonal-bloom'
 import { useHomeSuggestion } from '@/api/facades/home'
@@ -126,8 +126,11 @@ export const MapContainer = () => {
   const openFilterDrawer = useDrawerStore((s) => s.openFilterDrawer)
   const pinType = useFilterStore((s) => s.pinType)
   const applied = useFilterStore((s) => s.applied)
-  const draftCategories = useFilterStore((s) => s.draft.categories)
-  const draftTiming = useFilterStore((s) => s.draft.timing)
+  const filtering = useDrawerStore((s) => s.isOpen && s.type === 'filter')
+  const draftCategories = useFilterStore((s) =>
+    filtering ? s.draft.categories : s.applied.categories
+  )
+  const draftTiming = useFilterStore((s) => (filtering ? s.draft.timing : s.applied.timing))
   const setPinType = useFilterStore((s) => s.setPinType)
   const setVisibleSpots = useFilterStore((s) => s.setVisibleSpots)
 
@@ -167,7 +170,7 @@ export const MapContainer = () => {
 
   const spots = useMemo(
     () =>
-      filterMapSpots(allSpots, {
+      cachedFilterMapSpots(allSpots, {
         pinType,
         statuses,
         categories: applied.categories,
@@ -179,12 +182,14 @@ export const MapContainer = () => {
   // (지역은 서버를 다녀와야 알 수 있어 지역 탭에서는 버튼이 '명소 보기' 로 고정된다)
   const draftSpots = useMemo(
     () =>
-      filterMapSpots(allSpots, {
-        pinType,
-        statuses: draftStatuses,
-        categories: draftCategories,
-      }),
-    [allSpots, pinType, draftStatuses, draftCategories]
+      !filtering
+        ? spots
+        : cachedFilterMapSpots(allSpots, {
+            pinType,
+            statuses: draftStatuses,
+            categories: draftCategories,
+          }),
+    [filtering, spots, allSpots, pinType, draftStatuses, draftCategories]
   )
 
   // 드로어의 'N개의 명소 보기' 버튼이 쓸 현재 화면의 필터 결과를 올려준다.
@@ -192,17 +197,16 @@ export const MapContainer = () => {
   useEffect(() => {
     // 데이터는 전국 분량이라 개수는 idle 마다 갱신되는 viewport 로 화면 기준으로 거른다.
     // (지도에서 직접 getBounds 를 읽으면 그 값이 deps 에 안 잡혀 개수가 옛 화면 기준으로 남는다)
-    const inView = (list: MapSpot[]) => {
-      if (!viewport) return list
-      return list.filter(
-        (s) =>
-          s.lat >= viewport.minLat &&
-          s.lat <= viewport.maxLat &&
-          s.lng >= viewport.minLng &&
-          s.lng <= viewport.maxLng
-      )
+    const inView = (s: MapSpot) =>
+      !viewport ||
+      (s.lat >= viewport.minLat &&
+        s.lat <= viewport.maxLat &&
+        s.lng >= viewport.minLng &&
+        s.lng <= viewport.maxLng)
+    const spotIds: number[] = []
+    for (const spot of spots) {
+      if (spot.spotId != null && inView(spot)) spotIds.push(spot.spotId)
     }
-
     const center = viewport
       ? {
           lat: (viewport.minLat + viewport.maxLat) / 2,
@@ -210,13 +214,14 @@ export const MapContainer = () => {
         }
       : null
     setVisibleSpots({
-      spotIds: inView(spots)
-        .map((s) => s.spotId)
-        .filter((id): id is number => id != null),
+      spotIds,
       center,
       // 아직 이전 조건의 결과를 보고 있으면 목록 열기를 기다려야 한다.
       isStale: isPlaceholderData || isRegionMovePending,
-      draftCount: inView(draftSpots).filter((s) => s.spotId != null).length,
+      draftCount:
+        draftSpots === spots
+          ? spotIds.length
+          : draftSpots.reduce((count, s) => count + Number(s.spotId != null && inView(s)), 0),
       // 어떤 조건으로 계산한 결과인지 함께 올린다. 드로어가 이걸로 최신 여부를 판단한다.
       appliedFor: applied,
     })
@@ -234,9 +239,13 @@ export const MapContainer = () => {
   // 시즌 추천어(홈 검색바 보조 카피). 절정 데이터 없으면(available=false) 기본 문구로 폴백.
   const { data: suggestion } = useHomeSuggestion()
   const searchDescription =
-    suggestion?.available && suggestion.message ? suggestion.message : '벚꽃 만개 지역'
+    suggestion?.available && suggestion.message ? suggestion.message : '벚꽃 절정 지역'
 
   const { handlePinClick, handleClusterClick } = useSpotPreviewDrawer(applied)
+
+  useEffect(() => {
+    if (!mapInstance) return scheduleClusterWarmup(spots)
+  }, [mapInstance, spots])
 
   useMapCluster(mapInstance, spots, handlePinClick, handleClusterClick)
   usePromotionalPins(mapInstance, bloomData?.promotionalPins)
@@ -256,7 +265,18 @@ export const MapContainer = () => {
   useEffect(() => {
     if (!mapInstance) return
 
-    const syncViewport = () => setViewport(mapBox(mapInstance))
+    const syncViewport = () => {
+      const box = mapBox(mapInstance)
+      setViewport((prev) =>
+        prev &&
+        prev.minLat === box.minLat &&
+        prev.maxLat === box.maxLat &&
+        prev.minLng === box.minLng &&
+        prev.maxLng === box.maxLng
+          ? prev
+          : box
+      )
+    }
 
     // 상세로 나갔다 뒤로 돌아왔을 때 보던 자리로 되살리기 위해, 정착할 때마다 남겨 둔다.
     const saveView = () => {

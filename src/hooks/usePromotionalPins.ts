@@ -6,15 +6,12 @@ import { PROMOTIONAL_PIN_ICON } from '@/constants/map'
 import { track } from '@/lib/analytics'
 import { isNativeApp } from '@/lib/auth/nativeAuth'
 
-// 아이콘 높이의 96% 지점이 꼬리 끝이라 그 끝이 좌표를 가리키게 한다.
-const PIN_Y_ANCHOR = 0.96
-// 근처 명소 묶음에 가려지지 않게 위로 올린다(개화 핀은 zIndex 를 주지 않는다).
-const PIN_Z_INDEX = 10
 // 클러스터가 생기는 레벨(mapCluster.ts 의 level < 4 분기)부터 클러스터와 같은 크기로 키운다.
 const LARGE_PIN_MIN_LEVEL = 4
 
 // 레이아웃은 개별 핀 크기(60px, 원 지름 40px)로 두고 큰 핀은 꼬리 끝을 기준으로 확대한다(84px, 원 지름 56px).
-// 레이아웃 크기가 그대로라 카카오의 앵커 계산과 무관하게 꼬리가 좌표에 남는다.
+// 아이콘 높이의 96%(57px) 지점이 꼬리 끝이라, 그 끝이 좌표에 오게 왼쪽·위로 당겨 둔다.
+const PIN_CLASS = 'pointer-events-none absolute -mt-[57px] -ml-[30px] size-15 origin-[50%_96%]'
 const LARGE_PIN_CLASS = 'scale-140'
 
 // 아이콘의 투명 여백은 탭을 지도와 아래 핀으로 흘려보내고, 보이는 원과 꼬리만 누를 수 있게 한다.
@@ -49,20 +46,25 @@ export function usePromotionalPins(
   useEffect(() => {
     if (!map || !pins) return
 
+    // 근처 명소 묶음에 가려지지 않게 위로 올린다(개화 핀은 zIndex 를 주지 않는다).
+    const layer = document.createElement('div')
+    layer.className = 'absolute top-0 left-0 z-10'
+
+    const preload = new Set<string>()
     const views = pins.flatMap((pin) => {
       const icon = PROMOTIONAL_PIN_ICON[pin.iconKey]
       if (!icon) return []
 
       // 레벨이 바뀌는 순간 이미지가 비어 보이지 않게 두 크기를 미리 받아 둔다.
-      new Image().src = icon.small
-      new Image().src = icon.large
+      preload.add(icon.small)
+      preload.add(icon.large)
 
       const image = document.createElement('img')
       image.alt = ''
-      image.className = 'block size-full max-w-none'
+      image.className = icon.imageClassName ?? 'block size-full max-w-none'
 
       const content = document.createElement('div')
-      content.className = 'pointer-events-none relative size-15 origin-[50%_96%]'
+      content.className = PIN_CLASS
       content.setAttribute('role', 'button')
       content.setAttribute('aria-label', pin.name)
       content.tabIndex = 0
@@ -84,16 +86,43 @@ export function usePromotionalPins(
         activate()
       })
 
-      const overlay = new kakao.maps.CustomOverlay({
-        position: new kakao.maps.LatLng(pin.latitude, pin.longitude),
-        content,
-        xAnchor: 0.5,
-        yAnchor: PIN_Y_ANCHOR,
-        zIndex: PIN_Z_INDEX,
-      })
-      overlay.setMap(map)
-      return [{ overlay, content, image, icon }]
+      layer.append(content)
+
+      const position = new kakao.maps.LatLng(pin.latitude, pin.longitude)
+      return [{ position, content, image, icon }]
     })
+
+    for (const src of preload) new Image().src = src
+
+    // CustomOverlay 를 쓰지 않는다. 카카오는 화면에 새로 들어온 CustomOverlay 를 이동이 멈출 때 한꺼번에 붙이며
+    // 하나마다 크기를 재서(강제 레이아웃), 핀이 수십 개면 손을 뗄 때마다 멈칫했다. 홍보 핀은 크기가 정해져 있어
+    // 잴 필요가 없으므로 한 판에 모아 두고 좌표만 찍는다.
+    const overlay = new kakao.maps.AbstractOverlay()
+    overlay.onAdd = () => overlay.getPanels().overlayLayer.append(layer)
+    overlay.onRemove = () => layer.remove()
+
+    // 화면 안 핀만 보이고 위치를 찍는다. 드래그 중에 하나씩 보이고 감추면 그 프레임이 느려져, 카카오처럼 줌이
+    // 끝나거나(draw) 이동이 멈춘 뒤(idle)에만 맞춘다. 위·경도 범위로 거르면 넓게 볼 때 화면 가장자리와 몇 px
+    // 어긋나므로 화면 좌표로 거른다.
+    const placePins = () => {
+      const projection = map.getProjection()
+      const bounds = map.getBounds()
+      const { x: width } = projection.containerPointFromCoords(bounds.getNorthEast())
+      const { y: height } = projection.containerPointFromCoords(bounds.getSouthWest())
+      views.forEach(({ position, content }) => {
+        const screen = projection.containerPointFromCoords(position)
+        const hidden = screen.x < 0 || screen.y < 0 || screen.x > width || screen.y > height
+        if (content.hidden !== hidden) content.hidden = hidden
+        if (hidden) return
+
+        const { x, y } = projection.pointFromCoords(position)
+        if (content.style.left !== x + 'px') content.style.left = `${x}px`
+        if (content.style.top !== y + 'px') content.style.top = `${y}px`
+      })
+    }
+    overlay.draw = placePins
+    overlay.setMap(map)
+    kakao.maps.event.addListener(map, 'idle', placePins)
 
     // 핀치줌 중 zoom_changed 가 연달아 오므로 크기 구간이 바뀔 때만 손댄다.
     let isLarge: boolean | null = null
@@ -103,7 +132,8 @@ export function usePromotionalPins(
       isLarge = next
       views.forEach(({ content, image, icon }) => {
         content.classList.toggle(LARGE_PIN_CLASS, next)
-        image.src = next ? icon.large : icon.small
+        const src = next ? icon.large : icon.small
+        if (image.getAttribute('src') !== src) image.src = src
       })
     }
     applyPinSize()
@@ -111,7 +141,8 @@ export function usePromotionalPins(
 
     return () => {
       kakao.maps.event.removeListener(map, 'zoom_changed', applyPinSize)
-      views.forEach(({ overlay }) => overlay.setMap(null))
+      kakao.maps.event.removeListener(map, 'idle', placePins)
+      overlay.setMap(null)
     }
   }, [map, pins, router])
 }

@@ -57,6 +57,19 @@ let attachments: number
 let detachments: number
 let onPinClick = vi.fn<(spot: MapSpot) => void>()
 let onClusterClick = vi.fn<(spots: MapSpot[]) => void>()
+// 스케줄러 테스트는 화면 밖 준비분까지 등록 수를 센다. 실제 배치는 pinLayer.test.ts에서 검증한다.
+vi.mock('@/lib/kakao/pinLayer', () => ({
+  createPinLayer: () => ({
+    add(content: HTMLElement, position: LatLng) {
+      const pin = new Overlay({ content, position })
+      pin.setMap(true)
+      return () => pin.setMap(null)
+    },
+    flush() {},
+    sync() {},
+    destroy() {},
+  }),
+}))
 class Overlay {
   constructor(public options: { content: HTMLElement; position: LatLng }) {}
   setMap(target: unknown) {
@@ -127,7 +140,6 @@ beforeEach(() => {
   vi.stubGlobal('kakao', {
     maps: {
       LatLng,
-      CustomOverlay: Overlay,
       LatLngBounds: class {
         points: LatLng[] = []
         extend(point: LatLng) {

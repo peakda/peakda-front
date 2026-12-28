@@ -12,7 +12,7 @@ export function SavedSpotEmpty() {
       </IconBtn>
       <p className="text-text-primary text-base font-semibold">아직 저장한 스팟이 없어요</p>
       <p className="text-text-tertiary text-sm">
-        관심 가는 스팟을 저장하면 만개 시점에 알림이 와요
+        관심 가는 스팟을 저장하면 절정 시점에 알림이 와요
       </p>
       <Link href="/explore">
         <Button

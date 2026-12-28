@@ -16,7 +16,7 @@
 | Text Style | Display, Heading, Title, Body, Caption, Button | 20 | CSS 클래스/믹스인 |
 
 > **이번 개정 요약 (2026-04-25)**
-> - Figma 파일에 `Flower_colors/Royal Azalea`(#ff6fa0, 철쭉), `Flower_colors/Pink Muhly`(#d87ba0, 핑크뮬리) 추가 완료 → Flower_colors 총 21종
+> - Figma 파일에 `Flower_colors/Royal Azalea`(#e82a78, 철쭉 — 2026-12-11 바로잡음), `Flower_colors/Pink Muhly`(#d87ba0, 핑크뮬리) 추가 완료 → Flower_colors 총 21종
 > - 문서를 Figma의 실제 등록값 기준으로 전수 재작성 (이전 추출에서 빠졌던 Display/Heading/Title 5종, gray·Yellow scale, Background opacity 변종 등 추가)
 > - 꽃 뱃지 적용 규칙 명문화: BG = 꽃 솔리드 컬러 @ 20%, 텍스트 = 동일 솔리드 100%
 
@@ -180,10 +180,10 @@ Flower_badge {
 |---|---|---|---|---|
 | 봄 | 매화 | `Flower_colors/Plum Blossom` | → `Pink/300` (`#ff7f92`) | 1~2월 |
 | 봄 | 개나리 | `Flower_colors/Forsythia` | → `Yellow/300` (`#ffd63a`) | 3~4월 |
-| 봄 | 진달래 | `Flower_colors/Azalea` | `#e82a78` | 3~4월 |
+| 봄 | 진달래 | `Flower_colors/Azalea` | `#ff6fa0` | 3~4월 |
 | 봄 | 벚꽃 | `Flower_colors/Cherry Blossom` | → `Pink/200` (`#ffa8b4`) | 3~4월 |
 | 봄 | 유채 | `Flower_colors/Canola Flower` | → `Yellow/200` (`#ffe87a`) | 4~5월 |
-| 봄 | 철쭉 | `Flower_colors/Royal Azalea` ⭐신규 | `#dc3f62` | 4~5월 |
+| 봄 | 철쭉 | `Flower_colors/Royal Azalea` ⭐신규 | `#e82a78` | 4~5월 |
 | 여름 | 수국 | `Flower_colors/Hydrangea` | `#97caff` | 6~8월 |
 | 여름 | 연꽃 | `Flower_colors/Lotus` | → `Pink/100` (`#ffcfd6`) | 7~8월 |
 | 가을 | 코스모스 | `Flower_colors/Cosmos` | `#f07088` | 9~10월 |
@@ -191,6 +191,11 @@ Flower_badge {
 | 가을 | 억새 | `Flower_colors/Pampas Grass` | `#c2aa8a` | 9~11월 |
 | 가을 | 단풍 | `Flower_colors/Autumn Maple` | `#f0603a` | 10~11월 |
 | 겨울 | 동백 | `Flower_colors/Camellia` | `#c8202a` | 11~3월 |
+| 가을 | 은행나무 | `Flower_colors/Ginkgo` | `#e0a800` | 10~11월 |
+| 겨울 | 트리 명소 | `Flower_colors/Christmas Tree` | → `Green/300` (`#8dc468`) | 11~12월 |
+
+> 진달래·철쭉 값은 2026-12-11 기획 답변으로 바로잡았다(이전 문서는 두 값이 뒤바뀌어 있었다). 은행나무·트리 명소는 계절 도감(SCR-024)에서 쓴다.
+> 연한 색 `Flower_tint/{꽃}` = 강조색 25%(`#RRGGBB40`). 코드는 따로 저장하지 않고 `bg-flower-{꽃}/25`로 계산한다. 꽃 뱃지 바탕도 25%.
 
 ⭐신규 = 이번 개정에서 Figma에 추가됨
 

@@ -1,7 +1,8 @@
 'use client'
 
-import { useEffect } from 'react'
+import { startTransition, useEffect } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { RotateCcw, TriangleAlert } from 'lucide-react'
 import * as Sentry from '@sentry/nextjs'
 import { Button } from '@/components/ui/button/Button'
@@ -13,12 +14,23 @@ interface ErrorProps {
 }
 
 export default function Error({ error, reset }: ErrorProps) {
+  const router = useRouter()
+
   useEffect(() => {
     console.error(error)
     // digest 는 서버에서 난 에러에만 붙는다. 그건 instrumentation 의 onRequestError 가 이미 보고했고,
     // 여기 도착한 건 메시지가 가려진 사본이라 다시 보내면 내용 없는 중복 이슈만 생긴다.
     if (!error.digest) Sentry.captureException(error)
   }, [error])
+
+  // reset() 은 이미 받은 결과를 다시 그릴 뿐 서버 조회를 다시 하지 않는다. 백엔드 503 처럼 서버에서 난
+  // 에러는 refresh 로 새로 받아야 풀린다. 한 transition 으로 묶어 새 결과가 온 뒤에 화면을 바꾼다.
+  const handleRetry = () => {
+    startTransition(() => {
+      router.refresh()
+      reset()
+    })
+  }
 
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-2 px-4 py-8 text-center">
@@ -40,7 +52,7 @@ export default function Error({ error, reset }: ErrorProps) {
           size="lg"
           leftIcon={<RotateCcw className="h-4 w-4" />}
           className="w-auto"
-          onClick={reset}
+          onClick={handleRetry}
         >
           다시 시도
         </Button>

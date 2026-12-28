@@ -2,6 +2,7 @@ import Link from 'next/link'
 import type { NearbyFestivalItem } from '@/api/facades/generated/peakdaApi.schemas'
 import { TicketIcon } from '@/components/ui/icon/TicketIcon'
 import { formatFestivalBannerPeriod } from '@/lib/utils/festivalStatus'
+import { nearbyHasUnknownEnd } from '@/lib/utils/landmark'
 
 interface SpotFestivalBannerProps {
   festival: NearbyFestivalItem
@@ -17,9 +18,17 @@ export function SpotFestivalBanner({ festival }: SpotFestivalBannerProps) {
     >
       <TicketIcon className="text-icon-secondary" />
       <div className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
-        <span className="text-text-tertiary text-xs leading-[1.4] font-medium">이 장소의 축제</span>
+        <span className="text-text-tertiary text-xs leading-[1.4] font-medium">
+          {festival.kind === 'TREE'
+            ? '이 장소의 트리'
+            : festival.kind === 'SUNRISE'
+              ? '이 장소의 일출 명소'
+              : '이 장소의 축제'}
+        </span>
         <span className="text-text-primary w-full truncate text-sm leading-[1.5] font-medium">
-          {festival.name} · {formatFestivalBannerPeriod(festival.startsOn, festival.endsOn)}
+          {festival.name}
+          {!nearbyHasUnknownEnd(festival) &&
+            ` · ${formatFestivalBannerPeriod(festival.startsOn, festival.endsOn)}`}
         </span>
       </div>
       <RightIcon />
