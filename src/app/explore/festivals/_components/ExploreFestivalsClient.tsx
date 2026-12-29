@@ -1,8 +1,7 @@
 'use client'
 
-import { Suspense, useState } from 'react'
+import { useState } from 'react'
 import Link from 'next/link'
-import { useSearchParams } from 'next/navigation'
 import { Header } from '@/components/ui/layout/Header'
 import { LeftArrow } from '@/components/ui/button/LeftArrow'
 import { ExploreFestivalCard } from '@/app/explore/_components/ExploreFestivalCard'
@@ -10,6 +9,7 @@ import { useExploreFestivals } from '@/api/facades/explore'
 import type { ExploreFestivalListResponse } from '@/api/facades/generated/peakdaApi.schemas'
 import { cn } from '@/lib/utils/cn'
 import { matchesFestivalTiming, type FestivalTimingFilter } from '@/lib/utils/festivalStatus'
+import { useLocationSearch } from '@/hooks/useLocationSearch'
 import { track } from '@/lib/analytics'
 import { PastFestivals } from './PastFestivals'
 
@@ -37,6 +37,15 @@ interface FestivalsQuery {
 const toPositiveInt = (value: string | null) => {
   const parsed = Number(value)
   return Number.isInteger(parsed) && parsed > 0 ? parsed : undefined
+}
+
+const parseQuery = (search: string): FestivalsQuery => {
+  const params = new URLSearchParams(search)
+  return {
+    tab: params.get('tab') === 'past' ? 'past' : 'upcoming',
+    year: toPositiveInt(params.get('year')),
+    month: toPositiveInt(params.get('month')),
+  }
 }
 
 interface ExploreFestivalsClientProps {
@@ -132,16 +141,28 @@ function UpcomingFestivals({ initialFestivals }: ExploreFestivalsClientProps) {
   )
 }
 
-interface ExploreFestivalsViewProps extends ExploreFestivalsClientProps {
-  query: FestivalsQuery
-  onQueryChange: (query: FestivalsQuery) => void
-}
+// SCR-022e 축제 목록(열리는 축제 / 지난 축제 SCR-022f).
+// 주소를 useSearchParams 로 읽지 않는다 — 서버가 그린 축제 카드를 버리고 다시 그리게 된다(useLocationSearch 참고).
+// 첫 HTML(검색엔진용)에는 '열리는 축제'가 담긴다.
+export function ExploreFestivalsClient({ initialFestivals }: ExploreFestivalsClientProps) {
+  const search = useLocationSearch()
+  // 이 화면에서 탭·연·월을 바꾼 뒤의 값. 바꾸기 전에는 들어온 주소를 따른다.
+  const [changedQuery, setChangedQuery] = useState<FestivalsQuery | null>(null)
+  const query = changedQuery ?? parseQuery(search)
 
-function ExploreFestivalsView({
-  initialFestivals,
-  query,
-  onQueryChange,
-}: ExploreFestivalsViewProps) {
+  // 서버를 다시 거치지 않고 주소만 바꾼다. 뒤로 가기 기록은 쌓지 않는다.
+  const handleQueryChange = (next: FestivalsQuery) => {
+    setChangedQuery(next)
+    const params = new URLSearchParams()
+    if (next.tab === 'past') {
+      params.set('tab', 'past')
+      if (next.year) params.set('year', String(next.year))
+      if (next.month) params.set('month', String(next.month))
+    }
+    const nextSearch = params.toString()
+    window.history.replaceState(null, '', nextSearch ? `?${nextSearch}` : window.location.pathname)
+  }
+
   return (
     <div className="bg-bg-primary relative flex min-h-screen flex-col pb-12">
       <div className="h-12">
@@ -167,7 +188,7 @@ function ExploreFestivalsView({
               type="button"
               role="tab"
               aria-selected={active}
-              onClick={() => onQueryChange({ tab: tab.value })}
+              onClick={() => handleQueryChange({ tab: tab.value })}
               className={cn(
                 '-mb-px flex h-9 flex-1 cursor-pointer items-center justify-center border-b-2 text-sm leading-[1.5]',
                 active
@@ -185,58 +206,11 @@ function ExploreFestivalsView({
         <PastFestivals
           year={query.year}
           month={query.month}
-          onChange={(year, month) => onQueryChange({ tab: 'past', year, month })}
+          onChange={(year, month) => handleQueryChange({ tab: 'past', year, month })}
         />
       ) : (
         <UpcomingFestivals initialFestivals={initialFestivals} />
       )}
     </div>
-  )
-}
-
-function ExploreFestivalsWithQuery({ initialFestivals }: ExploreFestivalsClientProps) {
-  const searchParams = useSearchParams()
-  const query: FestivalsQuery = {
-    tab: searchParams.get('tab') === 'past' ? 'past' : 'upcoming',
-    year: toPositiveInt(searchParams.get('year')),
-    month: toPositiveInt(searchParams.get('month')),
-  }
-
-  // 서버를 다시 거치지 않고 주소만 바꾼다(Next 가 useSearchParams 와 맞춰 준다). 뒤로 가기 기록은 쌓지 않는다.
-  const handleQueryChange = (next: FestivalsQuery) => {
-    const params = new URLSearchParams()
-    if (next.tab === 'past') {
-      params.set('tab', 'past')
-      if (next.year) params.set('year', String(next.year))
-      if (next.month) params.set('month', String(next.month))
-    }
-    const search = params.toString()
-    window.history.replaceState(null, '', search ? `?${search}` : window.location.pathname)
-  }
-
-  return (
-    <ExploreFestivalsView
-      initialFestivals={initialFestivals}
-      query={query}
-      onQueryChange={handleQueryChange}
-    />
-  )
-}
-
-// SCR-022e 축제 목록(열리는 축제 / 지난 축제 SCR-022f).
-// useSearchParams 는 Suspense 경계가 필요하다. 첫 HTML(검색엔진용)에는 fallback 인 '열리는 축제'가 담긴다.
-export function ExploreFestivalsClient({ initialFestivals }: ExploreFestivalsClientProps) {
-  return (
-    <Suspense
-      fallback={
-        <ExploreFestivalsView
-          initialFestivals={initialFestivals}
-          query={{ tab: 'upcoming' }}
-          onQueryChange={() => {}}
-        />
-      }
-    >
-      <ExploreFestivalsWithQuery initialFestivals={initialFestivals} />
-    </Suspense>
   )
 }

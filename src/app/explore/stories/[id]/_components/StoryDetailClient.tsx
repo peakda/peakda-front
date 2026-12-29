@@ -5,19 +5,24 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { ExternalLink } from 'lucide-react'
 import { useCardNewsDetail } from '@/api/facades/card-news'
-import type { CardNewsSpotResponse } from '@/api/facades/generated/peakdaApi.schemas'
+import type {
+  CardNewsDetailResponse,
+  CardNewsSpotResponse,
+} from '@/api/facades/generated/peakdaApi.schemas'
 import { LeftArrow } from '@/components/ui/button/LeftArrow'
 import { SpotCard } from '@/components/ui/card/SpotCard'
 import { QueryFeedback } from '@/components/ui/display/QueryFeedback'
 import { Header } from '@/components/ui/layout/Header'
 import { useCarousel } from '@/hooks/useEmblaCarousel'
+import { useLocationSearch } from '@/hooks/useLocationSearch'
+import { usePhotoCarouselImages } from '@/hooks/usePhotoCarouselImages'
 import { track } from '@/lib/analytics'
 import { getApiErrorStatus } from '@/lib/utils/apiError'
 import {
   getCardNewsTitle,
+  parseCardNewsEntry,
   toCardNewsSource,
   toCardNewsSpotCardProps,
-  type CardNewsEntry,
 } from '@/lib/utils/cardNews'
 import { cn } from '@/lib/utils/cn'
 import { toHttpsImageUrl } from '@/lib/utils/imageUrl'
@@ -30,14 +35,25 @@ const overlayChipClass =
 const ctaClass =
   'bg-brand-secondary text-text-primary-inverse flex h-12 w-full cursor-pointer items-center justify-center rounded-2xl px-4 text-[15px] leading-[1.4] font-medium disabled:opacity-60'
 
+// 상단 제목·분석 이벤트에 쓰는 진입 위치(?from=). 링크·알림으로 들어오면 없다.
+const parseEntry = (search: string) => parseCardNewsEntry(new URLSearchParams(search).get('from'))
+
 interface StoryDetailClientProps {
   id: number
-  from: CardNewsEntry | null
+  // 서버에서 받은 비로그인 기준 첫 응답. 조회 실패·없는 글이면 null 이고 클라이언트가 다시 조회한다.
+  initialStory: CardNewsDetailResponse | null
 }
 
 // SCR-022a·b 계절 이야기 상세 / SCR-022c 이번 주 가볼 곳 상세. 유형(type)으로 화면을 나눈다.
-export function StoryDetailClient({ id, from }: StoryDetailClientProps) {
-  const { data: story, isLoading, isError, error, refetch } = useCardNewsDetail(id)
+export function StoryDetailClient({ id, initialStory }: StoryDetailClientProps) {
+  const from = parseEntry(useLocationSearch())
+  const {
+    data: story,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useCardNewsDetail(id, initialStory ?? undefined)
   const [captionOpen, setCaptionOpen] = useState(false)
   const { emblaRef, selectedIndex, scrollSnaps, scrollTo } = useCarousel()
   const { enableAll, isPending } = useSpotAlerts()
@@ -57,18 +73,25 @@ export function StoryDetailClient({ id, from }: StoryDetailClientProps) {
   const actionSpot = !isRecommendation ? spots[0] : undefined
   const slideCount = images.length + (actionSpot ? 1 : 0)
   const isOnActionCard = !!actionSpot && selectedIndex === slideCount - 1
+  // 처음엔 첫 장만 받고, 다 받은 뒤 옆 장을 받는다 — 안 보이는 장이 첫 장(LCP)과 대역폭을 나눠 쓰지 않게.
+  const { shouldRenderImage, onImageSettled } = usePhotoCarouselImages(
+    slideCount,
+    selectedIndex,
+    false
+  )
   const isLastSlide = slideCount > 0 && selectedIndex === slideCount - 1
 
   const storyId = story?.id
   const storyType = story?.type
   useEffect(() => {
     if (storyId === undefined || !storyType) return
+    // 렌더의 from 은 하이드레이션 첫 렌더에서 비어 있어, 보내는 순간의 주소에서 직접 읽는다.
     track('card_news_view', {
       card_news_id: storyId,
       card_news_type: storyType,
-      source: toCardNewsSource(from),
+      source: toCardNewsSource(parseEntry(window.location.search)),
     })
-  }, [storyId, storyType, from])
+  }, [storyId, storyType])
 
   // 계절 이야기의 마지막 슬라이드(행동 카드가 있으면 행동 카드)가 보인 순간. 한 번만 보낸다.
   const lastSlideSent = useRef(false)
@@ -140,15 +163,22 @@ export function StoryDetailClient({ id, from }: StoryDetailClientProps) {
             <div ref={emblaRef} className="overflow-hidden">
               <div className="flex">
                 {images.map((src, idx) => (
-                  <div key={src} className="relative aspect-[4/5] min-w-0 flex-[0_0_100%]">
-                    <Image
-                      src={src}
-                      alt={idx === 0 ? story.title : ''}
-                      fill
-                      priority={idx === 0}
-                      sizes="(max-width: 430px) 100vw, 430px"
-                      className="object-cover"
-                    />
+                  <div
+                    key={src}
+                    className="relative aspect-[4/5] min-w-0 flex-[0_0_100%] bg-gray-200"
+                  >
+                    {shouldRenderImage(idx) && (
+                      <Image
+                        src={src}
+                        alt={idx === 0 ? story.title : ''}
+                        fill
+                        priority={idx === 0}
+                        sizes="(max-width: 430px) 100vw, 430px"
+                        className="object-cover"
+                        onLoad={onImageSettled}
+                        onError={onImageSettled}
+                      />
+                    )}
                   </div>
                 ))}
                 {actionSpot && (
