@@ -20,7 +20,12 @@ it('개화 핀은 같은 판에 붙이고 앵커·화면 경계·줌·삭제를 
       redraw()
     }
   }
-  vi.stubGlobal('kakao', { maps: { AbstractOverlay: Overlay } })
+  const listeners = new Map<string, () => void>()
+  const event = {
+    addListener: (_: unknown, type: string, handler: () => void) => listeners.set(type, handler),
+    removeListener: (_: unknown, type: string) => listeners.delete(type),
+  }
+  vi.stubGlobal('kakao', { maps: { AbstractOverlay: Overlay, event } })
   let scale = 1
   const map = {
     getNode: () => ({ clientWidth: 390, clientHeight: 844 }),
@@ -73,8 +78,17 @@ it('개화 핀은 같은 판에 붙이고 앵커·화면 경계·줌·삭제를 
   redraw()
   expect(first.style.left).toBe('260px')
   expect(first.style.top).toBe('500px')
+
+  const pane = panel.firstElementChild as HTMLElement
+  expect(pane.style.willChange).toBe('')
+  listeners.get('dragstart')!()
+  expect(pane.style.willChange).toBe('transform')
+  listeners.get('zoom_start')!()
+  expect(pane.style.willChange).toBe('')
+
   remove()
   expect(panel.contains(a)).toBe(false)
   layer.destroy()
   expect(panel.childElementCount).toBe(0)
+  expect(listeners.size).toBe(0)
 })

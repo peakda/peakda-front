@@ -5,6 +5,7 @@ import type { PromotionalMapPinResponse } from '@/api/facades/generated/peakdaAp
 import { PROMOTIONAL_PIN_ICON } from '@/constants/map'
 import { track } from '@/lib/analytics'
 import { isNativeApp } from '@/lib/auth/nativeAuth'
+import { promoteLayerOnDrag } from '@/lib/kakao/dragLayer'
 
 // 클러스터가 생기는 레벨(mapCluster.ts 의 level < 4 분기)부터 클러스터와 같은 크기로 키운다.
 const LARGE_PIN_MIN_LEVEL = 4
@@ -122,6 +123,7 @@ export function usePromotionalPins(
     }
     overlay.draw = placePins
     overlay.setMap(map)
+    const stopPromoting = promoteLayerOnDrag(map, layer)
     kakao.maps.event.addListener(map, 'idle', placePins)
 
     // 핀치줌 중 zoom_changed 가 연달아 오므로 크기 구간이 바뀔 때만 손댄다.
@@ -140,6 +142,7 @@ export function usePromotionalPins(
     kakao.maps.event.addListener(map, 'zoom_changed', applyPinSize)
 
     return () => {
+      stopPromoting()
       kakao.maps.event.removeListener(map, 'zoom_changed', applyPinSize)
       kakao.maps.event.removeListener(map, 'idle', placePins)
       overlay.setMap(null)

@@ -1,3 +1,5 @@
+import { promoteLayerOnDrag } from '@/lib/kakao/dragLayer'
+
 // CustomOverlay와 같은 앵커(0.5, 1)를 사용하되 프레임 내 쓰기와 크기 읽기를 분리한다.
 export function createPinLayer(map: kakao.maps.Map) {
   const overlay = new kakao.maps.AbstractOverlay()
@@ -36,6 +38,7 @@ export function createPinLayer(map: kakao.maps.Map) {
   overlay.onRemove = () => layer.remove()
   overlay.draw = () => sync()
   overlay.setMap(map)
+  const stopPromoting = promoteLayerOnDrag(map, layer)
   return {
     add(content: HTMLElement, position: kakao.maps.LatLng) {
       const node = document.createElement('div')
@@ -65,6 +68,7 @@ export function createPinLayer(map: kakao.maps.Map) {
     },
     sync,
     destroy() {
+      stopPromoting()
       overlay.setMap(null)
       pending.clear()
       pins.clear()
