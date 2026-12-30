@@ -39,17 +39,16 @@ export function useReactionToggle(recordId: number, reactions: ReactionOverviewR
     const previous = reactionOverride
     const optimistic = applyReactionToggle(overview, emoji, action)
     setReactionOverride(optimistic)
-    mutation.mutate(
-      { id: recordId, emojiKey: emoji.key },
-      {
-        onSuccess: (res) => {
-          setReactionOverride((current) => mergeReactionState(current ?? optimistic, res.data.data))
-          showReactionToast(action, emoji.emoji)
-        },
-        onError: () => {
-          setReactionOverride(previous)
-          toast.error('반응을 남기지 못했어요')
-        },
+    // mutate 의 콜백은 컴포넌트가 사라지면 불리지 않는다. 피드는 멀어진 카드를 지우므로(FeedPostSlot)
+    // 응답 전에 카드를 넘겨도 결과 안내가 뜨도록 mutateAsync 로 받는다.
+    mutation.mutateAsync({ id: recordId, emojiKey: emoji.key }).then(
+      (res) => {
+        setReactionOverride((current) => mergeReactionState(current ?? optimistic, res.data.data))
+        showReactionToast(action, emoji.emoji)
+      },
+      () => {
+        setReactionOverride(previous)
+        toast.error('반응을 남기지 못했어요')
       }
     )
   }

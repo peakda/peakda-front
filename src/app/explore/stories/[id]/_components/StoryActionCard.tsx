@@ -1,5 +1,6 @@
 'use client'
 
+import { useSyncExternalStore } from 'react'
 import Link from 'next/link'
 import { Bell, Heart, Link2, MapPin } from 'lucide-react'
 import { toast } from 'sonner'
@@ -23,6 +24,8 @@ interface StoryActionCardProps {
   spot: CardNewsSpotResponse
   partnerLinks: CardNewsPartnerLinkResponse[]
 }
+
+const noopSubscribe = () => () => {}
 
 const tileClass =
   'bg-bg-primary flex flex-1 cursor-pointer flex-col items-center gap-1 rounded-xl py-3 text-[13px] leading-[1.4] font-semibold tracking-[0.01em] text-text-primary disabled:opacity-40'
@@ -48,7 +51,13 @@ export function StoryActionCard({ cardNewsId, spot, partnerLinks }: StoryActionC
   const badge = toStatusBadge(spot.status)
   const location = spot.region ?? ''
   const imageUrl = toHttpsImageUrl(spot.thumbnailUrl)
-  const recentRecord = formatRecentRecord(spot.latestRecordDate)
+  // 'n일 전'은 오늘 날짜로 정해져, 캐시된 서버 HTML 과 어긋나면 하이드레이션이 깨진다. 하이드레이션 뒤에만 그린다.
+  const isHydrated = useSyncExternalStore(
+    noopSubscribe,
+    () => true,
+    () => false
+  )
+  const recentRecord = isHydrated ? formatRecentRecord(spot.latestRecordDate) : null
 
   // 찜 추가는 다른 화면과 같은 찜 시트(알림 토글 포함)를 거친다. 저장 뒤 상세가 다시 조회돼 상태가 맞춰진다.
   const openSave = () => openSaveSpotDrawer({ spotId: spot.spotId, name: spot.name, location })

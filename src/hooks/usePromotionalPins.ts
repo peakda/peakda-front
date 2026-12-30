@@ -3,16 +3,30 @@ import { useRouter } from 'next/navigation'
 import { Browser } from '@capacitor/browser'
 import type { PromotionalMapPinResponse } from '@/api/facades/generated/peakdaApi.schemas'
 import { PROMOTIONAL_PIN_ICON } from '@/constants/map'
+import { mapBox } from '@/lib/kakao/mapViewport'
+import { zoomToCluster } from '@/lib/kakao/zoomToCluster'
+import { cn } from '@/lib/utils/cn'
+import { CLUSTER_MIN_LEVEL, clusterSpots } from '@/lib/utils/mapCluster'
 import { track } from '@/lib/analytics'
 import { isNativeApp } from '@/lib/auth/nativeAuth'
-
-// 클러스터가 생기는 레벨(mapCluster.ts 의 level < 4 분기)부터 클러스터와 같은 크기로 키운다.
-const LARGE_PIN_MIN_LEVEL = 4
+import { promoteLayerOnDrag } from '@/lib/kakao/dragLayer'
 
 // 레이아웃은 개별 핀 크기(60px, 원 지름 40px)로 두고 큰 핀은 꼬리 끝을 기준으로 확대한다(84px, 원 지름 56px).
 // 아이콘 높이의 96%(57px) 지점이 꼬리 끝이라, 그 끝이 좌표에 오게 왼쪽·위로 당겨 둔다.
 const PIN_CLASS = 'pointer-events-none absolute -mt-[57px] -ml-[30px] size-15 origin-[50%_96%]'
+// 클러스터가 생기는 레벨(CLUSTER_MIN_LEVEL)부터 클러스터와 같은 크기로 키운다.
 const LARGE_PIN_CLASS = 'scale-140'
+
+// 일출·트리 묶음. 큰 핀(84px)과 같은 자리·크기인데, 배지까지 확대되지 않게 scale 대신 실제 크기로 그린다.
+// 배지 위치·크기는 꽃 묶음(createClusterHTML)과 같다 — 좌표에서 오른쪽 36px·위 11px 이 배지의 오른쪽 아래 모서리다.
+const CLUSTER_CLASS = 'pointer-events-none absolute -mt-[80px] -ml-[42px] size-[84px]'
+const CLUSTER_BADGE_CLASS =
+  'pointer-events-auto absolute right-[6px] bottom-[15px] cursor-pointer rounded-full px-2 py-[5px] text-[13px] leading-none font-bold whitespace-nowrap text-white'
+// 함께 묶는 핀과 배지 배경색. 여기 없는 핀(상어)은 묶지 않는다.
+const CLUSTER_BADGE_COLOR: Record<string, string | undefined> = {
+  SUNRISE: 'bg-[#D63A2B]',
+  TREE: 'bg-[#C22F45]',
+}
 
 // 아이콘의 투명 여백은 탭을 지도와 아래 핀으로 흘려보내고, 보이는 원과 꼬리만 누를 수 있게 한다.
 const HIT_AREA_CLASSES = [
@@ -36,7 +50,91 @@ function openPinLink(url: string, push: (href: string) => void) {
   window.open(url, '_blank', 'noopener,noreferrer')
 }
 
-// 홍보 핀은 개화 핀(useMapCluster)과 따로 그린다. 묶이지 않고, 필터와 'N개의 명소 보기' 개수에도 들어가지 않는다.
+// 핀과 묶음이 같이 쓰는 뼈대. 이름표·눌리는 영역·키보드 동작을 붙인다.
+function createPinContent(
+  className: string,
+  label: string,
+  image: HTMLImageElement,
+  activate: () => void
+) {
+  const content = document.createElement('div')
+  content.className = className
+  content.setAttribute('role', 'button')
+  content.setAttribute('aria-label', label)
+  content.tabIndex = 0
+  content.append(image)
+  HIT_AREA_CLASSES.forEach((hitAreaClass) => {
+    const hitArea = document.createElement('span')
+    hitArea.className = `pointer-events-auto cursor-pointer ${hitAreaClass}`
+    content.append(hitArea)
+  })
+  content.addEventListener('click', activate)
+  content.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return
+    e.preventDefault() // Space 가 페이지를 스크롤하지 않게
+    activate()
+  })
+  return content
+}
+
+function createPinImage(imageClassName = 'block size-full max-w-none') {
+  const image = document.createElement('img')
+  image.alt = ''
+  image.className = imageClassName
+  return image
+}
+
+const MAX_DETACHED = 32
+
+type Pin = PromotionalMapPinResponse & {
+  lat: number
+  lng: number
+  icon: NonNullable<(typeof PROMOTIONAL_PIN_ICON)[string]>
+}
+
+type Target = {
+  key: string
+  lat: number
+  lng: number
+  members: Pin[]
+  position?: kakao.maps.LatLng
+}
+
+function createView(target: Target, map: kakao.maps.Map, push: (href: string) => void) {
+  const { members } = target
+  if (members.length === 1) {
+    const [pin] = members
+    const image = createPinImage(pin.icon.imageClassName)
+    const content = createPinContent(PIN_CLASS, pin.name, image, () => {
+      track('map_promo_pin_click', { pin_id: pin.id })
+      openPinLink(pin.linkUrl, push)
+    })
+    return { content, image }
+  }
+
+  // 대표 아이콘은 더 많은 쪽, 같으면 일출.
+  const sunrises = members.filter(({ iconKey }) => iconKey === 'SUNRISE')
+  const { icon, iconKey } =
+    sunrises.length * 2 >= members.length
+      ? sunrises[0]
+      : members.find((member) => member.iconKey === 'TREE')!
+  const image = createPinImage(icon.imageClassName)
+  image.src = icon.large
+  const content = createPinContent(
+    CLUSTER_CLASS,
+    '일출·트리 명소 ' + members.length + '곳 묶음',
+    image,
+    () => zoomToCluster(map, members, target)
+  )
+  const badge = document.createElement('span')
+  badge.className = cn(CLUSTER_BADGE_CLASS, CLUSTER_BADGE_COLOR[iconKey])
+  badge.textContent = '+' + (members.length - 1)
+  content.append(badge)
+  return { content, image }
+}
+
+// 홍보 핀은 개화 핀(useMapCluster)과 따로 그린다. 일출·트리끼리만 묶고, 꽃과는 묶지 않는다.
+// 필터와 'N개의 명소 보기' 개수에도 들어가지 않는다.
 export function usePromotionalPins(
   map: kakao.maps.Map | null,
   pins: PromotionalMapPinResponse[] | undefined
@@ -51,46 +149,35 @@ export function usePromotionalPins(
     layer.className = 'absolute top-0 left-0 z-10'
 
     const preload = new Set<string>()
-    const views = pins.flatMap((pin) => {
+    const points: Pin[] = pins.flatMap((pin) => {
       const icon = PROMOTIONAL_PIN_ICON[pin.iconKey]
       if (!icon) return []
-
-      // 레벨이 바뀌는 순간 이미지가 비어 보이지 않게 두 크기를 미리 받아 둔다.
       preload.add(icon.small)
       preload.add(icon.large)
-
-      const image = document.createElement('img')
-      image.alt = ''
-      image.className = icon.imageClassName ?? 'block size-full max-w-none'
-
-      const content = document.createElement('div')
-      content.className = PIN_CLASS
-      content.setAttribute('role', 'button')
-      content.setAttribute('aria-label', pin.name)
-      content.tabIndex = 0
-      content.append(image)
-      HIT_AREA_CLASSES.forEach((className) => {
-        const hitArea = document.createElement('span')
-        hitArea.className = `pointer-events-auto cursor-pointer ${className}`
-        content.append(hitArea)
-      })
-
-      const activate = () => {
-        track('map_promo_pin_click', { pin_id: pin.id })
-        openPinLink(pin.linkUrl, router.push)
-      }
-      content.addEventListener('click', activate)
-      content.addEventListener('keydown', (e) => {
-        if (e.key !== 'Enter' && e.key !== ' ') return
-        e.preventDefault() // Space 가 페이지를 스크롤하지 않게
-        activate()
-      })
-
-      layer.append(content)
-
-      const position = new kakao.maps.LatLng(pin.latitude, pin.longitude)
-      return [{ position, content, image, icon }]
+      return [{ ...pin, lat: pin.latitude, lng: pin.longitude, icon }]
     })
+    const clusterable = points.filter(({ iconKey }) => CLUSTER_BADGE_COLOR[iconKey])
+
+    // 레벨이 바뀔 때만 표시 후보를 정한다. 묶음에 들어간 개별 핀은 투영과 DOM 생성을 모두 건너뛴다.
+    let clusterLevel: number | null = null
+    let targets: Target[] = []
+    const updateClusters = (level: number) => {
+      if (level === clusterLevel) return
+      clusterLevel = level
+      const clustered = new Set<Pin>()
+      const clusters: Target[] = []
+      if (level >= CLUSTER_MIN_LEVEL) {
+        for (const { spots: members, lat, lng } of clusterSpots(clusterable, level)) {
+          if (members.length < 2) continue
+          members.forEach((pin) => clustered.add(pin))
+          clusters.push({ key: 'c:' + level + ':' + members[0].id, lat, lng, members })
+        }
+      }
+      targets = points
+        .filter((pin) => !clustered.has(pin))
+        .map((pin) => ({ key: 'p:' + pin.id, lat: pin.lat, lng: pin.lng, members: [pin] }))
+      targets.push(...clusters)
+    }
 
     for (const src of preload) new Image().src = src
 
@@ -101,46 +188,72 @@ export function usePromotionalPins(
     overlay.onAdd = () => overlay.getPanels().overlayLayer.append(layer)
     overlay.onRemove = () => layer.remove()
 
-    // 화면 안 핀만 보이고 위치를 찍는다. 드래그 중에 하나씩 보이고 감추면 그 프레임이 느려져, 카카오처럼 줌이
-    // 끝나거나(draw) 이동이 멈춘 뒤(idle)에만 맞춘다. 위·경도 범위로 거르면 넓게 볼 때 화면 가장자리와 몇 px
-    // 어긋나므로 화면 좌표로 거른다.
+    const active = new Map<string, ReturnType<typeof createView>>()
+    const pool = new Map<string, ReturnType<typeof createView>>()
     const placePins = () => {
+      const level = map.getLevel()
+      updateClusters(level)
+      const large = level >= CLUSTER_MIN_LEVEL
       const projection = map.getProjection()
       const bounds = map.getBounds()
       const { x: width } = projection.containerPointFromCoords(bounds.getNorthEast())
       const { y: height } = projection.containerPointFromCoords(bounds.getSouthWest())
-      views.forEach(({ position, content }) => {
+      // 넓은 화면에서 경위도 경계와 실제 픽셀 경계가 어긋난다. 먼 후보를 먼저 빼고 가장자리는 픽셀로 판정한다.
+      const box = mapBox(map)
+      const padLat = (box.maxLat - box.minLat) * 0.05
+      const padLng = (box.maxLng - box.minLng) * 0.05
+      const visible = new Set<string>()
+      let previous: HTMLElement | null = null
+      for (const target of targets) {
+        const { lat, lng, key, members } = target
+        if (
+          lat < box.minLat - padLat ||
+          lat > box.maxLat + padLat ||
+          lng < box.minLng - padLng ||
+          lng > box.maxLng + padLng
+        )
+          continue
+        const position = (target.position ??= new kakao.maps.LatLng(lat, lng))
         const screen = projection.containerPointFromCoords(position)
-        const hidden = screen.x < 0 || screen.y < 0 || screen.x > width || screen.y > height
-        if (content.hidden !== hidden) content.hidden = hidden
-        if (hidden) return
+        if (screen.x < 0 || screen.y < 0 || screen.x > width || screen.y > height) continue
 
+        visible.add(key)
+        let view = active.get(key)
+        if (!view) {
+          view = pool.get(key) ?? createView(target, map, router.push)
+          pool.delete(key)
+          active.set(key, view)
+          // 핀이 겹칠 때 기존 응답 순서와 묶음의 표시 우선순위를 유지한다.
+          layer.insertBefore(view.content, previous ? previous.nextSibling : layer.firstChild)
+        }
+        const { content, image } = view
+        previous = content
+        if (members.length === 1) {
+          const { icon } = members[0]
+          content.classList.toggle(LARGE_PIN_CLASS, large)
+          const src = large ? icon.large : icon.small
+          if (image.getAttribute('src') !== src) image.src = src
+        }
         const { x, y } = projection.pointFromCoords(position)
-        if (content.style.left !== x + 'px') content.style.left = `${x}px`
-        if (content.style.top !== y + 'px') content.style.top = `${y}px`
-      })
+        if (content.style.left !== x + 'px') content.style.left = x + 'px'
+        if (content.style.top !== y + 'px') content.style.top = y + 'px'
+      }
+
+      for (const [key, view] of active) {
+        if (visible.has(key)) continue
+        view.content.remove()
+        active.delete(key)
+        pool.set(key, view)
+        if (pool.size > MAX_DETACHED) pool.delete(pool.keys().next().value!)
+      }
     }
     overlay.draw = placePins
     overlay.setMap(map)
+    const stopPromoting = promoteLayerOnDrag(map, layer)
     kakao.maps.event.addListener(map, 'idle', placePins)
 
-    // 핀치줌 중 zoom_changed 가 연달아 오므로 크기 구간이 바뀔 때만 손댄다.
-    let isLarge: boolean | null = null
-    const applyPinSize = () => {
-      const next = map.getLevel() >= LARGE_PIN_MIN_LEVEL
-      if (next === isLarge) return
-      isLarge = next
-      views.forEach(({ content, image, icon }) => {
-        content.classList.toggle(LARGE_PIN_CLASS, next)
-        const src = next ? icon.large : icon.small
-        if (image.getAttribute('src') !== src) image.src = src
-      })
-    }
-    applyPinSize()
-    kakao.maps.event.addListener(map, 'zoom_changed', applyPinSize)
-
     return () => {
-      kakao.maps.event.removeListener(map, 'zoom_changed', applyPinSize)
+      stopPromoting()
       kakao.maps.event.removeListener(map, 'idle', placePins)
       overlay.setMap(null)
     }

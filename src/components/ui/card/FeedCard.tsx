@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { ProtectedLink } from '@/components/auth/ProtectedLink'
 import { useRouter } from 'next/navigation'
 import { ChevronRight } from 'lucide-react'
 import { toast } from 'sonner'
@@ -146,7 +147,7 @@ export function FeedCard({
       {/* 헤더 */}
       <div className="flex items-center gap-2">
         {/* 유저 화면은 로그인 전용이라 크롤러가 따라가면 로그인 리다이렉트만 받는다 */}
-        <Link href={`/users/${authorId}`} rel="nofollow">
+        <ProtectedLink href={`/users/${authorId}`} rel="nofollow">
           <IconBtn size="md" className="relative overflow-hidden">
             {safeAuthorImageUrl ? (
               <AvatarImage
@@ -160,14 +161,14 @@ export function FeedCard({
               <Image src="/icons/person.svg" alt="프로필" width={16} height={16} />
             )}
           </IconBtn>
-        </Link>
-        <Link
+        </ProtectedLink>
+        <ProtectedLink
           href={`/users/${authorId}`}
           rel="nofollow"
           className="flex flex-1 flex-col text-left"
         >
           {authorInfo}
-        </Link>
+        </ProtectedLink>
 
         {showMoreMenu && (
           <MoreMenu

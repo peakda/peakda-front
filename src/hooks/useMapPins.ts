@@ -1,8 +1,10 @@
 import { createPinLayer } from '@/lib/kakao/pinLayer'
+import { zoomToCluster } from '@/lib/kakao/zoomToCluster'
 import { useCallback, useEffect, useRef } from 'react'
 import { createClusterHTML, createPinHTML } from '@/components/Map/overlayHtml'
 import { advanceFrame } from '@/lib/utils/frameTask'
 import {
+  CLUSTER_MIN_LEVEL,
   canSplitByZoom,
   createMapClusterQuery,
   containsMapBounds,
@@ -62,7 +64,8 @@ export function useMapCluster(
   spots: MapSpot[],
   onPinClick?: (spot: MapSpot) => void,
   // 확대로는 갈라지지 않는 클러스터를 탭했을 때(구성원 목록을 바텀시트로 연다).
-  onClusterClick?: (spots: MapSpot[]) => void
+  onClusterClick?: (spots: MapSpot[]) => void,
+  onRendered?: () => void
 ) {
   // 화면에 떠 있는 오버레이를 key 로 들고 있다가, 다시 그릴 때 내용이 같은 것은 그대로 둔다.
   // key 에 렌더 결과 HTML 을 넣어 내용이 달라지면 자동으로 다른 key 가 되게 한다(오래된 핀 재사용 방지).
@@ -75,10 +78,12 @@ export function useMapCluster(
   const scheduleRef = useRef<(() => void) | null>(null)
   const onPinClickRef = useRef(onPinClick)
   const onClusterClickRef = useRef(onClusterClick)
+  const onRenderedRef = useRef(onRendered)
 
   useEffect(() => {
     onPinClickRef.current = onPinClick
     onClusterClickRef.current = onClusterClick
+    onRenderedRef.current = onRendered
   })
 
   // 준비·순회·제거·생성을 모두 프레임에 나눈다. 인덱스 생성과 SDK 호출 하나는 원자적이다.
@@ -128,18 +133,8 @@ export function useMapCluster(
         members.length >= 2
           ? () => {
               // 더 확대할 수 있으면 확대만 한다(구성원이 벌어지면 다음 렌더에서 자동으로 갈라진다).
-              // 평균 좌표로 2단계 확대하면 구성원이 화면 밖으로 흩어지므로 구성원 전체를 감싸는
-              // 영역에 맞춘다. padding 은 헤더·카테고리·검색바(위)와 Nav(아래)에 가리지 않을 만큼.
-              const level = map.getLevel()
-              if (canSplitByZoom(entry.spots, level)) {
-                const bounds = new kakao.maps.LatLngBounds()
-                entry.spots.forEach((s) => bounds.extend(new kakao.maps.LatLng(s.lat, s.lng)))
-                map.setBounds(bounds, 180, 40, 140, 40)
-                // 거리 기반 묶음은 구성원이 화면 절반보다 넓게 퍼질 수 있어, 그러면 setBounds 가
-                // 같은 레벨에 머물러 눌러도 아무 일이 없다. 그때는 한 단계만 확대한다.
-                if (map.getLevel() >= level) {
-                  map.setLevel(level - 1, { anchor: new kakao.maps.LatLng(lat, lng) })
-                }
+              if (canSplitByZoom(entry.spots, map.getLevel())) {
+                zoomToCluster(map, entry.spots, { lat, lng })
                 return
               }
               // 최대 줌인데도 안 갈라지는 클러스터는 목록으로 보여 준다.
@@ -194,7 +189,7 @@ export function useMapCluster(
 
     for (const cluster of clusters) {
       yield
-      if (cluster.spots.length >= 2 && level >= 4) {
+      if (cluster.spots.length >= 2 && level >= CLUSTER_MIN_LEVEL) {
         if (!inView(cluster.lat, cluster.lng)) continue
         const { key, html, label } = viewOf(cluster, () => {
           const html = createClusterHTML(cluster.spots)
@@ -276,6 +271,7 @@ export function useMapCluster(
         job = null
         // 작업하는 동안 화면이 더 움직였으면 바로 이어서 보충한다.
         onMove()
+        if (!job) onRenderedRef.current?.()
       } else {
         frameId = requestAnimationFrame(tick)
       }

@@ -1,9 +1,4 @@
-import {
-  type InfiniteData,
-  useInfiniteQuery,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query'
+import { type InfiniteData, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
 import { postFeedByIdReactions, deleteFeedByIdReactions } from '@/api/facades/generated/feed/feed'
 import {
   getV2FeedByIdReactions,
@@ -27,11 +22,13 @@ import { useSsrInitialQuery } from '@/hooks/useSsrInitialQuery'
 import type {
   FeedRecordResponse,
   PageResponseFeedRecordSummaryResponse,
+  ReactionStateResponse,
 } from '@/api/facades/generated/peakdaApi.schemas'
 import type { CollectionFlower } from '@/api/facades/collection'
 import { feedDetailApi } from '@/api/facades/feed-detail'
 import { feedListApi } from '@/api/facades/feed-list'
 import { track } from '@/lib/analytics'
+import { setReactionInPages } from '@/lib/utils/feed'
 
 // 트레이드 규칙: res.data (Orval 래퍼) → res.data.data (백엔드 실제 payload)
 
@@ -40,6 +37,20 @@ import { track } from '@/lib/analytics'
 // 목록 카드의 선택 상태·카운트는 mutation 응답으로 직접 갱신하므로 목록 무효화가 필요 없다.
 const invalidateFeedDetail = (queryClient: ReturnType<typeof useQueryClient>, id: number) =>
   queryClient.invalidateQueries({ queryKey: getGetV2FeedByIdQueryKey(id) })
+
+// 피드 무한 목록 캐시의 키 앞부분(필터·꽃과 무관하게 전부 걸린다).
+export const FEED_LIST_KEY = ['/api/v2/feed', 'infinite']
+
+// 피드는 화면에서 멀어진 카드를 지웠다가 다시 그린다. 누른 반응이 카드와 함께 사라지지 않게 목록 캐시에도 남긴다.
+const setFeedReaction = (
+  queryClient: ReturnType<typeof useQueryClient>,
+  id: number,
+  state?: ReactionStateResponse | null
+) =>
+  queryClient.setQueriesData<InfiniteData<PageResponseFeedRecordSummaryResponse | null, number>>(
+    { queryKey: FEED_LIST_KEY },
+    (data) => setReactionInPages(data, id, state)
+  )
 
 // 내 반응은 한 기록에 여러 개일 수 있지만, 피커 표시에는 첫 페이지 최대치면 충분하다.
 const MY_REACTIONS_PARAMS = { mineOnly: true, size: 100 }
@@ -68,12 +79,9 @@ export const useFeedListInfinite = (
   initialPage?: PageResponseFeedRecordSummaryResponse,
   flower?: CollectionFlower
 ) => {
-  // initialData 객체는 렌더마다 새로 만들어지므로 첫 페이지 참조로 초기값인지 판정한다.
-  const ssr = useSsrInitialQuery<InfiniteData<PageResponseFeedRecordSummaryResponse | null, number>>(
-    (data) => data?.pages[0] === initialPage
-  )
+  const ssr = useSsrInitialQuery()
   return useInfiniteQuery({
-    queryKey: ['/api/v2/feed', 'infinite', filter, flower ?? null],
+    queryKey: [...FEED_LIST_KEY, filter, flower ?? null],
     queryFn: ({ pageParam, signal }) =>
       feedListApi(
         { filter, flower, pageRequest: { page: pageParam, size: PAGE_SIZE } },
@@ -88,7 +96,7 @@ export const useFeedListInfinite = (
 
 export const useFeedDetail = (id: number | undefined, initialRecord?: FeedRecordResponse) => {
   // 서버 HTML 은 비로그인 기준이라, 로그인 사용자는 내 리액션 상태를 채우려 하이드레이션 직후 한 번 다시 조회한다.
-  const ssr = useSsrInitialQuery<FeedRecordResponse | null>((data) => data === initialRecord)
+  const ssr = useSsrInitialQuery()
   return useQuery({
     queryKey: getGetV2FeedByIdQueryKey(id ?? 0),
     queryFn: ({ signal }) => feedDetailApi(id!, { signal }),
@@ -180,8 +188,9 @@ export const useAddReaction = () => {
   const queryClient = useQueryClient()
   return useAddReactionGen({
     mutation: {
-      onSuccess: (_res, { id, emojiKey }) => {
+      onSuccess: (res, { id, emojiKey }) => {
         track('reaction_add', { record_id: id, reaction_type: emojiKey })
+        setFeedReaction(queryClient, id, res.data.data)
         invalidateFeedDetail(queryClient, id)
       },
     },
@@ -192,8 +201,9 @@ export const useRemoveReaction = () => {
   const queryClient = useQueryClient()
   return useRemoveReactionGen({
     mutation: {
-      onSuccess: (_res, { id, emojiKey }) => {
+      onSuccess: (res, { id, emojiKey }) => {
         track('reaction_remove', { record_id: id, reaction_type: emojiKey })
+        setFeedReaction(queryClient, id, res.data.data)
         invalidateFeedDetail(queryClient, id)
       },
     },

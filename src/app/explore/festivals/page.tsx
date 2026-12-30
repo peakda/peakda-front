@@ -16,5 +16,6 @@ async function getInitialFestivals() {
 }
 
 export default async function ExploreFestivalsPage() {
-  return <ExploreFestivalsClient initialFestivals={await getInitialFestivals()} />
+  const initialFestivals = await getInitialFestivals()
+  return <ExploreFestivalsClient initialFestivals={initialFestivals} renderedAt={Date.now()} />
 }

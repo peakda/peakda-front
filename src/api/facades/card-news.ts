@@ -1,15 +1,19 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import {
   getCardNews,
-  getCardNewsById,
   getCardNewsPeakSpots,
   getCardNewsSpotRecommendationsWeekly,
   getGetCardNewsByIdQueryKey,
   getGetCardNewsPeakSpotsQueryKey,
   getGetCardNewsSpotRecommendationsWeeklyQueryKey,
 } from '@/api/facades/generated/card-news/card-news'
-import type { GetCardNewsType } from '@/api/facades/generated/peakdaApi.schemas'
+import type {
+  CardNewsDetailResponse,
+  GetCardNewsType,
+} from '@/api/facades/generated/peakdaApi.schemas'
+import { cardNewsDetailApi } from '@/api/facades/card-news-detail'
 import { PAGE_SIZE, nextPageParam } from '@/api/facades/pagination'
+import { useSsrInitialQuery } from '@/hooks/useSsrInitialQuery'
 
 // 언랩 규칙: res.data (Orval 래퍼) → res.data.data (백엔드 실제 payload)
 
@@ -27,14 +31,16 @@ export const useCardNewsInfinite = (type?: GetCardNewsType) =>
 
 // 카드뉴스 상세(SCR-022a·b·c). 연결 명소의 찜·알림은 내 행동으로만 바뀐다.
 // 화면의 찜·알림 버튼은 자기 상태를 직접 들고 있고, '모두 알림 받기'만 끝난 뒤 이 키를 무효화한다.
-export const useCardNewsDetail = (id: number) =>
-  useQuery({
+export const useCardNewsDetail = (id: number, initialStory?: CardNewsDetailResponse) => {
+  // 서버 HTML 은 비로그인 기준이라, 로그인 사용자는 명소의 찜·알림 상태를 채우려 하이드레이션 직후 한 번 다시 조회한다.
+  const ssr = useSsrInitialQuery()
+  return useQuery({
     queryKey: getGetCardNewsByIdQueryKey(id),
-    queryFn: async ({ signal }) => {
-      const res = await getCardNewsById(id, { signal })
-      return res.data.data ?? null
-    },
+    queryFn: ({ signal }) => cardNewsDetailApi(id, { signal }),
+    initialData: initialStory,
+    ...ssr,
   })
+}
 
 // 이번 주 가볼 곳 목록(SCR-022g) '이번 주 가볼 명소'. 가볼 곳 글의 명소 중 절정·피기 시작인 곳 최대 8개, 카드뉴스 순서.
 // 찜·알림을 바꾸면 '/api/card-news' 로 시작하는 키가 함께 무효화된다(spot-favorite.ts).

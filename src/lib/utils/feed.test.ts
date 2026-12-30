@@ -4,6 +4,7 @@ import {
   applyReactionToggle,
   mergeReactionState,
   setAuthorFollowingInPages,
+  setReactionInPages,
   setReactionUserFollowingInPages,
   pickCardReactions,
   toFlowerKeys,
@@ -161,5 +162,29 @@ describe('utils/feed', () => {
         detail: '부적절한 내용',
       })
     })
+  })
+})
+
+describe('setReactionInPages', () => {
+  const reactions = {
+    items: [{ key: 'a', emoji: '🌸', count: 1, reactedByMe: false }],
+    hasMore: false,
+  }
+  const data = {
+    pages: [{ content: [{ id: 1, reactions }] }, { content: [{ id: 2, reactions }] }, null],
+  }
+  const reacted = { key: 'a', emoji: '🌸', count: 2, reactedByMe: true }
+  const state = { recordId: 2, ...reacted }
+
+  it('해당 기록의 반응만 서버 응답으로 바꾸고 나머지는 같은 참조로 둔다', () => {
+    const next = setReactionInPages(data, 2, state)
+    expect(next?.pages[1]?.content[0].reactions.items).toEqual([reacted])
+    expect(next?.pages[0]).toBe(data.pages[0])
+  })
+
+  it('목록에 없는 기록이거나 응답이 비면 같은 참조를 돌려준다', () => {
+    expect(setReactionInPages(data, 9, state)).toBe(data)
+    expect(setReactionInPages(data, 1, null)).toBe(data)
+    expect(setReactionInPages(undefined, 1, state)).toBeUndefined()
   })
 })

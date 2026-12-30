@@ -29,8 +29,13 @@ export interface MapSpot {
   categories: BloomSlotCategory[]
 }
 
-export interface ClusterGroup {
-  spots: MapSpot[]
+interface ClusterPoint {
+  lat: number
+  lng: number
+}
+
+export interface ClusterGroup<T extends ClusterPoint = MapSpot> {
+  spots: T[]
   lat: number
   lng: number
 }
@@ -98,6 +103,9 @@ export function pinLabel(spot: MapSpot): string {
 // 이를 넘는 묶음이 생겼다(전국 665핀 시뮬레이션: 80px 최대 133px·겹침 23쌍 ← 격자 138쌍).
 const CLUSTER_RADIUS_PX = 80
 
+// 이 레벨부터 묶어서 보여 준다. 더 확대한 레벨에서는 핀을 하나씩 그린다.
+export const CLUSTER_MIN_LEVEL = 4
+
 // 카카오 level 을 supercluster zoom(웹 메르카토르, 타일 512px)으로 옮긴다. 국내 위도에서
 // level L 의 m/px 가 zoom 19-L 과 거의 같아(±5%) radius 를 화면 px 로 그대로 쓸 수 있다.
 // level 1(최대 확대)이 zoom 18 이라 maxZoom 도 18 — 그보다 크면 묶지 않고 점을 그대로 준다.
@@ -109,9 +117,9 @@ interface SpotProps {
 }
 
 // 같은 spots 배열로 레벨만 바꿔 부르면 인덱스를 다시 만들지 않는다(전 레벨을 한 번에 만든다).
-const indexCache = new WeakMap<MapSpot[], Supercluster<SpotProps>>()
+const indexCache = new WeakMap<ClusterPoint[], Supercluster<SpotProps>>()
 
-function clusterIndex(spots: MapSpot[]): Supercluster<SpotProps> {
+function clusterIndex(spots: ClusterPoint[]): Supercluster<SpotProps> {
   const cached = indexCache.get(spots)
   if (cached) return cached
 
@@ -141,7 +149,7 @@ export function scheduleClusterWarmup(spots: MapSpot[]) {
 
 // 거리 기반이라 가까운 스팟끼리 묶이고, 줌 단계마다 아래 레벨 묶음을 합쳐 올라가므로
 // 확대하면 묶음이 갈라질 뿐 다른 묶음으로 옮겨 가지 않는다.
-export function clusterSpots(spots: MapSpot[], level: number): ClusterGroup[] {
+export function clusterSpots<T extends ClusterPoint>(spots: T[], level: number): ClusterGroup<T>[] {
   const index = clusterIndex(spots)
 
   return index.getClusters([-180, -85, 180, 85], toZoom(level)).map((feature) => {
@@ -195,7 +203,7 @@ export function createMapClusterQuery(spots: MapSpot[]) {
     const index = clusterIndex(spots)
     // level 1~3의 기존 UI는 군집 안의 개별 핀을 전부 표시한다. 군집 중심을 조회하면
     // 경계 안에 있는 구성원을 놓칠 수 있어, 이때는 원본 포인트 트리를 범위 조회한다.
-    const zoom = level < 4 ? MAX_CLUSTER_ZOOM + 1 : toZoom(level)
+    const zoom = level < CLUSTER_MIN_LEVEL ? MAX_CLUSTER_ZOOM + 1 : toZoom(level)
     if (!lastQuery || lastQuery.zoom !== zoom || !containsMapBounds(lastQuery.bounds, bounds)) {
       const region = containsMapBounds(cacheBounds, bounds) ? cacheBounds : bounds
       lastQuery = { bounds: [...region], zoom, features: index.getClusters(region, zoom) }

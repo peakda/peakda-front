@@ -16,15 +16,16 @@ const noopSubscribe = () => () => {}
  * 쿼리가 fresh 로 구독되고, 이후 로그인 값이 true 로 바뀌어 staleTime 만 달라져도 TanStack 은 재요청하지 않는다
  * (키 변경이나 enabled false→true 일 때만 다시 판정한다). 그래서 새로고침·직접 진입 시 SSR 값이 그대로 남았다.
  *
- * isInitial 은 캐시의 데이터가 아직 서버 초기값 그대로인지 판정한다(참조 비교).
+ * 같은 응답이면 TanStack Query가 첫 페이지 객체를 재사용하므로 참조로는 초기값을 구별할 수 없다.
+ * initialData는 갱신 횟수가 0이고, 클라이언트가 같은 값을 다시 받아도 갱신 횟수는 올라간다.
  */
-export function useSsrInitialQuery<TData>(isInitial: (data: TData | undefined) => boolean) {
+export function useSsrInitialQuery() {
   const isLoggedIn = useIsLoggedIn()
   const isHydrated = useSyncExternalStore(noopSubscribe, () => true, () => false)
 
   return {
     enabled: isHydrated,
-    staleTime: (query: { state: { data: TData | undefined } }) =>
-      isLoggedIn && isInitial(query.state.data) ? 0 : DEFAULT_STALE_TIME,
+    staleTime: (query: { state: { dataUpdateCount: number } }) =>
+      isLoggedIn && query.state.dataUpdateCount === 0 ? 0 : DEFAULT_STALE_TIME,
   }
 }

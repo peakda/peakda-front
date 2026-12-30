@@ -1,6 +1,9 @@
+'use client'
+
 import Image from 'next/image'
 import Link from 'next/link'
 import type { CardNewsCardResponse } from '@/api/facades/generated/peakdaApi.schemas'
+import { useShouldRenderSlideImage } from '@/hooks/useShouldRenderSlideImage'
 import { toCardNewsHref, type CardNewsEntry } from '@/lib/utils/cardNews'
 import { cn } from '@/lib/utils/cn'
 import { toHttpsImageUrl } from '@/lib/utils/imageUrl'
@@ -21,6 +24,8 @@ interface ExploreStoryCardProps {
 export function ExploreStoryCard({ card, size, from, onOpen, priority }: ExploreStoryCardProps) {
   const isLarge = size === 'large'
   const place = card.spots[0]?.name
+  // 캐러셀에서 아직 화면에 들어오지 않은 카드는 이미지를 그리지 않는다(Carousel 의 eagerImageCount).
+  const shouldRenderImage = useShouldRenderSlideImage()
   return (
     <Link
       href={toCardNewsHref(card.id, from)}
@@ -29,18 +34,20 @@ export function ExploreStoryCard({ card, size, from, onOpen, priority }: Explore
     >
       <div
         className={cn(
-          'relative w-full overflow-hidden',
+          'relative w-full overflow-hidden bg-gray-200',
           isLarge ? 'h-[350px] rounded-xl' : 'aspect-[4/5] rounded-[10px]'
         )}
       >
-        <Image
-          src={toHttpsImageUrl(card.coverImageUrl) ?? PLACEHOLDER_IMAGE}
-          alt={card.title}
-          fill
-          priority={priority}
-          sizes={isLarge ? '280px' : '(max-width: 430px) 50vw, 200px'}
-          className="object-cover"
-        />
+        {shouldRenderImage && (
+          <Image
+            src={toHttpsImageUrl(card.coverImageUrl) ?? PLACEHOLDER_IMAGE}
+            alt={card.title}
+            fill
+            priority={priority}
+            sizes={isLarge ? '280px' : '(max-width: 430px) 50vw, 200px'}
+            className="object-cover"
+          />
+        )}
       </div>
       {isLarge ? (
         <div className="flex w-full min-w-0 items-center gap-1.5">

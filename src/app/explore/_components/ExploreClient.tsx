@@ -26,11 +26,13 @@ function trackCardClick(section: ExploreSection, itemId: number, position: numbe
 interface ExploreClientProps {
   // 서버에서 받은 비로그인 기준 첫 응답. 조회 실패(빌드 중 API 장애 등)면 null 이고 클라이언트가 다시 조회한다.
   initialExplore: ExploreResponse | null
+  // 이 HTML 을 만든 시각. 캐시된 HTML 과 하이드레이션 첫 렌더의 날짜 문구를 맞춘다(useHydrationSafeNow).
+  renderedAt: number
 }
 
 // SCR-022 탐색 메인 v4(가로형 큐레이션): 이번 주 가볼 곳 / 이번 주 계절 이야기 / 이번 주 축제 / 알고 가면 다른 계절.
 // 가볼 곳·계절 이야기·알고 가면 다른 계절은 카드뉴스(cardNews)로 채운다. 비어 있는 섹션은 숨긴다(Figma 노출 예외).
-export function ExploreClient({ initialExplore }: ExploreClientProps) {
+export function ExploreClient({ initialExplore, renderedAt }: ExploreClientProps) {
   const openFlowerFilterDrawer = useDrawerStore((s) => s.openFlowerFilterDrawer)
   const { data: suggestion } = useHomeSuggestion()
   // 필터 드로어에서 고른 꽃 종류. 서버 category 는 값 하나만 받으므로 여러 개를 골랐으면 첫 번째만 보낸다.
@@ -115,7 +117,7 @@ export function ExploreClient({ initialExplore }: ExploreClientProps) {
           )}
 
           <div className="bg-border-primary h-px" />
-          <ExploreFestivalSection festivals={festivals} />
+          <ExploreFestivalSection festivals={festivals} renderedAt={renderedAt} />
 
           {otherSeasonStories.length > 0 && (
             <>

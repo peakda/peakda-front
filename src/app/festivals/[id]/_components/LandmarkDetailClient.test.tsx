@@ -12,7 +12,7 @@ function text(festival: FestivalDetailResponse) {
   const client = new QueryClient()
   const html = renderToStaticMarkup(
     <QueryClientProvider client={client}>
-      <LandmarkDetailClient festival={festival} />
+      <LandmarkDetailClient festival={festival} renderedAt={Date.now()} />
     </QueryClientProvider>
   )
   client.clear()

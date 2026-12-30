@@ -424,7 +424,7 @@
   }
 }
 
-/* 릴스형 피드(SCR-023) — 창 스크롤을 카드 한 장씩 스냅한다. 카드는 snap-start snap-always(FeedPostCard). */
+/* 릴스형 피드(SCR-023) — 창 스크롤을 카드 한 장씩 스냅한다. 카드는 snap-start snap-always(FeedPostSlot). */
 html:has([data-feed-reels]) {
   scroll-snap-type: y mandatory;
 }

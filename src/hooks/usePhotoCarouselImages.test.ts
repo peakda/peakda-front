@@ -5,8 +5,8 @@ import { usePhotoCarouselImages } from './usePhotoCarouselImages'
 
 let result: ReturnType<typeof usePhotoCarouselImages>
 
-function Comp({ count, selectedIndex }: { count: number; selectedIndex: number }) {
-  result = usePhotoCarouselImages(count, selectedIndex)
+function Comp(props: { count: number; selectedIndex: number; loop?: boolean }) {
+  result = usePhotoCarouselImages(props.count, props.selectedIndex, props.loop)
   return null
 }
 
@@ -35,6 +35,14 @@ describe('usePhotoCarouselImages', () => {
     await act(async () => result.onImageSettled())
     await act(async () => root.render(h(Comp, { count: 5, selectedIndex: 2 })))
     expect(rendered(5)).toEqual([0, 1, 2, 3, 4])
+  })
+
+  it('loop 가 아니면 맨 끝 장은 미리 그리지 않는다', async () => {
+    const root = createRoot(document.createElement('div'))
+
+    await act(async () => root.render(h(Comp, { count: 5, selectedIndex: 0, loop: false })))
+    await act(async () => result.onImageSettled())
+    expect(rendered(5)).toEqual([0, 1])
   })
 
   it('2장이면 받은 뒤 두 장 모두 그린다', async () => {

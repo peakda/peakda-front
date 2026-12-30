@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Image from 'next/image'
-import Link from 'next/link'
+import { ProtectedLink } from '@/components/auth/ProtectedLink'
 import { Drawer as VaulDrawer } from 'vaul'
 import { FeedFollowButton } from '@/app/feed/_components/FeedFollowButton'
 import { UnfollowConfirmDrawerContent } from '@/components/ui/layout/UnfollowConfirmDrawerContent'
@@ -127,7 +127,7 @@ function ReactionUserRow({ user, isMe, onOpenProfile, onUnfollow }: ReactionUser
 
   return (
     <li className="border-border-primary flex min-h-[68px] items-center gap-1 border-b">
-      <Link
+      <ProtectedLink
         href={`/users/${user.userId}`}
         rel="nofollow"
         onClick={onOpenProfile}
@@ -151,7 +151,7 @@ function ReactionUserRow({ user, isMe, onOpenProfile, onUnfollow }: ReactionUser
             남김
           </span>
         </span>
-      </Link>
+      </ProtectedLink>
       {!isMe && (
         <FeedFollowButton
           userId={user.userId}
