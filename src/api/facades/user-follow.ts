@@ -1,6 +1,6 @@
 import { type InfiniteData, useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
 import { track, type FollowSource } from '@/lib/analytics'
-import { REACTION_USERS_KEY } from '@/api/facades/feed'
+import { FEED_LIST_KEY, REACTION_USERS_KEY } from '@/api/facades/feed'
 import { setAuthorFollowingInPages, setReactionUserFollowingInPages } from '@/lib/utils/feed'
 import {
   postUsersByUserIdFollow,
@@ -83,7 +83,6 @@ export const useFollowingListInfinite = (userId: number) =>
 // 피드 v2 카드의 팔로우 버튼(SCR-023g·h)은 목록 캐시의 user.following 을 읽는다.
 // 어느 화면에서 팔로우하든 응답 전에 피드 캐시를 먼저 바꾸고, 실패하면 되돌린다.
 // 피드 목록은 무효화하지 않는다 — 쌓인 페이지를 전부 다시 받아 스크롤이 튄다.
-const FEED_LIST_KEY = ['/api/v2/feed', 'infinite']
 const setFeedAuthorFollowing = (
   queryClient: ReturnType<typeof useQueryClient>,
   userId: number,

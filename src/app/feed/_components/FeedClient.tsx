@@ -9,7 +9,7 @@ import { InfiniteScrollFooter } from '@/components/ui/display/InfiniteScrollFoot
 import { QueryFeedback } from '@/components/ui/display/QueryFeedback'
 import { FeedCardSkeleton } from '@/app/feed/_components/FeedCardSkeleton'
 import { FeedFlowerFilterChip } from '@/app/feed/_components/FeedFlowerFilterChip'
-import { FeedPostCard } from '@/app/feed/_components/FeedPostCard'
+import { FeedPostSlot } from '@/app/feed/_components/FeedPostSlot'
 import { FeedSeasonBanner } from '@/app/feed/_components/FeedSeasonBanner'
 import { useFeedListInfinite, useFeedSeason } from '@/api/facades/feed'
 import { useCurrentUser } from '@/api/facades/auth'
@@ -105,7 +105,7 @@ export function FeedClient({ initialPage }: FeedClientProps) {
     clearFlower()
   }
 
-  // 카드에 넘기는 콜백은 참조가 고정돼야 FeedPostCard 의 memo 가 동작한다.
+  // 카드에 넘기는 콜백은 참조가 고정돼야 FeedPostSlot 의 memo 가 동작한다.
   const handleEdit = useCallback((id: number) => router.push(`/record/${id}/edit`), [router])
   const handleDelete = useCallback(
     (id: number) => openDeleteConfirmDrawer(() => deleteRecord({ id })),
@@ -177,10 +177,10 @@ export function FeedClient({ initialPage }: FeedClientProps) {
         <>
           <div>
             {records.map((record, idx) => (
-              <FeedPostCard
+              <FeedPostSlot
                 key={record.id}
                 record={record}
-                priority={idx === 0}
+                isFirst={idx === 0}
                 isOwner={record.user.id === currentUser?.id}
                 onEdit={handleEdit}
                 onDelete={handleDelete}

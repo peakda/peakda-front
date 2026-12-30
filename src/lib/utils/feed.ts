@@ -13,6 +13,7 @@ import type {
 export type ReactionAction = 'add' | 'remove'
 
 type FeedPage = { content: { user: FeedUserSummary }[] } | null
+type FeedReactionPage = { content: { id: number; reactions: ReactionOverviewResponse }[] } | null
 type ReactionUsersPage = { content: ReactionUserResponse[] } | null
 
 // 피드 무한 목록 캐시에서 한 작성자의 팔로우 상태만 바꾼다. 같은 작성자의 카드가 여러 장이면 전부 바뀐다.
@@ -31,6 +32,29 @@ export function setAuthorFollowingInPages<T extends { pages: FeedPage[] }>(
       ...page,
       content: page.content.map((item) =>
         item.user.id === userId ? { ...item, user: { ...item.user, following } } : item
+      ),
+    }
+  })
+  return changed ? { ...data, pages } : data
+}
+
+// 피드 무한 목록 캐시에서 한 기록의 반응만 서버 응답으로 맞춘다. 바뀐 게 없으면 같은 참조를 돌려준다.
+export function setReactionInPages<T extends { pages: FeedReactionPage[] }>(
+  data: T | undefined,
+  recordId: number,
+  state?: ReactionStateResponse | null
+): T | undefined {
+  if (!data || !state) return data
+  let changed = false
+  const pages = data.pages.map((page) => {
+    if (!page?.content.some((item) => item.id === recordId)) return page
+    changed = true
+    return {
+      ...page,
+      content: page.content.map((item) =>
+        item.id === recordId
+          ? { ...item, reactions: mergeReactionState(item.reactions, state) }
+          : item
       ),
     }
   })
