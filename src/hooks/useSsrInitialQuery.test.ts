@@ -25,14 +25,14 @@ const flush = () =>
   })
 
 // SSR HTML 을 만든 뒤 하이드레이션하고, 같은 캐시로 다른 화면에서 다시 마운트·창 포커스까지 거친다.
-async function scenario() {
+async function scenario(value = 'fresh') {
   let calls = 0
   const queryFn = async () => {
     calls++
-    return { v: 'fresh' }
+    return { v: value }
   }
   function Comp() {
-    const ssr = useSsrInitialQuery<{ v: string }>((data) => data === INITIAL)
+    const ssr = useSsrInitialQuery()
     const { data } = useQuery({ queryKey: ['k'], queryFn, initialData: INITIAL, ...ssr })
     return h('p', null, data.v)
   }
@@ -43,15 +43,16 @@ async function scenario() {
   const container = document.createElement('div')
   container.innerHTML = renderToString(tree(makeClient()))
   const client = makeClient()
+  let hydrated!: ReturnType<typeof hydrateRoot>
   await act(async () => {
-    hydrateRoot(container, tree(client))
+    hydrated = hydrateRoot(container, tree(client))
   })
   await flush()
   const afterHydrate = { calls, text: container.textContent }
 
-  await act(async () => {
-    createRoot(document.createElement('div')).render(tree(client))
-  })
+  await act(async () => hydrated.unmount())
+  const root = createRoot(document.createElement('div'))
+  await act(async () => root.render(tree(client)))
   await flush()
   const afterRemount = calls
 
@@ -61,6 +62,8 @@ async function scenario() {
   })
   await flush()
   focusManager.setFocused(undefined)
+  await act(async () => root.unmount())
+  client.clear()
 
   return { afterHydrate, afterRemount, afterFocus: calls }
 }
@@ -82,5 +85,12 @@ describe('useSsrInitialQuery', () => {
     const r = await scenario()
     expect(r.afterHydrate).toEqual({ calls: 0, text: 'ssr' })
     expect(r.afterFocus).toBe(0)
+  })
+
+  it('로그인 후 같은 값이 와도 첫 조회 뒤에는 재마운트·포커스 때 다시 받지 않는다', async () => {
+    const r = await scenario('ssr')
+    expect(r.afterHydrate).toEqual({ calls: 1, text: 'ssr' })
+    expect(r.afterRemount).toBe(1)
+    expect(r.afterFocus).toBe(1)
   })
 })

@@ -33,7 +33,7 @@ export const useCardNewsInfinite = (type?: GetCardNewsType) =>
 // 화면의 찜·알림 버튼은 자기 상태를 직접 들고 있고, '모두 알림 받기'만 끝난 뒤 이 키를 무효화한다.
 export const useCardNewsDetail = (id: number, initialStory?: CardNewsDetailResponse) => {
   // 서버 HTML 은 비로그인 기준이라, 로그인 사용자는 명소의 찜·알림 상태를 채우려 하이드레이션 직후 한 번 다시 조회한다.
-  const ssr = useSsrInitialQuery<CardNewsDetailResponse | null>((data) => data === initialStory)
+  const ssr = useSsrInitialQuery()
   return useQuery({
     queryKey: getGetCardNewsByIdQueryKey(id),
     queryFn: ({ signal }) => cardNewsDetailApi(id, { signal }),

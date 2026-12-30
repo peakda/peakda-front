@@ -1,9 +1,4 @@
-import {
-  type InfiniteData,
-  useInfiniteQuery,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query'
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
 import { postFeedByIdReactions, deleteFeedByIdReactions } from '@/api/facades/generated/feed/feed'
 import {
   getV2FeedByIdReactions,
@@ -68,10 +63,7 @@ export const useFeedListInfinite = (
   initialPage?: PageResponseFeedRecordSummaryResponse,
   flower?: CollectionFlower
 ) => {
-  // initialData 객체는 렌더마다 새로 만들어지므로 첫 페이지 참조로 초기값인지 판정한다.
-  const ssr = useSsrInitialQuery<InfiniteData<PageResponseFeedRecordSummaryResponse | null, number>>(
-    (data) => data?.pages[0] === initialPage
-  )
+  const ssr = useSsrInitialQuery()
   return useInfiniteQuery({
     queryKey: ['/api/v2/feed', 'infinite', filter, flower ?? null],
     queryFn: ({ pageParam, signal }) =>
@@ -88,7 +80,7 @@ export const useFeedListInfinite = (
 
 export const useFeedDetail = (id: number | undefined, initialRecord?: FeedRecordResponse) => {
   // 서버 HTML 은 비로그인 기준이라, 로그인 사용자는 내 리액션 상태를 채우려 하이드레이션 직후 한 번 다시 조회한다.
-  const ssr = useSsrInitialQuery<FeedRecordResponse | null>((data) => data === initialRecord)
+  const ssr = useSsrInitialQuery()
   return useQuery({
     queryKey: getGetV2FeedByIdQueryKey(id ?? 0),
     queryFn: ({ signal }) => feedDetailApi(id!, { signal }),
