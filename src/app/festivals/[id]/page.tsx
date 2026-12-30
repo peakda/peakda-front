@@ -68,6 +68,7 @@ export async function generateMetadata({ params }: FestivalDetailPageProps): Pro
 export default async function FestivalDetailPage({ params }: FestivalDetailPageProps) {
   const festival = await getFestival((await params).id)
   if (!festival) notFound()
+  const renderedAt = Date.now()
 
   return (
     <>
@@ -76,9 +77,9 @@ export default async function FestivalDetailPage({ params }: FestivalDetailPageP
         dangerouslySetInnerHTML={{ __html: toJsonLdScript(toFestivalJsonLd(festival)) }}
       />
       {festival.kind === 'TREE' || festival.kind === 'SUNRISE' ? (
-        <LandmarkDetailClient festival={festival} />
+        <LandmarkDetailClient festival={festival} renderedAt={renderedAt} />
       ) : (
-        <FestivalDetailClient festival={festival} />
+        <FestivalDetailClient festival={festival} renderedAt={renderedAt} />
       )}
     </>
   )

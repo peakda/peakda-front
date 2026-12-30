@@ -1,11 +1,12 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useReducer, useState } from 'react'
 import type {
   FestivalDetailResponse,
   LandmarkDateRuleResponse,
 } from '@/api/facades/generated/peakdaApi.schemas'
 import { useLandmarkTiming } from '@/api/facades/landmark-timing'
+import { useHydrationSafeNow } from '@/hooks/useHydrationSafeNow'
 import { isApiErrorStatus } from '@/lib/utils/apiError'
 import {
   addCalendarDays,
@@ -21,13 +22,17 @@ import {
 
 interface LandmarkTimingProps {
   festival: FestivalDetailResponse
+  // 서버가 HTML 을 만든 시각(useHydrationSafeNow)
+  renderedAt: number
 }
 
-export function LandmarkTiming({ festival }: LandmarkTimingProps) {
+export function LandmarkTiming({ festival, renderedAt }: LandmarkTimingProps) {
   const [selectedDate, setSelectedDate] = useState<string>()
-  const [now, setNow] = useState(() => Date.now())
+  const now = useHydrationSafeNow(renderedAt)
+  // 화면을 켜 둔 채 자정이 지나도 날짜 범위가 맞도록 1분마다 다시 그린다.
+  const [, refreshNow] = useReducer((count: number) => count + 1, 0)
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 60_000)
+    const timer = window.setInterval(refreshNow, 60_000)
     return () => window.clearInterval(timer)
   }, [])
   const range = landmarkDateRange(festival, kstDate(now))

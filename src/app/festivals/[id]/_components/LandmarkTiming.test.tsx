@@ -1,5 +1,6 @@
 import { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import { createRoot, hydrateRoot, type Root } from 'react-dom/client'
+import { renderToString } from 'react-dom/server'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as mutator from '@/api/mutator'
@@ -28,7 +29,7 @@ async function render(festival: FestivalDetailResponse) {
   await act(async () =>
     root.render(
       <QueryClientProvider client={client}>
-        <LandmarkTiming key={festival.festivalId} festival={festival} />
+        <LandmarkTiming key={festival.festivalId} festival={festival} renderedAt={Date.now()} />
       </QueryClientProvider>
     )
   )
@@ -126,6 +127,31 @@ describe('명소 타이밍 화면과 API 연결', () => {
     expect(spy).not.toHaveBeenCalled()
     expect(container.querySelector('input')).toBeNull()
     expect(container.textContent).toContain('선택할 수 있는 전시 날짜가 없어요')
+  })
+
+  it.each([
+    ['전시 중인 트리', '2027-01-31', '2026-12-26'],
+    ['그 사이 끝난 트리', '2026-12-25', undefined],
+  ])('전날 만든 HTML 도 어긋남 없이 하이드레이션한다: %s', async (_, endsOn, min) => {
+    vi.spyOn(mutator, 'customInstance').mockResolvedValue(ok(treeTiming))
+    const app = (
+      <QueryClientProvider client={client}>
+        <LandmarkTiming festival={{ ...tree, endsOn }} renderedAt={Date.now()} />
+      </QueryClientProvider>
+    )
+    container.innerHTML = renderToString(app)
+    const section = container.firstElementChild
+    expect(container.querySelector('input')?.min).toBe('2026-12-25')
+
+    vi.setSystemTime(new Date('2026-12-26T03:00:00Z'))
+    const onRecoverableError = vi.fn()
+    await act(async () => {
+      root = hydrateRoot(container, app, { onRecoverableError })
+    })
+    await flush()
+    expect(onRecoverableError).not.toHaveBeenCalled()
+    expect(container.firstElementChild).toBe(section)
+    expect(container.querySelector('input')?.min).toBe(min)
   })
 
   it('다음 날 소등과 예보 공개 예정일을 구분해 표시한다', async () => {
