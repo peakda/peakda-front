@@ -16,5 +16,6 @@ async function getInitialExplore() {
 }
 
 export default async function ExplorePage() {
-  return <ExploreClient initialExplore={await getInitialExplore()} />
+  const initialExplore = await getInitialExplore()
+  return <ExploreClient initialExplore={initialExplore} renderedAt={Date.now()} />
 }

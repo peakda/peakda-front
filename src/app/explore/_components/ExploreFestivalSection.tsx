@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import type { ExploreFestivalItem } from '@/api/facades/generated/peakdaApi.schemas'
 import { Carousel, CarouselItem } from '@/components/ui/display/Carousel'
+import { useHydrationSafeNow } from '@/hooks/useHydrationSafeNow'
 import { track } from '@/lib/analytics'
 import { cn } from '@/lib/utils/cn'
 import { matchesFestivalTiming, type FestivalTimingFilter } from '@/lib/utils/festivalStatus'
@@ -21,13 +22,18 @@ const EAGER_CARD_IMAGES = 2
 
 interface ExploreFestivalSectionProps {
   festivals: ExploreFestivalItem[]
+  // 서버가 HTML 을 만든 시각(useHydrationSafeNow)
+  renderedAt: number
 }
 
 // SCR-022 v4 '이번 주 축제'. 칩은 0개면 숨긴다(SCR-022e 명세).
 // 서버 탐색 응답은 진행 중 축제만 주므로 '곧 시작'은 백엔드가 시작 전 축제를 줄 때까지 늘 숨겨진다.
-export function ExploreFestivalSection({ festivals }: ExploreFestivalSectionProps) {
+export function ExploreFestivalSection({ festivals, renderedAt }: ExploreFestivalSectionProps) {
+  const now = useHydrationSafeNow(renderedAt)
   const filters = FILTERS.map((filter) => {
-    const items = festivals.filter((f) => matchesFestivalTiming(filter.value, f.startsOn, f.endsOn))
+    const items = festivals.filter((f) =>
+      matchesFestivalTiming(filter.value, f.startsOn, f.endsOn, now)
+    )
     return { ...filter, items }
   }).filter((filter) => filter.items.length > 0)
   const [selected, setSelected] = useState<FestivalTimingFilter | null>(null)
@@ -82,7 +88,7 @@ export function ExploreFestivalSection({ festivals }: ExploreFestivalSectionProp
                   }
                   className="block"
                 >
-                  <ExploreFestivalCard festival={festival} />
+                  <ExploreFestivalCard festival={festival} now={now} />
                 </Link>
               </CarouselItem>
             ))}
