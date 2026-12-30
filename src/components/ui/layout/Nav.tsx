@@ -4,9 +4,11 @@ import { Plus } from 'lucide-react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { useIsPageLoaded } from '@/hooks/useIsPageLoaded'
+import type { MapLinkEvents } from '@/hooks/useMapPrefetch'
 import { cn } from '@/lib/utils/cn'
 
 interface NavProps {
+  mapLinkEvents?: MapLinkEvents
   activeTab: 'map' | 'explore' | 'feed' | 'my' | 'none'
   // 피드 v8 은 어두운 배경 오버라이드(SCR-023 'Nav (어두운 배경 오버라이드)')를 쓴다.
   tone?: 'light' | 'dark'
@@ -14,7 +16,7 @@ interface NavProps {
   hidden?: boolean
 }
 
-export function Nav({ activeTab, tone = 'light', hidden = false }: NavProps) {
+export function Nav({ activeTab, mapLinkEvents, tone = 'light', hidden = false }: NavProps) {
   const itemClass = 'flex cursor-pointer flex-col items-center gap-1 justify-center'
   const isDark = tone === 'dark'
   // 어두운 배경에서는 아이콘을 흰색으로 바꾸고, 꺼진 탭은 흐리게(45%) 둔다.
@@ -28,9 +30,8 @@ export function Nav({ activeTab, tone = 'light', hidden = false }: NavProps) {
       : activeTab === tab
         ? 'text-black'
         : 'text-gray-400'
-  // 다른 탭 prefetch(RSC + 화면 JS)는 페이지 load 뒤에 시작한다. 내비가 보이자마자 받으면 첫 화면(지도 타일 등)과
-  // 대역폭을 다퉈 느린 망에서 LCP 가 늦어졌다. load 뒤에는 기본값(auto)으로 돌아가 화면에 보이는 링크를 prefetch 한다.
-  const prefetch = useIsPageLoaded() ? 'auto' : false
+  // 지도에서는 검색 링크까지 한 큐로 관리한다. 나머지 화면은 load 뒤 자동 prefetch를 유지한다.
+  const prefetch = useIsPageLoaded() && !mapLinkEvents ? 'auto' : false
   return (
     <nav
       aria-label="주요 메뉴"
@@ -49,6 +50,7 @@ export function Nav({ activeTab, tone = 'light', hidden = false }: NavProps) {
         <Link
           href="/map"
           prefetch={prefetch}
+          {...mapLinkEvents}
           className={itemClass}
           aria-current={activeTab === 'map' ? 'page' : undefined}
         >
@@ -66,6 +68,7 @@ export function Nav({ activeTab, tone = 'light', hidden = false }: NavProps) {
         <Link
           href="/explore"
           prefetch={prefetch}
+          {...mapLinkEvents}
           className={itemClass}
           aria-current={activeTab === 'explore' ? 'page' : undefined}
         >
@@ -83,6 +86,7 @@ export function Nav({ activeTab, tone = 'light', hidden = false }: NavProps) {
         <Link
           href="/record"
           prefetch={prefetch}
+          {...mapLinkEvents}
           aria-label="기록 작성"
           className="bg-brand-secondary mt-2 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full"
         >
@@ -93,6 +97,7 @@ export function Nav({ activeTab, tone = 'light', hidden = false }: NavProps) {
         <Link
           href="/feed"
           prefetch={prefetch}
+          {...mapLinkEvents}
           className={itemClass}
           aria-current={activeTab === 'feed' ? 'page' : undefined}
         >
@@ -110,6 +115,7 @@ export function Nav({ activeTab, tone = 'light', hidden = false }: NavProps) {
         <Link
           href="/my"
           prefetch={prefetch}
+          {...mapLinkEvents}
           className={itemClass}
           aria-current={activeTab === 'my' ? 'page' : undefined}
         >

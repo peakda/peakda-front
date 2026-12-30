@@ -3,6 +3,7 @@ import { useRouter } from 'next/navigation'
 import { Browser } from '@capacitor/browser'
 import type { PromotionalMapPinResponse } from '@/api/facades/generated/peakdaApi.schemas'
 import { PROMOTIONAL_PIN_ICON } from '@/constants/map'
+import { mapBox } from '@/lib/kakao/mapViewport'
 import { zoomToCluster } from '@/lib/kakao/zoomToCluster'
 import { cn } from '@/lib/utils/cn'
 import { CLUSTER_MIN_LEVEL, clusterSpots } from '@/lib/utils/mapCluster'
@@ -83,6 +84,55 @@ function createPinImage(imageClassName = 'block size-full max-w-none') {
   return image
 }
 
+const MAX_DETACHED = 32
+
+type Pin = PromotionalMapPinResponse & {
+  lat: number
+  lng: number
+  icon: NonNullable<(typeof PROMOTIONAL_PIN_ICON)[string]>
+}
+
+type Target = {
+  key: string
+  lat: number
+  lng: number
+  members: Pin[]
+  position?: kakao.maps.LatLng
+}
+
+function createView(target: Target, map: kakao.maps.Map, push: (href: string) => void) {
+  const { members } = target
+  if (members.length === 1) {
+    const [pin] = members
+    const image = createPinImage(pin.icon.imageClassName)
+    const content = createPinContent(PIN_CLASS, pin.name, image, () => {
+      track('map_promo_pin_click', { pin_id: pin.id })
+      openPinLink(pin.linkUrl, push)
+    })
+    return { content, image }
+  }
+
+  // 대표 아이콘은 더 많은 쪽, 같으면 일출.
+  const sunrises = members.filter(({ iconKey }) => iconKey === 'SUNRISE')
+  const { icon, iconKey } =
+    sunrises.length * 2 >= members.length
+      ? sunrises[0]
+      : members.find((member) => member.iconKey === 'TREE')!
+  const image = createPinImage(icon.imageClassName)
+  image.src = icon.large
+  const content = createPinContent(
+    CLUSTER_CLASS,
+    '일출·트리 명소 ' + members.length + '곳 묶음',
+    image,
+    () => zoomToCluster(map, members, target)
+  )
+  const badge = document.createElement('span')
+  badge.className = cn(CLUSTER_BADGE_CLASS, CLUSTER_BADGE_COLOR[iconKey])
+  badge.textContent = '+' + (members.length - 1)
+  content.append(badge)
+  return { content, image }
+}
+
 // 홍보 핀은 개화 핀(useMapCluster)과 따로 그린다. 일출·트리끼리만 묶고, 꽃과는 묶지 않는다.
 // 필터와 'N개의 명소 보기' 개수에도 들어가지 않는다.
 export function usePromotionalPins(
@@ -99,67 +149,34 @@ export function usePromotionalPins(
     layer.className = 'absolute top-0 left-0 z-10'
 
     const preload = new Set<string>()
-    const views = pins.flatMap((pin) => {
+    const points: Pin[] = pins.flatMap((pin) => {
       const icon = PROMOTIONAL_PIN_ICON[pin.iconKey]
       if (!icon) return []
-
-      // 레벨이 바뀌는 순간 이미지가 비어 보이지 않게 두 크기를 미리 받아 둔다.
       preload.add(icon.small)
       preload.add(icon.large)
-
-      const image = createPinImage(icon.imageClassName)
-      const content = createPinContent(PIN_CLASS, pin.name, image, () => {
-        track('map_promo_pin_click', { pin_id: pin.id })
-        openPinLink(pin.linkUrl, router.push)
-      })
-      layer.append(content)
-
-      const { latitude: lat, longitude: lng, iconKey } = pin
-      const position = new kakao.maps.LatLng(lat, lng)
-      return [{ position, content, image, icon, iconKey, lat, lng }]
+      return [{ ...pin, lat: pin.latitude, lng: pin.longitude, icon }]
     })
-    const clusterable = views.filter(({ iconKey }) => CLUSTER_BADGE_COLOR[iconKey])
+    const clusterable = points.filter(({ iconKey }) => CLUSTER_BADGE_COLOR[iconKey])
 
-    // 지금 레벨의 묶음과, 묶음에 들어가 따로 그리지 않는 핀.
+    // 레벨이 바뀔 때만 표시 후보를 정한다. 묶음에 들어간 개별 핀은 투영과 DOM 생성을 모두 건너뛴다.
     let clusterLevel: number | null = null
-    let clusters: { position: kakao.maps.LatLng; content: HTMLElement }[] = []
-    const clustered = new Set<HTMLElement>()
-
-    // 묶음은 레벨로만 정해지므로 레벨이 바뀔 때만 다시 만든다. 화면을 옮겨도 그대로다.
-    const updateClusters = () => {
-      const level = map.getLevel()
+    let targets: Target[] = []
+    const updateClusters = (level: number) => {
       if (level === clusterLevel) return
       clusterLevel = level
-      clusters.forEach(({ content }) => content.remove())
-      clusters = []
-      clustered.clear()
-      if (level < CLUSTER_MIN_LEVEL) return
-
-      for (const { spots: members, lat, lng } of clusterSpots(clusterable, level)) {
-        if (members.length < 2) continue
-        members.forEach(({ content }) => clustered.add(content))
-
-        // 대표 아이콘은 더 많은 쪽, 같으면 일출.
-        const sunrises = members.filter(({ iconKey }) => iconKey === 'SUNRISE')
-        const { icon, iconKey } =
-          sunrises.length * 2 >= members.length
-            ? sunrises[0]
-            : members.find((member) => member.iconKey === 'TREE')!
-        const image = createPinImage(icon.imageClassName)
-        image.src = icon.large
-        const content = createPinContent(
-          CLUSTER_CLASS,
-          `일출·트리 명소 ${members.length}곳 묶음`,
-          image,
-          () => zoomToCluster(map, members, { lat, lng })
-        )
-        const badge = document.createElement('span')
-        badge.className = cn(CLUSTER_BADGE_CLASS, CLUSTER_BADGE_COLOR[iconKey])
-        badge.textContent = `+${members.length - 1}`
-        content.append(badge)
-        layer.append(content)
-        clusters.push({ position: new kakao.maps.LatLng(lat, lng), content })
+      const clustered = new Set<Pin>()
+      const clusters: Target[] = []
+      if (level >= CLUSTER_MIN_LEVEL) {
+        for (const { spots: members, lat, lng } of clusterSpots(clusterable, level)) {
+          if (members.length < 2) continue
+          members.forEach((pin) => clustered.add(pin))
+          clusters.push({ key: 'c:' + level + ':' + members[0].id, lat, lng, members })
+        }
       }
+      targets = points
+        .filter((pin) => !clustered.has(pin))
+        .map((pin) => ({ key: 'p:' + pin.id, lat: pin.lat, lng: pin.lng, members: [pin] }))
+      targets.push(...clusters)
     }
 
     for (const src of preload) new Image().src = src
@@ -171,54 +188,72 @@ export function usePromotionalPins(
     overlay.onAdd = () => overlay.getPanels().overlayLayer.append(layer)
     overlay.onRemove = () => layer.remove()
 
-    // 화면 안 핀만 보이고 위치를 찍는다. 드래그 중에 하나씩 보이고 감추면 그 프레임이 느려져, 카카오처럼 줌이
-    // 끝나거나(draw) 이동이 멈춘 뒤(idle)에만 맞춘다. 위·경도 범위로 거르면 넓게 볼 때 화면 가장자리와 몇 px
-    // 어긋나므로 화면 좌표로 거른다.
+    const active = new Map<string, ReturnType<typeof createView>>()
+    const pool = new Map<string, ReturnType<typeof createView>>()
     const placePins = () => {
-      updateClusters()
+      const level = map.getLevel()
+      updateClusters(level)
+      const large = level >= CLUSTER_MIN_LEVEL
       const projection = map.getProjection()
       const bounds = map.getBounds()
       const { x: width } = projection.containerPointFromCoords(bounds.getNorthEast())
       const { y: height } = projection.containerPointFromCoords(bounds.getSouthWest())
-      ;[...views, ...clusters].forEach(({ position, content }) => {
+      // 넓은 화면에서 경위도 경계와 실제 픽셀 경계가 어긋난다. 먼 후보를 먼저 빼고 가장자리는 픽셀로 판정한다.
+      const box = mapBox(map)
+      const padLat = (box.maxLat - box.minLat) * 0.05
+      const padLng = (box.maxLng - box.minLng) * 0.05
+      const visible = new Set<string>()
+      let previous: HTMLElement | null = null
+      for (const target of targets) {
+        const { lat, lng, key, members } = target
+        if (
+          lat < box.minLat - padLat ||
+          lat > box.maxLat + padLat ||
+          lng < box.minLng - padLng ||
+          lng > box.maxLng + padLng
+        )
+          continue
+        const position = (target.position ??= new kakao.maps.LatLng(lat, lng))
         const screen = projection.containerPointFromCoords(position)
-        const hidden =
-          clustered.has(content) ||
-          screen.x < 0 ||
-          screen.y < 0 ||
-          screen.x > width ||
-          screen.y > height
-        if (content.hidden !== hidden) content.hidden = hidden
-        if (hidden) return
+        if (screen.x < 0 || screen.y < 0 || screen.x > width || screen.y > height) continue
 
+        visible.add(key)
+        let view = active.get(key)
+        if (!view) {
+          view = pool.get(key) ?? createView(target, map, router.push)
+          pool.delete(key)
+          active.set(key, view)
+          // 핀이 겹칠 때 기존 응답 순서와 묶음의 표시 우선순위를 유지한다.
+          layer.insertBefore(view.content, previous ? previous.nextSibling : layer.firstChild)
+        }
+        const { content, image } = view
+        previous = content
+        if (members.length === 1) {
+          const { icon } = members[0]
+          content.classList.toggle(LARGE_PIN_CLASS, large)
+          const src = large ? icon.large : icon.small
+          if (image.getAttribute('src') !== src) image.src = src
+        }
         const { x, y } = projection.pointFromCoords(position)
-        if (content.style.left !== x + 'px') content.style.left = `${x}px`
-        if (content.style.top !== y + 'px') content.style.top = `${y}px`
-      })
+        if (content.style.left !== x + 'px') content.style.left = x + 'px'
+        if (content.style.top !== y + 'px') content.style.top = y + 'px'
+      }
+
+      for (const [key, view] of active) {
+        if (visible.has(key)) continue
+        view.content.remove()
+        active.delete(key)
+        pool.set(key, view)
+        if (pool.size > MAX_DETACHED) pool.delete(pool.keys().next().value!)
+      }
     }
     overlay.draw = placePins
     overlay.setMap(map)
     const stopPromoting = promoteLayerOnDrag(map, layer)
     kakao.maps.event.addListener(map, 'idle', placePins)
 
-    // 핀치줌 중 zoom_changed 가 연달아 오므로 크기 구간이 바뀔 때만 손댄다.
-    let isLarge: boolean | null = null
-    const applyPinSize = () => {
-      const next = map.getLevel() >= CLUSTER_MIN_LEVEL
-      if (next === isLarge) return
-      isLarge = next
-      views.forEach(({ content, image, icon }) => {
-        content.classList.toggle(LARGE_PIN_CLASS, next)
-        const src = next ? icon.large : icon.small
-        if (image.getAttribute('src') !== src) image.src = src
-      })
-    }
-    applyPinSize()
-    kakao.maps.event.addListener(map, 'zoom_changed', applyPinSize)
-
     return () => {
       stopPromoting()
-      kakao.maps.event.removeListener(map, 'zoom_changed', applyPinSize)
       kakao.maps.event.removeListener(map, 'idle', placePins)
       overlay.setMap(null)
     }

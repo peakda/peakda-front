@@ -71,8 +71,8 @@ const spots = (prefix: string, count = 20): MapSpot[] =>
     type: 'ATTRACTION',
     spotId: i,
   }))
-function Component({ data }: { data: MapSpot[] }) {
-  useMapCluster(map, data)
+function Component({ data, done }: { data: MapSpot[]; done?: () => void }) {
+  useMapCluster(map, data, undefined, undefined, done)
   return null
 }
 function frame() {
@@ -138,6 +138,22 @@ afterEach(async () => {
 })
 
 describe('map frame scheduling', () => {
+  it('취소된 렌더는 건너뛰고 마지막 프레임에서만 완료를 알린다. 빈 결과도 완료한다', async () => {
+    const done = vi.fn()
+    await act(async () => root.render(h(Component, { data: spots('old'), done })))
+    frame()
+    await act(async () => root.render(h(Component, { data: spots('new'), done })))
+    frame()
+    expect(done).not.toHaveBeenCalled()
+    drain()
+    expect(done).toHaveBeenCalledTimes(1)
+    expect(visible.size).toBe(20)
+    await act(async () => root.render(h(Component, { data: [], done })))
+    drain()
+    expect(done).toHaveBeenCalledTimes(2)
+    expect(visible.size).toBe(0)
+  })
+
   it('줌 변경은 진행 중인 큐를 취소하고 디바운스 뒤 다시 예약한다', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     await act(async () => root.render(h(Component, { data: spots('a') })))

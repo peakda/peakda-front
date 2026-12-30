@@ -18,6 +18,10 @@ export const mapBox = (map: kakao.maps.Map): Viewport => {
   }
 }
 
+export function inViewport(view: Viewport, lat: number, lng: number): boolean {
+  return lat >= view.minLat && lat <= view.maxLat && lng >= view.minLng && lng <= view.maxLng
+}
+
 const LOCATION_OPTIONS: PositionOptions = {
   enableHighAccuracy: false,
   maximumAge: 5 * 60 * 1000,
