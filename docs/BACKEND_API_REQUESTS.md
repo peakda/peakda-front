@@ -556,3 +556,13 @@ GET /api/spots/preview    category → categories?: enum[]
 - 트리 상세는 앱 안의 화면이라 외부 브라우저로 열면 안 됩니다. 그래서 상대 경로로 주시면 프론트가 앱 안에서 이동시킵니다. 지금 스키마 설명("HTTP(S) URL")도 "HTTP(S) URL 또는 앱 내부 경로(`/`로 시작)"로 고쳐 주세요.
 - 권역(`region`) 조건은 북항 핀처럼 따로 두지 말고 영역(bbox)만 기준으로 해 주세요. 꽃·상태·방문 예정일 필터와 `count`에서 빠지는 것은 기존 홍보 핀 설명과 같습니다.
 - 프론트는 모르는 `iconKey`를 그리지 않습니다. 그래서 서버와 프론트 중 어느 쪽이 먼저 배포돼도 화면이 깨지지 않습니다.
+
+## 2026-12-30 요청 1건
+
+### 30. 카드뉴스 표지·축제 이미지에도 `variants`를 내려 주세요
+
+탐색 화면은 96~280px 자리에 1080~1600px 이미지(`cdn.peakda.com/curations/…/main.webp`)를 받고 있습니다. 기록 사진처럼 작은 크기를 만들어 응답에 함께 내려 주세요.
+
+- 대상: `CardNewsCardResponse.coverImageUrl`, `ExploreFestivalItem.thumbnailUrl`
+- 필요한 폭: 약 320px, 480px (기존 이미지도 포함)
+- 480px 기준 예상 효과: 축제 목록 50장 9.2MB → 1.4MB, 탐색 메인 카드뉴스 표지 7장 777KB → 206KB
