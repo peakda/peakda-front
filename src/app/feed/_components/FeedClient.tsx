@@ -27,6 +27,9 @@ import { flattenPages } from '@/lib/utils/infinitePages'
 import { shouldLoadMore } from '@/lib/utils/myRecords'
 import { cn } from '@/lib/utils/cn'
 
+// 카드 1장이 화면 높이(100dvh)라, 기본 여백(400px)이면 마지막 카드에 닿아서야 다음 페이지를 부른다. 2장 앞서 부른다.
+const FEED_PRELOAD_MARGIN = '0px 0px 200% 0px'
+
 interface FeedClientProps {
   // 서버에서 받은 첫 페이지. 조회 실패(API 장애 등)면 null 이고 클라이언트가 다시 조회한다.
   initialPage: PageResponseFeedRecordSummaryResponse | null
@@ -85,7 +88,8 @@ export function FeedClient({ initialPage }: FeedClientProps) {
   const records = useMemo(() => flattenPages(data), [data])
   const sentinelRef = useInfiniteScroll(
     () => fetchNextPage(),
-    shouldLoadMore(hasNextPage, isFetching, isFetchNextPageError)
+    shouldLoadMore(hasNextPage, isFetching, isFetchNextPageError),
+    FEED_PRELOAD_MARGIN
   )
 
   const { data: currentUser } = useCurrentUser()

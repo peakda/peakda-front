@@ -9,6 +9,7 @@ import { LeftArrow } from '@/components/ui/button/LeftArrow'
 import { Button } from '@/components/ui/button/Button'
 import { cn } from '@/lib/utils/cn'
 import type { FestivalDetailResponse } from '@/api/facades/generated/peakdaApi.schemas'
+import { useHydrationSafeNow } from '@/hooks/useHydrationSafeNow'
 import { buildMapUrl } from '@/lib/utils/spotCta'
 import {
   formatFestivalChipPeriod,
@@ -64,10 +65,12 @@ const toLines = (text?: string | null) =>
 
 interface FestivalDetailClientProps {
   festival: FestivalDetailResponse
+  // 이 HTML 을 만든 시각. 캐시된 HTML 과 하이드레이션 첫 렌더의 날짜 문구를 맞춘다(useHydrationSafeNow).
+  renderedAt: number
 }
 
 // 본문은 서버(page.tsx)가 조회한 응답으로 그린다. 없는 id 는 서버에서 404 로 끝난다.
-export function FestivalDetailClient({ festival }: FestivalDetailClientProps) {
+export function FestivalDetailClient({ festival, renderedAt }: FestivalDetailClientProps) {
   const router = useRouter()
   const { festivalId, name } = festival
 
@@ -80,7 +83,8 @@ export function FestivalDetailClient({ festival }: FestivalDetailClientProps) {
   const [heroShape, setHeroShape] = useState<HeroShape>('landscape')
   const heroImageUrl =
     editorial?.heroImageUrl && heroShape !== 'lowRes' ? editorial.heroImageUrl : null
-  const statusChip = getFestivalStatusChip(festival.startsOn, festival.endsOn)
+  const now = useHydrationSafeNow(renderedAt)
+  const statusChip = getFestivalStatusChip(festival.startsOn, festival.endsOn, now)
 
   const period = festival.startsOn
     ? [formatDate(festival.startsOn), festival.endsOn ? formatDate(festival.endsOn) : null]

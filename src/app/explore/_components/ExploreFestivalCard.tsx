@@ -90,10 +90,12 @@ const SIZE_STYLE: Record<
 interface ExploreFestivalCardProps {
   festival: ExploreFestivalItem
   size?: CardSize
+  // 상태 배지의 기준 시각. 서버 HTML 에 담기는 화면은 useHydrationSafeNow 값을 넘긴다.
+  now?: number
 }
 
 // Figma Card_축제. 날짜 블록·상태·제목 위치는 이미지 상태와 관계없이 고정이다.
-export function ExploreFestivalCard({ festival, size = 'large' }: ExploreFestivalCardProps) {
+export function ExploreFestivalCard({ festival, size = 'large', now }: ExploreFestivalCardProps) {
   const imageUrl = toHttpsImageUrl(festival.thumbnailUrl)
   // 가로·세로는 이미지를 받아 봐야 알 수 있어, 처음에는 사진(FILL)으로 그리고 로드 후 바꾼다.
   const [loadedMode, setLoadedMode] = useState<ImageMode>('photo')
@@ -102,7 +104,9 @@ export function ExploreFestivalCard({ festival, size = 'large' }: ExploreFestiva
   const shouldRenderImage = useShouldRenderSlideImage()
   // 날짜 미확정이면 회색 '일정 미정'만 보이고 종료일·상태 배지는 없다(Figma 3840:15511).
   const isDateConfirmed = festival.isDateConfirmed
-  const badge = isDateConfirmed ? getFestivalCardBadge(festival.startsOn, festival.endsOn) : null
+  const badge = isDateConfirmed
+    ? getFestivalCardBadge(festival.startsOn, festival.endsOn, now)
+    : null
   const hasImage = mode !== 'none'
   const style = SIZE_STYLE[size]
 

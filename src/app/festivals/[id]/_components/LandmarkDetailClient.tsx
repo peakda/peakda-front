@@ -8,6 +8,7 @@ import { Header } from '@/components/ui/layout/Header'
 import { LeftArrow } from '@/components/ui/button/LeftArrow'
 import { Button } from '@/components/ui/button/Button'
 import { SafeImage } from '@/components/ui/display/SafeImage'
+import { useHydrationSafeNow } from '@/hooks/useHydrationSafeNow'
 import { buildMapUrl } from '@/lib/utils/spotCta'
 import { getFestivalStatusChip } from '@/lib/utils/festivalStatus'
 import { formatLandmarkDate, hasConfirmedLandmarkEnd, landmarkPeriod } from '@/lib/utils/landmark'
@@ -51,17 +52,20 @@ const SOURCE_LABEL = {
 
 interface LandmarkDetailClientProps {
   festival: FestivalDetailResponse
+  // 이 HTML 을 만든 시각. 캐시된 HTML 과 하이드레이션 첫 렌더의 날짜 문구를 맞춘다(useHydrationSafeNow).
+  renderedAt: number
 }
 
-export function LandmarkDetailClient({ festival }: LandmarkDetailClientProps) {
+export function LandmarkDetailClient({ festival, renderedAt }: LandmarkDetailClientProps) {
   const router = useRouter()
   const { festivalId, name, landmark, editorial } = festival
   const isTree = festival.kind === 'TREE'
   const photos = landmark?.photoUrls ?? []
   const hero = photos[0] ?? editorial?.heroImageUrl ?? '/images/explore.png'
+  const now = useHydrationSafeNow(renderedAt)
   const status =
     hasConfirmedLandmarkEnd(festival) && isTree && festival.endsOn
-      ? getFestivalStatusChip(festival.startsOn, festival.endsOn)
+      ? getFestivalStatusChip(festival.startsOn, festival.endsOn, now)
       : null
   const highlights = [...(editorial?.highlights ?? [])].sort((a, b) => a.sortOrder - b.sortOrder)
 
@@ -168,7 +172,7 @@ export function LandmarkDetailClient({ festival }: LandmarkDetailClientProps) {
         </dl>
       </LandmarkSection>
 
-      <LandmarkTiming key={festivalId} festival={festival} />
+      <LandmarkTiming key={festivalId} festival={festival} renderedAt={renderedAt} />
 
       {!!landmark?.checks.length && (
         <LandmarkSection title="방문 전 확인">
