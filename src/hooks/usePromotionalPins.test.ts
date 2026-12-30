@@ -217,6 +217,17 @@ describe('usePromotionalPins', () => {
     expect(shownNames()).toEqual([SHARK.name])
   })
 
+  it('드래그를 시작하면 핀 판을 레이어로 분리하고, 줌을 시작하면 되돌린다', async () => {
+    await render([SHARK])
+    const layer = onlyContent().parentElement!
+    expect(layer.style.willChange).toBe('')
+
+    fire('dragstart')
+    expect(layer.style.willChange).toBe('transform')
+    fire('zoom_start')
+    expect(layer.style.willChange).toBe('')
+  })
+
   it('핀을 내리면 지도 리스너도 해제한다', async () => {
     await render([SHARK])
     expect(listenerCount()).toBeGreaterThan(0)
