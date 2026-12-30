@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { ProtectedLink } from '@/components/auth/ProtectedLink'
 
 interface ProfileStatsProps {
   recordCount: string
@@ -18,9 +18,9 @@ function Stat({ value, label, href }: { value: string; label: string; href?: str
   const className = 'flex flex-1 flex-col items-center gap-0.5'
 
   return href ? (
-    <Link href={href} className={className}>
+    <ProtectedLink href={href} className={className}>
       {content}
-    </Link>
+    </ProtectedLink>
   ) : (
     <div className={className}>{content}</div>
   )

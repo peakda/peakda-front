@@ -44,6 +44,15 @@ export function middleware(request: NextRequest) {
   const response = NextResponse.redirect(
     new URL(withUtmParams(`/map?${LOGIN_SHEET_QUERY}=1`, search), request.url)
   )
+  // Next 15는 미들웨어 실행 전에 next-router-prefetch 헤더를 제거한다.
+  // 앱 안 클릭은 LoginGuard가 복귀 경로를 남기므로 RSC fetch(empty)는 쿠키를 쓰지 않는다.
+  // 주소 직접 입력·새로고침(document)과 Fetch Metadata 없는 WebView는 기존 동작을 유지한다.
+  const isPrefetch =
+    request.headers.has('next-router-prefetch') ||
+    request.headers.get('purpose') === 'prefetch' ||
+    request.headers.get('sec-purpose')?.split(';')[0] === 'prefetch'
+  if (isPrefetch || request.headers.get('sec-fetch-dest') === 'empty') return response
+
   response.cookies.set(RETURN_TO, `${pathname}${search}`, {
     path: '/',
     maxAge: 600,

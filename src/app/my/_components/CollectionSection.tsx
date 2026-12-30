@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import { ProtectedLink } from '@/components/auth/ProtectedLink'
 import { ChevronRight } from 'lucide-react'
 import { CollectionGrid } from '@/app/my/_components/CollectionGrid'
 import { useCollectionFlowers, useUserCollection } from '@/api/facades/collection'
@@ -45,20 +45,20 @@ export function CollectionSection({ userId, isMine = false }: CollectionSectionP
       {isMine ? (
         // 제목(올해) → 올해 도감(SCR-024j) · 개수 '6 / 19 >'(전체 보기) → 연도 목록(SCR-024n)
         <div className="flex h-6 items-center justify-between">
-          <Link
+          <ProtectedLink
             href="/my/collection"
             onClick={() => track('dogam_card_click', { year, collected_count: collectedCount })}
           >
             <h2 className={TITLE}>{title}</h2>
-          </Link>
-          <Link
+          </ProtectedLink>
+          <ProtectedLink
             href="/my/collection/years"
             aria-label="계절 도감 전체 보기"
             className={cn('flex items-center gap-0.5', COUNT)}
           >
             {count}
             <ChevronRight className="size-4" aria-hidden />
-          </Link>
+          </ProtectedLink>
         </div>
       ) : (
         <div className="flex h-6 items-center justify-between">

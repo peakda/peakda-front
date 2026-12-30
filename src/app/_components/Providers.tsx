@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic'
 import * as Sentry from '@sentry/nextjs'
 import { Toaster } from '@/components/ui/sonner'
 import { LoginGuard } from '@/components/auth/LoginGuard'
+import { ProtectedLinkProvider } from '@/components/auth/ProtectedLink'
 import { useLoginSheetStore } from '@/stores/useLoginSheetStore'
 import { AnalyticsManager } from '@/app/_components/AnalyticsManager'
 import { AuthCacheReset } from '@/app/_components/AuthCacheReset'
@@ -81,7 +82,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <PushNotificationManager />
       <WebVitalsReporter />
       <AnalyticsManager />
-      {children}
+      <ProtectedLinkProvider>{children}</ProtectedLinkProvider>
       <LoginGuard />
       <LazyLoginSheet />
       <Toaster position="top-center" />

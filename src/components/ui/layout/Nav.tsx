@@ -2,6 +2,7 @@
 
 import { Plus } from 'lucide-react'
 import Link from 'next/link'
+import { ProtectedLink } from '@/components/auth/ProtectedLink'
 import Image from 'next/image'
 import { useIsPageLoaded } from '@/hooks/useIsPageLoaded'
 import { cn } from '@/lib/utils/cn'
@@ -80,14 +81,14 @@ export function Nav({ activeTab, tone = 'light', hidden = false }: NavProps) {
         </Link>
 
         {/* 플러스 버튼 (중앙) */}
-        <Link
+        <ProtectedLink
           href="/record"
           prefetch={prefetch}
           aria-label="기록 작성"
           className="bg-brand-secondary mt-2 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full"
         >
           <Plus size={20} className="text-white" />
-        </Link>
+        </ProtectedLink>
 
         {/* 피드 */}
         <Link

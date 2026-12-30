@@ -26,6 +26,26 @@ describe('middleware', () => {
     expect(res.cookies.get(RETURN_TO)?.value).toBe('/my/saved?tab=spot')
   })
 
+  it.each([
+    ['next-router-prefetch', '1'],
+    ['purpose', 'prefetch'],
+    ['sec-purpose', 'prefetch;prerender'],
+    ['sec-fetch-dest', 'empty'],
+  ])('보호 경로의 %s 사전 요청은 차단하되 복귀 쿠키를 변경하지 않는다', (header, value) => {
+    const req = request('/users/10')
+    req.cookies.set(RETURN_TO, '/record')
+    req.headers.set(header, value)
+    const res = middleware(req)
+    expect(location(res)).toBe('https://www.peakda.com/map?login=1')
+    expect(res.cookies.has(RETURN_TO)).toBe(false)
+  })
+
+  it('브라우저 문서 이동은 복귀 경로를 남긴다', () => {
+    const req = request('/record')
+    req.headers.set('sec-fetch-dest', 'document')
+    expect(middleware(req).cookies.get(RETURN_TO)?.value).toBe('/record')
+  })
+
   it('보호 경로의 하위 경로도 막지만, 이름만 비슷한 경로는 막지 않는다', () => {
     expect(location(middleware(request('/record/12/edit')))).toContain('/map?login=1')
     expect(location(middleware(request('/recordings')))).toBeNull()

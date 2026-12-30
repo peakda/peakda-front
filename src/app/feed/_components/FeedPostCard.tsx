@@ -3,6 +3,7 @@
 import { memo, useState, type ReactNode } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { ProtectedLink } from '@/components/auth/ProtectedLink'
 import { toast } from 'sonner'
 import { AdLabel } from '@/components/ui/display/AdLabel'
 import { AvatarImage } from '@/components/ui/display/AvatarImage'
@@ -111,7 +112,7 @@ export const FeedPostCard = memo(function FeedPostCard({
         {/* 오른쪽 끝은 ⋯ 버튼 자리로 비워 둔다 */}
         <div className="flex items-center gap-2 pr-10">
           {/* 유저 화면은 로그인 전용이라 크롤러가 따라가면 로그인 리다이렉트만 받는다 */}
-          <Link
+          <ProtectedLink
             href={`/users/${record.user.id}`}
             rel="nofollow"
             className="flex h-11 min-w-0 items-center gap-2"
@@ -127,7 +128,7 @@ export const FeedPostCard = memo(function FeedPostCard({
             <span className="truncate text-sm leading-normal font-bold text-white">
               {record.user.nickname}
             </span>
-          </Link>
+          </ProtectedLink>
           {!isOwner && (
             <FeedFollowButton userId={record.user.id} following={record.user.following} />
           )}
