@@ -1,5 +1,5 @@
 import Image from 'next/image'
-import Link from 'next/link'
+import { ProtectedLink } from '@/components/auth/ProtectedLink'
 import type { CollectionItem } from '@/api/facades/collection'
 import { FLOWER_TINT, findFeedFlower } from '@/constants/flower'
 import { cn } from '@/lib/utils/cn'
@@ -57,9 +57,9 @@ function Cell({ item, href, onClick, onStaticClick }: CellProps) {
   )
 
   return href ? (
-    <Link href={href} className={CELL} onClick={onClick}>
+    <ProtectedLink href={href} className={CELL} onClick={onClick}>
       {content}
-    </Link>
+    </ProtectedLink>
   ) : (
     // 이동이 없는 칸이라 버튼 역할을 주지 않는다. 클릭은 분석 이벤트로만 쓴다.
     <div className={CELL} onClick={onStaticClick}>

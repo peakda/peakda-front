@@ -1,5 +1,5 @@
 import Image from 'next/image'
-import Link from 'next/link'
+import { ProtectedLink } from '@/components/auth/ProtectedLink'
 import { Button } from '@/components/ui/button/Button'
 import { IconBtn } from '@/components/ui/button/IconBtn'
 import { SectionHeader } from '@/app/my/_components/SectionHeader'
@@ -47,11 +47,11 @@ export function MyRecordSection({
           {canRecord && (
             <>
               <p className="text-text-tertiary text-sm">{emptyDescription}</p>
-              <Link href="/record">
+              <ProtectedLink href="/record">
                 <Button variant="filled" color="primary" size="md" className="mt-2">
                   스팟 기록하기
                 </Button>
-              </Link>
+              </ProtectedLink>
             </>
           )}
         </div>

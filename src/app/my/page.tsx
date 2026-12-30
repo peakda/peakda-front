@@ -1,6 +1,6 @@
 'use client'
 import Image from 'next/image'
-import Link from 'next/link'
+import { ProtectedLink } from '@/components/auth/ProtectedLink'
 import { Settings } from 'lucide-react'
 import { Header } from '@/components/ui/layout/Header'
 import { Nav } from '@/components/ui/layout/Nav'
@@ -74,9 +74,9 @@ export default function MyPage() {
                   </span>
                 )}
               </button>
-              <Link href="/my/settings">
+              <ProtectedLink href="/my/settings">
                 <Settings className="text-icon-secondary h-5.5 w-5.5" strokeWidth={1.8} />
-              </Link>
+              </ProtectedLink>
             </div>
           }
         />
@@ -102,11 +102,11 @@ export default function MyPage() {
             <span className="text-text-primary flex-1 text-lg font-semibold">
               {myPage?.nickname ?? ''}
             </span>
-            <Link href="/profile/edit">
+            <ProtectedLink href="/profile/edit">
               <Button variant="outlined" size="sm" className="rounded-lg py-3.5">
                 프로필 편집
               </Button>
-            </Link>
+            </ProtectedLink>
           </>
         ) : (
           <>

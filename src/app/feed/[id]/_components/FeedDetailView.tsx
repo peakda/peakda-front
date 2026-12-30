@@ -1,7 +1,7 @@
 'use client'
 
 import Image from 'next/image'
-import Link from 'next/link'
+import { ProtectedLink } from '@/components/auth/ProtectedLink'
 import { IconBtn } from '@/components/ui/button/IconBtn'
 import { CardBadge } from '@/components/ui/card/CardBadge'
 import { ReactionBar } from '@/components/ui/card/ReactionBar'
@@ -111,7 +111,7 @@ export function FeedDetailView({
 
       {/* 작성자 + 방문일·상태 (방문일 줄은 닉네임과 같은 열에 붙는다) */}
       <div className="flex items-center gap-2 px-4">
-        <Link href={`/users/${authorId}`}>
+        <ProtectedLink href={`/users/${authorId}`}>
           <IconBtn size="md" className="relative overflow-hidden">
             {safeAuthorImageUrl ? (
               <AvatarImage
@@ -125,12 +125,12 @@ export function FeedDetailView({
               <Image src="/icons/person.svg" alt="프로필" width={16} height={16} />
             )}
           </IconBtn>
-        </Link>
+        </ProtectedLink>
         <div className="flex flex-col gap-1">
-          <Link href={`/users/${authorId}`} className="flex items-center gap-2">
+          <ProtectedLink href={`/users/${authorId}`} className="flex items-center gap-2">
             <span className="text-text-primary text-sm font-semibold">{authorName}</span>
             <TimeAgoText text={timeAgo} className="text-text-quaternary text-xs" />
-          </Link>
+          </ProtectedLink>
           <div className="flex items-center gap-1.5">
             <span className="text-text-tertiary text-xs">{visitDate} 방문</span>
             {statusLabel && <CardBadge label={statusLabel} variant={statusVariant} />}

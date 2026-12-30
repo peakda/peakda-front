@@ -1,9 +1,4 @@
-import {
-  type InfiniteData,
-  keepPreviousData,
-  useInfiniteQuery,
-  useQuery,
-} from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import {
   getGetExploreFestivalsQueryKey,
   getGetExploreQueryKey,
@@ -29,7 +24,7 @@ import { useSsrInitialQuery } from '@/hooks/useSsrInitialQuery'
 // 키는 generated 키를 그대로 쓴다 — 찜 변경 시 '/api/explore' 프리픽스 무효화에 걸려야 한다.
 export const useExploreCuration = (params?: GetExploreParams, initialExplore?: ExploreResponse) => {
   // 서버 HTML 은 비로그인 기준이라, 로그인 사용자는 찜·알림 상태를 채우려 하이드레이션 직후 한 번 다시 조회한다.
-  const ssr = useSsrInitialQuery<ExploreResponse | null>((data) => data === initialExplore)
+  const ssr = useSsrInitialQuery()
   return useQuery({
     queryKey: getGetExploreQueryKey(params),
     queryFn: ({ signal }) => exploreCurationApi(params, { signal }),
@@ -46,10 +41,7 @@ export const useExploreSpotsInfinite = (
   category?: GetExploreSpotsCategory,
   initialPage?: PageResponseExploreSpotItem
 ) => {
-  // initialData 객체는 렌더마다 새로 만들어지므로 첫 페이지 참조로 초기값인지 판정한다.
-  const ssr = useSsrInitialQuery<InfiniteData<PageResponseExploreSpotItem | null, number>>(
-    (data) => data?.pages[0] === initialPage
-  )
+  const ssr = useSsrInitialQuery()
   return useInfiniteQuery({
     queryKey: ['/api/explore/spots', 'infinite', section, category ?? null],
     queryFn: ({ pageParam, signal }) =>
