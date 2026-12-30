@@ -10,6 +10,8 @@ interface UseCarouselOptions {
   dragFree?: boolean
   // 'auto' 면 화면에 보이는 장 수만큼 한 번에 넘긴다(랜딩 캐러셀: 태블릿 2장·데스크톱 3장씩).
   slidesToScroll?: number | 'auto'
+  // 처음 보여 줄 장. 만들어질 때 한 번만 쓴다. Embla 의 startIndex 로 넘기면 active 를 껐다 켤 때마다 이 장으로 되돌아간다.
+  initialIndex?: number
 }
 
 export const useCarousel = (options: UseCarouselOptions = {}, initialCount = 0) => {
@@ -22,7 +24,8 @@ export const useCarousel = (options: UseCarouselOptions = {}, initialCount = 0) 
     slidesToScroll: options.slidesToScroll ?? 1,
   })
 
-  const [selectedIndex, setSelectedIndex] = useState(0)
+  const [initialIndex] = useState(options.initialIndex ?? 0)
+  const [selectedIndex, setSelectedIndex] = useState(initialIndex)
   const [scrollSnaps, setScrollSnaps] = useState<number[]>(Array.from({ length: initialCount }))
   const [canScrollPrev, setCanScrollPrev] = useState(false)
   const [canScrollNext, setCanScrollNext] = useState(false)
@@ -42,6 +45,7 @@ export const useCarousel = (options: UseCarouselOptions = {}, initialCount = 0) 
 
   useEffect(() => {
     if (!emblaApi) return
+    if (initialIndex > 0) emblaApi.scrollTo(initialIndex, true)
     setScrollSnaps(emblaApi.scrollSnapList())
     onSelect()
     emblaApi.on('select', onSelect)
@@ -50,7 +54,7 @@ export const useCarousel = (options: UseCarouselOptions = {}, initialCount = 0) 
       emblaApi.off('select', onSelect)
       emblaApi.off('reInit', onSelect)
     }
-  }, [emblaApi, onSelect])
+  }, [emblaApi, onSelect, initialIndex])
 
   return {
     emblaRef,
