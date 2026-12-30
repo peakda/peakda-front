@@ -94,8 +94,7 @@ export function Drawer() {
   const [snap, setSnap] = useState<string | number | null>('400px')
 
   // 지도가 올려주는 "현재 화면의 필터 결과" — 필터 모드 하단 버튼이 쓴다.
-  // visibleSpotIds·mapCenter 는 지도 이동(idle)마다 새 값으로 발행된다. 구독하면 드로어가 닫혀
-  // 있어도 팬할 때마다 다시 렌더되므로, 쓰는 순간(openPreviewList)에 getState() 로 읽는다.
+  // visibleSpotIds·mapCenter 는 지도 필터가 열린 동안만 갱신된다. 목록을 열 때 최신 값을 읽는다.
   const isVisibleStale = useFilterStore((s) => s.isVisibleStale)
   const draftVisibleCount = useFilterStore((s) => (type === 'filter' ? s.draftVisibleCount : 0))
   const applied = useFilterStore((s) => s.applied)
@@ -183,10 +182,15 @@ export function Drawer() {
   const isVisibleFresh = visibleAppliedFor === applied && !isVisibleStale
 
   useEffect(() => {
-    if (!isPendingList || !isVisibleFresh) return
+    if (!isPendingList) return
+    if (!isOpen || type !== 'filter') {
+      setIsPendingList(false)
+      return
+    }
+    if (!isVisibleFresh) return
     setIsPendingList(false)
     void openPreviewList()
-  }, [isPendingList, isVisibleFresh, openPreviewList])
+  }, [isPendingList, isOpen, type, isVisibleFresh, openPreviewList])
 
   useEffect(() => {
     if (isOpen) {

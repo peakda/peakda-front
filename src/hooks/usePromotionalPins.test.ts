@@ -49,6 +49,8 @@ interface Coords {
 const KOREA = { south: 33, west: 126, north: 38, east: 130 }
 
 let level: number
+let positions: number
+let projections: number
 let screen: typeof KOREA
 // 오버레이 판에서 좌표 1도가 차지하는 px. 줌이 바뀌면 달라진다.
 let pxPerDegree: number
@@ -59,14 +61,27 @@ const map = {
   setBounds,
   setLevel,
   getBounds: () => ({
-    getSouthWest: () => ({ lat: screen.south, lng: screen.west }),
-    getNorthEast: () => ({ lat: screen.north, lng: screen.east }),
+    getSouthWest: () => ({
+      getLat: () => screen.south,
+      getLng: () => screen.west,
+      lat: screen.south,
+      lng: screen.west,
+    }),
+    getNorthEast: () => ({
+      getLat: () => screen.north,
+      getLng: () => screen.east,
+      lat: screen.north,
+      lng: screen.east,
+    }),
   }),
   getProjection: () => ({
-    containerPointFromCoords: ({ lat, lng }: Coords) => ({
-      x: lng - screen.west,
-      y: screen.north - lat,
-    }),
+    containerPointFromCoords: ({ lat, lng }: Coords) => {
+      projections++
+      return {
+        x: lng - screen.west,
+        y: screen.north - lat,
+      }
+    },
     pointFromCoords: ({ lat, lng }: Coords) => ({ x: lng * pxPerDegree, y: -lat * pxPerDegree }),
   }),
 } as unknown as kakao.maps.Map
@@ -126,6 +141,7 @@ beforeEach(() => {
   pane = document.createElement('div')
   overlays = new Set()
   listeners = new Map()
+  positions = projections = 0
   level = 3
   screen = KOREA
   pxPerDegree = 1
@@ -149,7 +165,9 @@ beforeEach(() => {
         constructor(
           public lat: number,
           public lng: number
-        ) {}
+        ) {
+          positions++
+        }
       },
       LatLngBounds: class {
         points: Coords[] = []
@@ -215,6 +233,22 @@ describe('usePromotionalPins', () => {
     zoomTo(2)
     expect(onlyContent().style.left).toBe('258.08px')
     expect(onlyContent().style.top).toBe('-70.22px')
+  })
+
+  it('화면 밖 핀은 좌표와 DOM을 만들지 않고 왕복 이동하면 기존 DOM을 쓴다', async () => {
+    screen = { ...KOREA, east: 128 }
+    await render([SHARK, TREE])
+    expect(positions).toBe(1)
+    expect(allPins()).toHaveLength(1)
+    const tree = onlyContent()
+    screen = { ...KOREA, west: 128 }
+    fire('idle')
+    expect(tree.parentElement).toBeNull()
+    screen = KOREA
+    fire('idle')
+    expect(shownNames()).toEqual([SHARK.name, TREE.name])
+    expect(allPins()[1]).toBe(tree)
+    expect(positions).toBe(2)
   })
 
   it('화면 밖 핀은 감추고, 이동이 멈추면 새 화면에 맞춘다', async () => {
@@ -379,6 +413,21 @@ describe('일출·트리 묶음', () => {
   })
   const badge = () => pane.querySelector('[aria-label$="묶음"] > span:last-child')
   const clusterIcon = () => pane.querySelector('[aria-label$="묶음"] img')?.getAttribute('src')
+
+  it('묶음 구성원은 SDK 좌표와 DOM을 만들지 않고 같은 묶음을 재사용한다', async () => {
+    level = 8
+    await render([near(TREE, 1), near(SUNRISE, 2), near(SUNRISE, 3)])
+    expect(positions).toBe(1)
+    expect(allPins()).toHaveLength(1)
+    const cluster = onlyContent()
+    projections = 0
+    fire('idle')
+    expect(projections).toBe(3) // 화면 모서리 두 곳과 묶음 중심
+    zoomTo(3)
+    expect(allPins()).toHaveLength(3)
+    zoomTo(8)
+    expect(onlyContent()).toBe(cluster)
+  })
 
   it('레벨 4 이상에서 가까운 일출·트리를 묶고 나머지 수를 배지로 보인다', async () => {
     level = 8

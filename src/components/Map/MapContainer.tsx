@@ -3,6 +3,7 @@
 import { useLazyMapLoad } from '@/hooks/useLazyMapLoad'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
+import { VisibleSpotsSync } from '@/components/Map/VisibleSpotsSync'
 import { MapSkeleton } from '@/components/Map/MapSkeleton'
 import { MapHeader } from '@/components/Map/MapHeader'
 import { MapLocationBtn } from '@/components/Map/MapLocationBtn'
@@ -11,9 +12,10 @@ import { SearchBar } from '@/components/ui/form/SearchBar'
 import { Category } from '@/components/ui/category/Category'
 import { toast } from 'sonner'
 import { useMapCluster } from '@/hooks/useMapPins'
+import { useMapPrefetch } from '@/hooks/useMapPrefetch'
 import { usePromotionalPins } from '@/hooks/usePromotionalPins'
 import { useSpotPreviewDrawer } from '@/hooks/useSpotPreviewDrawer'
-import { scheduleClusterWarmup, type MapSpot } from '@/lib/utils/mapCluster'
+import { scheduleClusterWarmup } from '@/lib/utils/mapCluster'
 import { useDrawerStore } from '@/stores/useDrawerStore'
 import { hasActiveFilter, useFilterStore, type PinTypeFilter } from '@/stores/useFilterStore'
 import { cachedFilterMapSpots } from '@/lib/utils/mapFilter'
@@ -26,11 +28,9 @@ import { loadAppSettings } from '@/lib/utils/appSettings'
 import { track, trackLocationPermission } from '@/lib/analytics'
 import {
   initMap,
-  mapBox,
   panToCurrentLocation,
   prepareInitialMapLocation,
   type InitialMapLocation,
-  type Viewport,
 } from '@/lib/kakao/mapViewport'
 import { KOREA_BBOX, REGION_MAP_CENTERS } from '@/constants/region'
 import { kakaoLoader } from '@/lib/kakao/kakaoLoader'
@@ -115,7 +115,8 @@ export const MapContainer = () => {
   const mapRef = useRef<kakao.maps.Map | null>(null)
   const [mapInstance, setMapInstance] = useState<kakao.maps.Map | null>(null)
   const [areTilesLoaded, setAreTilesLoaded] = useState(false)
-  const [viewport, setViewport] = useState<Viewport | null>(null)
+  const [arePinsRendered, setArePinsRendered] = useState(false)
+  const mapLinkEvents = useMapPrefetch(areTilesLoaded, arePinsRendered)
   const initialLocationRef = useRef<{
     promise: Promise<InitialMapLocation>
     result: InitialMapLocation | null
@@ -126,16 +127,8 @@ export const MapContainer = () => {
   const openFilterDrawer = useDrawerStore((s) => s.openFilterDrawer)
   const pinType = useFilterStore((s) => s.pinType)
   const applied = useFilterStore((s) => s.applied)
-  const filtering = useDrawerStore((s) => s.isOpen && s.type === 'filter')
-  const draftCategories = useFilterStore((s) =>
-    filtering ? s.draft.categories : s.applied.categories
-  )
-  const draftTiming = useFilterStore((s) => (filtering ? s.draft.timing : s.applied.timing))
   const setPinType = useFilterStore((s) => s.setPinType)
-  const setVisibleSpots = useFilterStore((s) => s.setVisibleSpots)
-
   const statuses = useMemo(() => timingToStatuses(applied.timing), [applied.timing])
-  const draftStatuses = useMemo(() => timingToStatuses(draftTiming), [draftTiming])
 
   // ?spotId 로 들어오면 그 명소 핀을 찾아 드로어를 연다. 좌표가 정해진 뒤에만 채운다.
   // ref 가 아니라 state 인 이유: 지도 데이터가 이미 캐시에 있으면(앱은 지도에서 시작해 늘 그렇다)
@@ -165,7 +158,7 @@ export const MapContainer = () => {
     }),
     [applied.region]
   )
-  const { data: bloomData, isPlaceholderData } = useBloomMap(bloomParams)
+  const { data: bloomData, isPlaceholderData, isPending } = useBloomMap(bloomParams)
   const allSpots = useMemo(() => (bloomData ? cachedBloomToMapSpots(bloomData) : []), [bloomData])
 
   const spots = useMemo(
@@ -178,64 +171,6 @@ export const MapContainer = () => {
     [allSpots, pinType, statuses, applied.categories]
   )
 
-  // 꽃 종류·시기는 클라 필터라 서버를 다녀오지 않고도 draft 기준 개수를 미리 셀 수 있다.
-  // (지역은 서버를 다녀와야 알 수 있어 지역 탭에서는 버튼이 '명소 보기' 로 고정된다)
-  const draftSpots = useMemo(
-    () =>
-      !filtering
-        ? spots
-        : cachedFilterMapSpots(allSpots, {
-            pinType,
-            statuses: draftStatuses,
-            categories: draftCategories,
-          }),
-    [filtering, spots, allSpots, pinType, draftStatuses, draftCategories]
-  )
-
-  // 드로어의 'N개의 명소 보기' 버튼이 쓸 현재 화면의 필터 결과를 올려준다.
-  // 프리뷰는 spotId 로만 조회하므로 아직 Spot 행이 없는 명소(spotId=null)는 제외한다.
-  useEffect(() => {
-    // 데이터는 전국 분량이라 개수는 idle 마다 갱신되는 viewport 로 화면 기준으로 거른다.
-    // (지도에서 직접 getBounds 를 읽으면 그 값이 deps 에 안 잡혀 개수가 옛 화면 기준으로 남는다)
-    const inView = (s: MapSpot) =>
-      !viewport ||
-      (s.lat >= viewport.minLat &&
-        s.lat <= viewport.maxLat &&
-        s.lng >= viewport.minLng &&
-        s.lng <= viewport.maxLng)
-    const spotIds: number[] = []
-    for (const spot of spots) {
-      if (spot.spotId != null && inView(spot)) spotIds.push(spot.spotId)
-    }
-    const center = viewport
-      ? {
-          lat: (viewport.minLat + viewport.maxLat) / 2,
-          lng: (viewport.minLng + viewport.maxLng) / 2,
-        }
-      : null
-    setVisibleSpots({
-      spotIds,
-      center,
-      // 아직 이전 조건의 결과를 보고 있으면 목록 열기를 기다려야 한다.
-      isStale: isPlaceholderData || isRegionMovePending,
-      draftCount:
-        draftSpots === spots
-          ? spotIds.length
-          : draftSpots.reduce((count, s) => count + Number(s.spotId != null && inView(s)), 0),
-      // 어떤 조건으로 계산한 결과인지 함께 올린다. 드로어가 이걸로 최신 여부를 판단한다.
-      appliedFor: applied,
-    })
-    // 드로어가 "이 결과가 어떤 applied 기준인지" 를 참조 비교로 판단하므로 applied 를 함께 넣는다.
-  }, [
-    spots,
-    draftSpots,
-    viewport,
-    isPlaceholderData,
-    isRegionMovePending,
-    applied,
-    setVisibleSpots,
-  ])
-
   // 시즌 추천어(홈 검색바 보조 카피). 절정 데이터 없으면(available=false) 기본 문구로 폴백.
   const { data: suggestion } = useHomeSuggestion()
   const searchDescription =
@@ -247,7 +182,14 @@ export const MapContainer = () => {
     if (!mapInstance) return scheduleClusterWarmup(spots)
   }, [mapInstance, spots])
 
-  useMapCluster(mapInstance, spots, handlePinClick, handleClusterClick)
+  // 데이터가 오기 전의 빈 프레임과 이전 권역의 결과는 제외한다. 실제 응답이 0건이면 완료다.
+  useMapCluster(
+    mapInstance,
+    spots,
+    handlePinClick,
+    handleClusterClick,
+    bloomData && !isPlaceholderData && !arePinsRendered ? () => setArePinsRendered(true) : undefined
+  )
   usePromotionalPins(mapInstance, bloomData?.promotionalPins)
 
   // 현재 조건의 조회 결과가 도착했을 때 한 번만 찾는다. 이전 조건의 결과(placeholder)로
@@ -261,22 +203,10 @@ export const MapContainer = () => {
     if (spot) handlePinClick(spot)
   }, [pendingTarget, bloomData, isPlaceholderData, allSpots, handlePinClick])
 
-  // 지도 이동/줌이 멈출 때(idle) 화면 영역과 보던 위치를 갱신한다. 조회는 하지 않는다.
+  // 지도 이동/줌이 멈출 때(idle) 보던 위치를 갱신한다. 조회는 하지 않는다.
+  // (화면 안 개수는 VisibleSpotsSync 가 따로 센다)
   useEffect(() => {
     if (!mapInstance) return
-
-    const syncViewport = () => {
-      const box = mapBox(mapInstance)
-      setViewport((prev) =>
-        prev &&
-        prev.minLat === box.minLat &&
-        prev.maxLat === box.maxLat &&
-        prev.minLng === box.minLng &&
-        prev.maxLng === box.maxLng
-          ? prev
-          : box
-      )
-    }
 
     // 상세로 나갔다 뒤로 돌아왔을 때 보던 자리로 되살리기 위해, 정착할 때마다 남겨 둔다.
     const saveView = () => {
@@ -289,7 +219,6 @@ export const MapContainer = () => {
     }
 
     const onIdle = () => {
-      syncViewport()
       saveView()
       // 권역 이동이 끝나 viewport 가 새 화면이 된 뒤에만 드로어가 결과 목록을 열도록 대기를 푼다.
       if (isRegionMovePendingRef.current) {
@@ -298,7 +227,6 @@ export const MapContainer = () => {
       }
     }
 
-    syncViewport()
     saveView() // idle 전에 핀을 눌러 나가도 위치가 남아 있도록 한 번 기록
     kakao.maps.event.addListener(mapInstance, 'idle', onIdle)
     return () => {
@@ -498,6 +426,7 @@ export const MapContainer = () => {
       />
 
       <SearchBar
+        mapLinkEvents={mapLinkEvents}
         placeholder="지금 피크인 곳을 검색해보세요."
         description={searchDescription}
         onFilterClick={() => {
@@ -507,10 +436,17 @@ export const MapContainer = () => {
         hasActiveFilter={hasActiveFilter(applied)}
       />
       <MapLocationBtn onLocate={handleLocate} />
-      <Nav activeTab="map" />
+      <Nav activeTab="map" mapLinkEvents={mapLinkEvents} />
       {/* 드로어 코드(~30KB)를 SDK 준비 직후 받으면 첫 타일과 대역폭·메인 스레드를 다툰다.
           첫 타일이 그려진 뒤 받는다. 그 전에 핀·필터를 눌러도 상태는 스토어에 있어 마운트되면 열린다. */}
       {areTilesLoaded && <Drawer />}
+      <VisibleSpotsSync
+        map={mapInstance}
+        spots={spots}
+        allSpots={allSpots}
+        isStale={isPending || isPlaceholderData || isRegionMovePending}
+        applied={applied}
+      />
     </div>
   )
 }
