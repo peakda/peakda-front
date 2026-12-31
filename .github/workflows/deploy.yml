@@ -19,8 +19,15 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+    secrets: inherit
+
   deploy:
     name: Build and deploy
+    needs: ci
     # 서버가 ARM64 라 arm64 러너에서 빌드한다.
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 20
