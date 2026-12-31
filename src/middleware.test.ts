@@ -1,8 +1,9 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest'
+import { unstable_doesMiddlewareMatch } from 'next/experimental/testing/server'
 import { NextRequest } from 'next/server'
-import { middleware } from '@/middleware'
-import { AUTH_MARKER, RETURN_TO } from '@/lib/auth/session'
+import { config, middleware } from '@/middleware'
+import { AUTH_MARKER, PROTECTED_PATHS, RETURN_TO } from '@/lib/auth/session'
 
 const request = (path: string, loggedIn = false) => {
   const req = new NextRequest(new URL(path, 'https://www.peakda.com'))
@@ -100,5 +101,57 @@ describe('middleware', () => {
   it('로그인 상태는 보호 경로와 로그인 콜백을 그대로 통과한다', () => {
     expect(location(middleware(request('/my/saved', true)))).toBeNull()
     expect(location(middleware(request('/auth/callback', true)))).toBeNull()
+  })
+})
+
+// 미들웨어 실행은 과금되므로, 할 일이 있는 요청에서만 실행돼야 한다.
+describe('middleware matcher', () => {
+  const runs = (path: string, loggedIn = false, host = 'www.peakda.com') =>
+    unstable_doesMiddlewareMatch({
+      config,
+      url: `https://${host}${path}`,
+      headers: { host },
+      cookies: loggedIn ? { [AUTH_MARKER]: '1' } : {},
+    })
+
+  it.each([
+    '/map',
+    '/feed',
+    '/feed/1',
+    '/spot/1',
+    '/spot/1/feed',
+    '/festivals/1',
+    '/explore',
+    '/explore/festivals',
+    '/creators/1',
+    '/search',
+    '/my',
+    '/profile',
+    '/auth/callback',
+    '/recordings',
+    '/sunrise',
+    '/winter/1',
+  ])('공개 화면 %s 는 로그인 여부와 무관하게 실행하지 않는다', (path) => {
+    expect(runs(path)).toBe(false)
+    expect(runs(path, true)).toBe(false)
+  })
+
+  it.each(PROTECTED_PATHS)('보호 경로 %s 는 비로그인일 때만 실행한다', (path) => {
+    for (const target of [path, `${path}/12`, `${path}/12/edit`, `${path}?tab=spot`]) {
+      expect(runs(target)).toBe(true)
+      expect(runs(target, true)).toBe(false)
+    }
+  })
+
+  it.each(['/', '/onboarding', '/login'])('진입 화면 %s 는 로그인 상태일 때만 실행한다', (path) => {
+    expect(runs(path)).toBe(false)
+    expect(runs(path, true)).toBe(true)
+  })
+
+  it('탐색 전체 목록과 landing 서브도메인의 루트는 항상 실행한다', () => {
+    for (const loggedIn of [false, true]) {
+      expect(runs('/explore/spots?section=NEXT_WEEK', loggedIn)).toBe(true)
+      expect(runs('/', loggedIn, 'landing.peakda.com')).toBe(true)
+    }
   })
 })
