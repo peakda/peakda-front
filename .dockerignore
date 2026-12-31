@@ -1,0 +1,12 @@
+.git
+.github
+.next
+node_modules
+android
+ios
+capacitor-web
+docs
+evals
+reports
+.env*
+**/*.md
