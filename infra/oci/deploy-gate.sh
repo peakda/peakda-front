@@ -24,7 +24,7 @@ flock -n 9 || die "배포가 이미 진행 중이다"
 
 # compose 를 배포 키로 바꿀 수 있으면 서버 전체 권한과 같아진다. 다르면 멈추고 사람이 올린다.
 [[ "$(sha256sum < docker-compose.yml | cut -d' ' -f1)" == "$compose_sum" ]] \
-  || die "서버의 docker-compose.yml 이 이 커밋과 다르다. 서버 관리자가 infra/oci/deploy.sh 로 배포한다"
+  || die "서버의 docker-compose.yml 이 이 커밋과 다르다. 서버 관리자가 infra/oci/docker-compose.yml 을 $DIR 에 올린 뒤 다시 실행한다"
 
 IFS= read -r -t 30 token || true
 [[ -n "${token:-}" ]] || die "stdin 으로 받은 GHCR 토큰이 없다"
@@ -46,5 +46,13 @@ if ! docker compose up -d --pull never --wait --wait-timeout 90; then
     die "새 컨테이너가 정상이 아니어서 직전 이미지로 되돌렸다"
   fi
   die "새 컨테이너가 정상이 아니다"
+fi
+
+# 되돌릴 수 있게 직전 이미지까지만 남긴다.
+previous_image="$(sed -n "s/^$IMAGE_KEY=//p" <<< "$previous")"
+if [[ "$previous_image" != "$image" ]]; then
+  docker images "$IMAGE_REPO" --format '{{.Repository}}:{{.Tag}}' \
+    | grep -vxF -e "$image" -e "${previous_image:-$image}" \
+    | xargs -r docker rmi > /dev/null || true
 fi
 echo "배포 완료: $image"
