@@ -1,0 +1,28 @@
+# peakda-front (OCI). peakda prod 와 같은 서버에서 따로 도는 compose 프로젝트다.
+# 포트를 열지 않고 peakda-caddy 가 peakda_default 네트워크로 프록시한다.
+name: peakda-front
+
+services:
+  peakda-front:
+    image: ${FRONT_IMAGE:?}
+    container_name: peakda-front
+    networks:
+      - peakda
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:3000/robots.txt']
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 15s
+    mem_limit: 512m
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: '20m'
+        max-file: '5'
+
+networks:
+  peakda:
+    name: peakda_default
+    external: true

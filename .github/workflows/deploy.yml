@@ -1,0 +1,91 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'android/**'
+      - 'ios/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+    secrets: inherit
+
+  deploy:
+    name: Build and deploy
+    needs: ci
+    # 서버가 ARM64 라 arm64 러너에서 빌드한다.
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    environment: oci-production
+    env:
+      IMAGE: ghcr.io/peakda/peakda-front:${{ github.sha }}
+    steps:
+      - name: Check branch
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::main 에서만 배포한다 (지금: $GITHUB_REF)"
+          exit 1
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build image
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
+          NEXT_PUBLIC_KAKAO_MAP_KEY: ${{ vars.NEXT_PUBLIC_KAKAO_MAP_KEY }}
+          NEXT_PUBLIC_MIXPANEL_TOKEN: ${{ vars.NEXT_PUBLIC_MIXPANEL_TOKEN }}
+          NEXT_PUBLIC_MIXPANEL_AUTOCAPTURE: ${{ vars.NEXT_PUBLIC_MIXPANEL_AUTOCAPTURE }}
+        run: |
+          # 값이 빠지면 API 나 지도가 안 되는 화면이 그대로 배포되므로 여기서 멈춘다.
+          : "${NEXT_PUBLIC_API_URL:?}" "${NEXT_PUBLIC_KAKAO_MAP_KEY:?}"
+          docker build \
+            --secret id=sentry_auth_token,env=SENTRY_AUTH_TOKEN \
+            --build-arg NEXT_PUBLIC_API_URL \
+            --build-arg NEXT_PUBLIC_KAKAO_MAP_KEY \
+            --build-arg NEXT_PUBLIC_MIXPANEL_TOKEN \
+            --build-arg NEXT_PUBLIC_MIXPANEL_AUTOCAPTURE \
+            -t "$IMAGE" .
+      - name: Push image
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
+          docker push "$IMAGE"
+      - name: Deploy over SSH
+        env:
+          SSH_KEY: ${{ secrets.OCI_DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.OCI_SSH_KNOWN_HOSTS }}
+          OCI_HOST: ${{ vars.OCI_HOST }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          umask 077
+          key="$RUNNER_TEMP/deploy-key"
+          known="$RUNNER_TEMP/known_hosts"
+          trap 'rm -f "$key" "$known"' EXIT
+          printf '%s\n' "$SSH_KEY" > "$key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$known"
+          compose_sum="$(sha256sum < infra/oci/docker-compose.yml | cut -d' ' -f1)"
+          ssh -i "$key" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$known" -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 \
+            "ubuntu@$OCI_HOST" "deploy $GITHUB_SHA $GITHUB_ACTOR $compose_sum" <<< "$TOKEN"
+      # DNS 와 Caddy 를 연결한 뒤 FRONT_LIVE 를 1 로 바꾸면 켜진다.
+      - name: Verify
+        if: vars.FRONT_LIVE == '1'
+        run: |
+          curl --fail --silent --show-error --output /dev/null --max-time 10 \
+            --retry 5 --retry-delay 3 --retry-all-errors https://www.peakda.com/map

@@ -14,6 +14,8 @@ const proxyTo = (appUrl: string, paths: string[]) =>
   paths.map((path) => ({ source: path, destination: `${new URL(appUrl).origin}${path}` }))
 
 const nextConfig: NextConfig = {
+  // OCI 서버용 Docker 이미지에서만 켠다. Windows 로컬 빌드는 심볼릭 링크 권한이 없으면 실패한다.
+  output: process.env.BUILD_STANDALONE === '1' ? 'standalone' : undefined,
   // 화면이 겨울 앱으로 보내도 되는지 알 수 있게 연결 여부만 넘긴다. 주소는 넘기지 않는다.
   env: { NEXT_PUBLIC_WINTER_CONNECTED: WINTER_APP_URL ? 'true' : 'false' },
   async rewrites() {
