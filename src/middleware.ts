@@ -61,7 +61,30 @@ export function middleware(request: NextRequest) {
   return response
 }
 
+// 미들웨어 실행은 Vercel Function CPU 로 과금된다. 할 일이 있는 요청에서만 실행되게 조건까지 여기서 거른다.
+// 전체 경로를 받아 함수 안에서 통과시키면 그 통과도 과금된다 (2026-12-31 CPU 한도 초과로 운영 중단, 이슈 #252).
+// Next 가 빌드할 때 정적으로 읽으므로 상수를 참조하지 못하고 값을 직접 적는다.
+// PROTECTED_PATHS·AUTH_MARKER 를 바꾸면 함께 고친다 — 어긋나면 middleware.test.ts 가 실패한다.
 export const config = {
-  // _next 내부 자원, 정적 파일(확장자 있는 경로), public 하위 아이콘/이미지는 미들웨어를 태우지 않는다.
-  matcher: ['/((?!monitoring|_next/static|_next/image|favicon.ico|icons|images|.*\\.[\\w]+$).*)'],
+  matcher: [
+    '/explore/spots',
+    { source: '/', has: [{ type: 'host', value: 'landing\\..*' }] },
+    { source: '/', has: [{ type: 'cookie', key: 'peakda_auth', value: '1' }] },
+    {
+      source: '/(onboarding|login)',
+      has: [{ type: 'cookie', key: 'peakda_auth', value: '1' }],
+    },
+    {
+      source: '/my/(settings|records|saved|collection)/:path*',
+      missing: [{ type: 'cookie', key: 'peakda_auth', value: '1' }],
+    },
+    {
+      source: '/(record|notification|followers|following|users)/:path*',
+      missing: [{ type: 'cookie', key: 'peakda_auth', value: '1' }],
+    },
+    {
+      source: '/profile/edit/:path*',
+      missing: [{ type: 'cookie', key: 'peakda_auth', value: '1' }],
+    },
+  ],
 }
