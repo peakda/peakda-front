@@ -26,6 +26,15 @@ const spots: MapSpot[] = [35, 37, 37, 37].map((lat, i) => ({
   type: 'ATTRACTION',
 }))
 const state = useFilterStore.getState
+const pin = (iconKey: string, latitude: number) => ({
+  id: iconKey + latitude,
+  name: iconKey,
+  latitude,
+  longitude: 127,
+  iconKey,
+  linkUrl: '/',
+})
+const promotionalPins = [pin('TREE', 35.5), pin('TREE', 37.5), pin('SUNRISE', 37.5)]
 const render = (isStale = false, filtered = spots) =>
   act(async () =>
     root.render(
@@ -33,6 +42,7 @@ const render = (isStale = false, filtered = spots) =>
         map,
         spots: filtered,
         allSpots: spots,
+        promotionalPins,
         isStale,
         applied: state().applied,
       })
@@ -107,4 +117,30 @@ it('권역 이동 중 stale 표시를 유지하고 새 조건의 결과를 발�
     visibleSpotIds: [1],
     draftVisibleCount: 1,
   })
+})
+
+it('화면 안에 없는 꽃·시기는 0개 대신 전국 개수를 보여준다', async () => {
+  minLat = 33
+  await render()
+  act(() => useDrawerStore.getState().openFilterDrawer())
+  // 필터를 걸지 않았으면 화면 기준 그대로다.
+  expect(state()).toMatchObject({ draftVisibleCount: 0, visibleCount: 0, totalCount: 3 })
+  act(() => state().toggleDraftTiming('PEAK_NOW'))
+  expect(state().draftVisibleCount).toBe(2)
+  act(() => state().toggleDraftCategory('CAMELLIA'))
+  expect(state().draftVisibleCount).toBe(0)
+})
+
+it('겨울 명소를 고르면 꽃 대신 그 핀을 센다', async () => {
+  minLat = 37
+  await render()
+  act(() => useDrawerStore.getState().openFilterDrawer())
+  expect(state().availableLandmarks).toEqual(['TREE', 'SUNRISE'])
+  act(() => state().toggleDraftLandmark('TREE'))
+  expect(state().draftVisibleCount).toBe(1)
+  act(() => state().toggleDraftLandmark('SUNRISE'))
+  expect(state().draftVisibleCount).toBe(2)
+  act(() => state().applyDraft())
+  await render(false, [])
+  expect(state()).toMatchObject({ visibleSpotIds: [], visibleCount: 2, totalCount: 3 })
 })
