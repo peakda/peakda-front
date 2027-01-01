@@ -1,6 +1,6 @@
 # ARCHITECTURE.md
 
-Peakda 프런트엔드(Next.js, Vercel)와 백엔드(AWS) 간 실제 데이터 흐름. 세부 디렉터리는 `src/CLAUDE.md` 참고.
+Peakda 프런트엔드(Next.js, OCI)와 백엔드(AWS) 간 실제 데이터 흐름. 세부 디렉터리는 `src/CLAUDE.md` 참고.
 
 ## API 호출 흐름
 
@@ -50,7 +50,7 @@ sequenceDiagram
 - 네이티브 앱(Capacitor)은 쿠키 대신 Bearer 토큰을 쓰고 `POST /api/auth/app/token/refresh`로 갱신한다 (`src/lib/auth/nativeAuth.ts`).
 - 비로그인 사용자는 로그인 페이지로 보내지 않는다. 막힌 경로는 `src/lib/auth/session.ts`의 `PROTECTED_PATHS`이고, 링크는 `LoginGuard`, 버튼은 `useRequireLogin`, 주소 직접 입력은 `middleware.ts`(`/map?login=1`)가 바텀시트로 막는다 ([MEMORY.md](MEMORY.md) 비로그인 항목).
 
-> **Note**: 프런트(Vercel)·백엔드(AWS) 도메인이 달라 크로스사이트 쿠키(`SameSite=None; Secure`)로 인증을 주고받는다. 이 때문에 `src/api/mutator/index.ts`는 `NEXT_PUBLIC_API_URL`로 **브라우저/서버에서 백엔드를 직접 호출**하는 것이 의도된 설계다 (`CLAUDE.md` API 호출 규칙과 일치, 2026-07-19 정합). Route Handler 프록시는 어디에도 쓰지 않는다.
+> **Note**: 프런트·백엔드(AWS) 도메인이 달라 크로스사이트 쿠키(`SameSite=None; Secure`)로 인증을 주고받는다. 이 때문에 `src/api/mutator/index.ts`는 `NEXT_PUBLIC_API_URL`로 **브라우저/서버에서 백엔드를 직접 호출**하는 것이 의도된 설계다 (`CLAUDE.md` API 호출 규칙과 일치, 2026-07-19 정합). Route Handler 프록시는 어디에도 쓰지 않는다.
 
 ## 카카오맵 흐름
 

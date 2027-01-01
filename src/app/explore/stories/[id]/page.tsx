@@ -19,7 +19,7 @@ export async function generateStaticParams() {
 // 첫 HTML 에 표지와 명소가 담기도록 서버에서 먼저 조회한다. 사용자 쿠키가 없는 비로그인 기준 응답이다.
 // 실패(없는 글 404 포함)는 null 로 넘기고 클라이언트가 다시 조회해 안내를 보여 준다.
 async function getInitialStory(id: number) {
-  // API 주소가 없는 환경(Vercel Preview 등)에서 상대 URL 로 캐시 fetch 를 하면 에러를 잡아도 끝나지 않는다.
+  // API 주소가 없는 환경(환경변수 없는 로컬 빌드 등)에서 상대 URL 로 캐시 fetch 를 하면 에러를 잡아도 끝나지 않는다.
   if (!process.env.NEXT_PUBLIC_API_URL) return null
   try {
     return await cardNewsDetailApi(id, { next: { revalidate: 300 } })
