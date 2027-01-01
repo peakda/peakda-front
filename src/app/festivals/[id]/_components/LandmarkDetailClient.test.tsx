@@ -75,7 +75,9 @@ describe('명소 상세 본문', () => {
       landmark: { ...landmark, freeAdmission: true, endDateStatus: 'UNDECIDED' },
     })
     expect(body.textContent).toContain('요금무료')
-    expect(body.textContent).toContain('종료 미정')
+    expect(body.textContent).toContain('12.1 공개')
+    expect(body.textContent).toContain('전시 종료일은 공식 안내에서 확인해 주세요')
+    expect(body.textContent).not.toContain('전시 상태')
     expect(body.textContent).not.toContain('종료 D-')
     expect(body.textContent).not.toContain('오늘 마지막')
     expect(body.textContent).not.toContain('진행중')
@@ -87,6 +89,19 @@ describe('명소 상세 본문', () => {
     expect(body.textContent).toContain('일출 타이밍')
     expect(body.textContent).not.toContain('전시 기간')
     expect(body.textContent).not.toContain('종료 D-')
+  })
+
+  it('사진 아래에 시각·기간을 먼저, 그다음 소개와 핵심 정보를 둔다', () => {
+    const editorial = { hook: '소개 문장', highlights: [] }
+    const order = (body: HTMLElement, titles: string[]) =>
+      titles.map((title) => body.textContent!.indexOf(title))
+    for (const positions of [
+      order(text({ ...sunrise, editorial }), ['일출 타이밍', '소개 문장', '핵심 정보']),
+      order(text({ ...tree, editorial }), ['관람 안내', '소개 문장', '핵심 정보', '점등 타이밍']),
+    ]) {
+      expect(positions).not.toContain(-1)
+      expect(positions).toEqual([...positions].sort((a, b) => a - b))
+    }
   })
 
   it('landmark·editorial·사진·좌표가 없어도 이름·관람 지점·지도 버튼을 제공한다', () => {

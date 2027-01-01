@@ -73,7 +73,7 @@ describe('명소 타이밍 화면과 API 연결', () => {
     let resolveNext!: (value: ReturnType<typeof ok>) => void
     const spy = vi
       .spyOn(mutator, 'customInstance')
-      .mockResolvedValueOnce(ok(sunriseTiming))
+      .mockResolvedValueOnce(ok({ ...sunriseTiming, date: '2026-12-26' }))
       .mockImplementationOnce(
         () =>
           new Promise((resolve) => {
@@ -81,18 +81,22 @@ describe('명소 타이밍 화면과 API 연결', () => {
           })
       )
     await render(sunrise)
-    const next = Array.from(container.querySelectorAll('button')).find(
-      (button) => button.textContent === '2027.01.02'
-    )!
-    await act(async () => next.click())
-    expect(spy.mock.calls[1][0]).toBe('/api/festivals/20886/timing?date=2027-01-02')
+    const chips = Array.from(container.querySelectorAll('button'))
+    expect(chips.map((chip) => [chip.textContent, chip.ariaPressed])).toEqual([
+      ['내일 12.26(토)', 'true'],
+      ['새해 1.1(금)', 'false'],
+    ])
+    expect(container.textContent).toContain('12.26(토) 해 뜨는 시각')
+    await act(async () => chips[1].click())
+    expect(chips[1].ariaPressed).toBe('true')
+    expect(spy.mock.calls[1][0]).toBe('/api/festivals/20886/timing?date=2027-01-01')
     expect(container.textContent).not.toContain('07:36')
     expect(container.textContent).toContain('불러오고')
     await act(async () =>
       resolveNext(
         ok({
           ...sunriseTiming,
-          date: '2027-01-02',
+          date: '2027-01-01',
           closed: true,
           sunrise: { dawnSky: null, dawnSkyAvailableFrom: null },
         })
@@ -104,6 +108,39 @@ describe('명소 타이밍 화면과 API 연결', () => {
     // 시각을 모르는 줄은 숨긴다.
     expect(container.textContent).not.toContain('해 뜨는 시각')
     expect(container.textContent).not.toContain('시각 미확인')
+  })
+
+  it('달력에서 고른 날짜로 일출 카드를 바꾸고 날짜 칩 선택을 푼다', async () => {
+    const spy = vi
+      .spyOn(mutator, 'customInstance')
+      .mockResolvedValueOnce(ok({ ...sunriseTiming, date: '2026-12-26' }))
+      .mockResolvedValue(
+        ok({
+          ...sunriseTiming,
+          date: '2027-02-03',
+          sunrise: {
+            sunriseAt: '2027-02-02T22:28:00Z',
+            civilDawnAt: '2027-02-02T22:02:00Z',
+            dawnSky: null,
+            dawnSkyAvailableFrom: '2027-01-24',
+          },
+        })
+      )
+    await render(sunrise)
+    const input = container.querySelector('input')!
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(
+        input,
+        '2027-02-03'
+      )
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await flush()
+    expect(spy.mock.calls[1][0]).toBe('/api/festivals/20886/timing?date=2027-02-03')
+    expect(container.textContent).toContain('2.3(수) 해 뜨는 시각07:28')
+    expect(container.textContent).toContain('새벽 하늘 예보01.24부터 확인')
+    expect(container.textContent).toContain('하늘은 07:02부터 밝아져요')
+    expect(container.querySelector('button[aria-pressed="true"]')).toBeNull()
   })
 
   it('트리 기본 날짜가 전시 전이면 시작일로 다시 조회한다', async () => {
