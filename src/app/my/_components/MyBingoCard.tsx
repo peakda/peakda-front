@@ -1,10 +1,10 @@
 'use client'
 
-import Image from 'next/image'
 import { useWinterSummary } from '@/api/facades/winter'
+import { WinterMiniBoard } from '@/components/ui/display/WinterMiniBoard'
 import { track } from '@/lib/analytics'
 import { cn } from '@/lib/utils/cn'
-import { toMyBingoCard, WINTER_MISSION_KEYS } from '@/lib/utils/winterBingo'
+import { toMyBingoCard } from '@/lib/utils/winterBingo'
 
 interface MyBingoCardProps {
   className?: string
@@ -46,19 +46,7 @@ export function MyBingoCard({ className }: MyBingoCardProps) {
           {card.description}
         </span>
       </span>
-      {/* 채운 칸은 원래 색, 빈 칸은 흐리게. 몇 칸인지는 옆의 글이 알려 준다. */}
-      <span aria-hidden className="grid size-19.5 shrink-0 grid-cols-3 gap-0.75 bg-white">
-        {WINTER_MISSION_KEYS.map((key) => (
-          <Image
-            key={key}
-            src={`/winter/bingo/${key}.webp`}
-            alt=""
-            width={24}
-            height={24}
-            className={cn('size-full', !card.filledKeys.includes(key) && 'opacity-25')}
-          />
-        ))}
-      </span>
+      <WinterMiniBoard filledKeys={card.filledKeys} className="size-19.5" />
     </a>
   )
 }

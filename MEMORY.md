@@ -113,6 +113,7 @@
 - **이벤트 앱(`/sunrise`, `/winter`)은 따로 배포하고 `next.config.ts` rewrites 로 www 경로만 잇는다** (2026-12-25): 목적지는 `SUNRISE_APP_URL`(기본 `https://sunrise.peakda.com`)·`WINTER_APP_URL`(기본 `https://winter.peakda.com`, 빈 값이면 연결하지 않음)이고, 빌드할 때 정해져 값을 바꾸면 재배포해야 한다. `/winter-static` 은 겨울 앱의 정적 파일(assetPrefix) 경로다.
   - **두 경로로 가는 링크는 `<Link>`·`router` 대신 일반 `<a>`·`window.location` 을 쓴다** — 라우터로 가면 이벤트 앱의 파일을 이 앱의 `/_next` 에서 찾다 404 가 난 뒤에야 전체 로드로 복구된다. 로그인 콜백도 돌아갈 곳이 이 경로면 전체 로드한다(`isEventAppPath`, `src/lib/auth/session.ts`).
   - 겨울 앱이 연결된 배포인지는 화면에서 `isWinterConnected()`(`src/lib/winterApp.ts`)로 본다. `next.config.ts` 가 `WINTER_APP_URL` 이 비었는지만 `NEXT_PUBLIC_WINTER_CONNECTED` 로 넘기므로 따로 등록하지 않는다.
+  - 탐색 겨울 배너(`ExploreWinterBanner`)와 My 빙고 카드는 겨울 앱의 `_entry` 를 옮긴 것이다. 비로그인은 마감을 물어볼 API 가 없어 `winterBingo.ts` 의 `DEFAULT_ENDS_AT` 을 보므로, 서버 마감을 바꾸면 이 값과 '2월 28일' 문구도 고친다. 발표일이 미정이라 응모 완료 배너는 3월 7일까지 둔다.
   - 기록 화면의 식물·개화 상태는 명소의 `bloomInput`(`toBloomInput`, `src/lib/utils/bloomInput.ts`)을 따른다. REQUIRED 필수, OPTIONAL 선택(눈·트리·일출이면서 꽃·단풍 명소), NONE 입력 없음.
   - 서버 앞에 공유 캐시(CDN)를 두게 되면 `/sunrise`·`/winter` 응답은 캐시에서 뺄 것 — 이벤트 앱의 HTML 은 `s-maxage=31536000` 으로 내려와, 캐시되면 이벤트 앱을 다시 배포해도 옛 화면이 남는다. Vercel 을 쓰던 때는 `vercel.json` 헤더로 막았고, 지금(Caddy)은 공유 캐시가 없다.
 - **피드 v8·계절 도감(SCR-023·024)은 Figma Hand-off 명세가 기준이다** (2026-12): 기획 답변과 남은 확인은 [docs/FEED_V8_DOGAM_PLANNING_REVIEW.md](docs/FEED_V8_DOGAM_PLANNING_REVIEW.md), 백엔드 요청 21~29번은 [docs/FEED_V8_DOGAM_BACKEND_REQUESTS.md](docs/FEED_V8_DOGAM_BACKEND_REQUESTS.md).

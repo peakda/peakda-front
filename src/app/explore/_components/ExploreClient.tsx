@@ -17,6 +17,7 @@ import { ExploreFestivalSection } from './ExploreFestivalSection'
 import { ExploreSectionHeader } from './ExploreSectionHeader'
 import { ExploreStoryCard } from './ExploreStoryCard'
 import { ExploreWeeklyPick } from './ExploreWeeklyPick'
+import { ExploreWinterBanner } from './ExploreWinterBanner'
 
 // 어느 섹션의 몇 번째(0부터) 카드가 눌리는지 본다.
 function trackCardClick(section: ExploreSection, itemId: number, position: number) {
@@ -84,6 +85,7 @@ export function ExploreClient({ initialExplore, renderedAt }: ExploreClientProps
       </div>
 
       <SearchInput href="/search" placeholder={searchPlaceholder} />
+      <ExploreWinterBanner renderedAt={renderedAt} />
 
       {isLoading && <QueryFeedback state="loading" />}
       {isError && !explore && <QueryFeedback state="error" onRetry={() => void refetch()} />}
