@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { MultiImageProps } from '@/types/types'
+import type { MultiImageProps, NearbyListItem } from '@/types/types'
 import type { ReactionAction, ReactionEmoji } from '@/lib/utils/feed'
 import type { FeedRecordSummaryResponse } from '@/api/facades/generated/peakdaApi.schemas'
 
@@ -80,6 +80,8 @@ interface DrawerState {
   type: DrawerType
   snapHeight: number
   pinListData: MultiImageProps[]
+  // 겹친 핀 고르기('이 근처 N곳', SCR-011d) 목록. 있으면 pinListData 대신 이 목록을 그린다.
+  nearbyListData: NearbyListItem[] | null
   // 핀 목록에서 찜 시트를 열었을 때, 시트를 닫으면 되돌아갈 목록
   returnPinList: MultiImageProps[] | null
   saveSpotData: SaveSpotData | null
@@ -94,6 +96,7 @@ interface DrawerState {
   openFilterDrawer: () => void
   openFlowerFilterDrawer: () => void
   openPinDrawer: (data: MultiImageProps[]) => void
+  openNearbyDrawer: (data: NearbyListItem[]) => void
   openLogoutDrawer: () => void
   openWithdrawDrawer: () => void
   openSaveSpotDrawer: (data: SaveSpotData) => void
@@ -117,6 +120,7 @@ export const useDrawerStore = create<DrawerState>((set) => ({
   type: 'filter',
   snapHeight: 0,
   pinListData: [],
+  nearbyListData: null,
   returnPinList: null,
   saveSpotData: null,
   dateSelectData: null,
@@ -128,7 +132,16 @@ export const useDrawerStore = create<DrawerState>((set) => ({
   reactionUsersRecordId: null,
   openFilterDrawer: () => set({ isOpen: true, type: 'filter', snapHeight: 400 }),
   openFlowerFilterDrawer: () => set({ isOpen: true, type: 'flower-filter', snapHeight: 400 }),
-  openPinDrawer: (data) => set({ isOpen: true, type: 'pin', pinListData: data, snapHeight: 400 }),
+  openPinDrawer: (data) =>
+    set({
+      isOpen: true,
+      type: 'pin',
+      pinListData: data,
+      nearbyListData: null,
+      snapHeight: 400,
+    }),
+  openNearbyDrawer: (data) =>
+    set({ isOpen: true, type: 'pin', pinListData: [], nearbyListData: data, snapHeight: 400 }),
   openLogoutDrawer: () => set({ isOpen: true, type: 'logout', snapHeight: 0 }),
   openWithdrawDrawer: () => set({ isOpen: true, type: 'withdraw', snapHeight: 0 }),
   openSaveSpotDrawer: (data) =>
@@ -163,14 +176,21 @@ export const useDrawerStore = create<DrawerState>((set) => ({
     set((s) =>
       s.type === 'save-spot' && s.returnPinList
         ? { type: 'pin', pinListData: s.returnPinList, returnPinList: null, snapHeight: 400 }
-        : { isOpen: false, snapHeight: 0, pinListData: [], returnPinList: null }
+        : {
+            isOpen: false,
+            snapHeight: 0,
+            pinListData: [],
+            nearbyListData: null,
+            returnPinList: null,
+          }
     ),
   updatePinFavorite: (spotId, isFavorite, notifyEnabled) =>
     set((s) => {
-      const patch = (list: MultiImageProps[]) =>
+      const patch = <T extends MultiImageProps>(list: T[]): T[] =>
         list.map((pin) => (pin.spotId === spotId ? { ...pin, isFavorite, notifyEnabled } : pin))
       return {
         pinListData: patch(s.pinListData),
+        nearbyListData: s.nearbyListData && patch(s.nearbyListData),
         returnPinList: s.returnPinList && patch(s.returnPinList),
       }
     }),

@@ -8,3 +8,9 @@ export async function festivalDetailApi(id: number, options?: RequestInit) {
   const res = await getFestivalsById(id, options)
   return res.data.data ?? null
 }
+
+// 지도의 '이 근처 N곳' 목록에 트리·일출의 사진·주소를 채울 때 쓴다(클라이언트 fetchQuery).
+export const festivalDetailQuery = (id: number) => ({
+  queryKey: ['festival', 'detail', id],
+  queryFn: () => festivalDetailApi(id),
+})

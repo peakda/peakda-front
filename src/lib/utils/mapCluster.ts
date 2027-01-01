@@ -250,6 +250,6 @@ const MAX_ZOOM_LEVEL = 1
  * 확대하면 이 클러스터가 갈라지는가.
  * 최대 줌에서도 한 묶음으로 남는(≈같은 좌표) 구성원은 아무리 확대해도 못 가른다.
  */
-export function canSplitByZoom(spots: MapSpot[], level: number): boolean {
+export function canSplitByZoom(spots: ClusterPoint[], level: number): boolean {
   return level > MAX_ZOOM_LEVEL && clusterSpots(spots, MAX_ZOOM_LEVEL).length > 1
 }

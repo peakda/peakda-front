@@ -18,6 +18,7 @@ import { FeedRecordDrawerContent } from './FeedRecordDrawerContent'
 import { FeedFlowerDrawerContent } from './FeedFlowerDrawerContent'
 import { ReactionUsersDrawerContent } from '@/components/ui/layout/ReactionUsersDrawerContent'
 import { PinList } from '@/components/ui/display/PinList'
+import { NearbyRow } from '@/components/ui/display/NearbyRow'
 import { useFilterStore, type FilterValues } from '@/stores/useFilterStore'
 import { emptyMapNotice } from '@/lib/utils/mapFilter'
 import { spotPreviewApi } from '@/api/facades/spot'
@@ -63,6 +64,7 @@ export function Drawer() {
     isOpen,
     type,
     pinListData,
+    nearbyListData,
     saveSpotData,
     dateSelectData,
     deleteConfirmData,
@@ -79,6 +81,7 @@ export function Drawer() {
       isOpen: s.isOpen,
       type: s.type,
       pinListData: s.pinListData,
+      nearbyListData: s.nearbyListData,
       saveSpotData: s.saveSpotData,
       dateSelectData: s.dateSelectData,
       deleteConfirmData: s.deleteConfirmData,
@@ -417,6 +420,33 @@ export function Drawer() {
               flowersOnly={type === 'flower-filter'}
               onTabChange={setActiveTab}
             />
+          ) : nearbyListData ? (
+            <>
+              <h2 className="text-text-primary shrink-0 px-4 text-lg font-semibold">
+                이 근처 {nearbyListData.length}곳
+              </h2>
+              <ul
+                className="no-scrollbar min-h-0 flex-1 overflow-y-auto pb-6"
+                style={{ maxHeight: `${snapPx - 58}px` }}
+                data-vaul-no-drag
+                onPointerDown={(e) => e.stopPropagation()}
+              >
+                {nearbyListData.map((item, i) => (
+                  <NearbyRow
+                    key={item.landmark?.pinId ?? item.spotId ?? i}
+                    item={item}
+                    onOpen={() => {
+                      if (item.landmark) {
+                        track('map_promo_pin_click', { pin_id: item.landmark.pinId })
+                      } else if (item.spotId != null) {
+                        track('map_preview_click', { spot_id: item.spotId, position: i })
+                      }
+                      closeDrawer()
+                    }}
+                  />
+                ))}
+              </ul>
+            </>
           ) : pinListData.length > 0 ? (
             <div
               className="no-scrollbar min-h-0 flex-1 overflow-y-auto pb-24"

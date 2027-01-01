@@ -203,7 +203,7 @@ export const MapContainer = () => {
   const searchDescription =
     suggestion?.available && suggestion.message ? suggestion.message : '벚꽃 절정 지역'
 
-  const { handlePinClick, handleClusterClick } = useSpotPreviewDrawer(applied)
+  const { handlePinClick, handleOverlapClick } = useSpotPreviewDrawer(applied)
 
   useEffect(() => {
     if (!mapInstance) return scheduleClusterWarmup(spots)
@@ -214,10 +214,10 @@ export const MapContainer = () => {
     mapInstance,
     spots,
     handlePinClick,
-    handleClusterClick,
+    handleOverlapClick,
     bloomData && !isPlaceholderData && !arePinsRendered ? () => setArePinsRendered(true) : undefined
   )
-  usePromotionalPins(mapInstance, promotionalPins)
+  usePromotionalPins(mapInstance, promotionalPins, handleOverlapClick)
 
   // 현재 조건의 조회 결과가 도착했을 때 한 번만 찾는다. 이전 조건의 결과(placeholder)로
   // 판정하면 핀이 있는데도 못 찾고 끝난다.

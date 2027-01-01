@@ -48,4 +48,12 @@ export interface MultiImageProps extends BasePinProps {
   images: string[]
 }
 
+/** '이 근처 N곳' 목록 항목 */
+export interface NearbyListItem extends MultiImageProps {
+  // 명소 / 동네
+  typeLabel: string
+  // 트리·일출. 스팟이 아니라 축제 상세로 가고 찜할 수 없다.
+  landmark?: { pinId: string; href: string }
+}
+
 export type PinProps = SingleImageProps | MultiImageProps

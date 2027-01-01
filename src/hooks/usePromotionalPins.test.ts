@@ -120,8 +120,9 @@ class Overlay {
   }
 }
 
+const onOverlapClick = vi.fn()
 function Component({ pins }: { pins: PromotionalMapPinResponse[] | undefined }) {
-  usePromotionalPins(map, pins)
+  usePromotionalPins(map, pins, onOverlapClick)
   return null
 }
 const render = (pins: PromotionalMapPinResponse[] | undefined) =>
@@ -139,6 +140,7 @@ const onlyContent = () => {
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   pane = document.createElement('div')
+  document.elementsFromPoint = () => []
   overlays = new Set()
   listeners = new Map()
   positions = projections = 0
@@ -148,6 +150,7 @@ beforeEach(() => {
   mocks.isNativeApp.mockReturnValue(false)
   mocks.browserOpen.mockClear()
   mocks.track.mockClear()
+  onOverlapClick.mockClear()
   mocks.router.push.mockClear()
   setBounds.mockReset()
   setLevel.mockReset()
@@ -487,6 +490,18 @@ describe('일출·트리 묶음', () => {
     expect(setLevel).not.toHaveBeenCalled()
     expect(mocks.router.push).not.toHaveBeenCalled()
     expect(mocks.track).not.toHaveBeenCalled()
+  })
+
+  it('확대해도 갈라지지 않는 묶음은 확대하지 않고 목록으로 넘긴다', async () => {
+    level = 8
+    await render([near(SUNRISE, 1), { ...near(TREE, 1), id: 'TREE_same' }])
+    pane.querySelector<HTMLElement>('[aria-label$="묶음"]')!.click()
+
+    expect(onOverlapClick.mock.calls[0][0].map(({ id }: { id: string }) => id)).toEqual([
+      'SUNRISE_near_1',
+      'TREE_same',
+    ])
+    expect(setBounds).not.toHaveBeenCalled()
   })
 
   it('영역에 맞춰도 레벨이 그대로면 한 단계 확대한다', async () => {
