@@ -6,7 +6,7 @@ import {
   CollectionFlowerResponseFlower,
 } from '@/api/facades/generated/peakdaApi.schemas'
 
-// 지도 필터 드로어가 쓰는 목록. Figma 필터 기준이라 API enum 의 부분집합이다.
+// 지도 필터 드로어가 쓰는 목록.
 describe('constants/flower', () => {
   it('모든 항목이 API enum 에 있는 값이다', () => {
     const enumValues = Object.values(BloomCategory)
@@ -15,14 +15,17 @@ describe('constants/flower', () => {
     }
   })
 
-  // Figma 필터에 없어 뺐다. 서버 enum 에는 남아 있어 핀으로는 계속 내려온다.
-  it('핑크뮬리는 필터 목록에서 제외한다', () => {
-    expect(FLOWER_CATEGORIES.map((f) => f.value)).not.toContain('PINK_MUHLY')
+  // 지도에 핀이 있는데 필터에 없어 고를 수 없는 꽃이 생기지 않게 한다.
+  it('API enum 의 꽃을 빠짐없이 담는다', () => {
+    expect(FLOWER_CATEGORIES.map((f) => f.value).sort()).toEqual(
+      Object.values(BloomCategory).sort()
+    )
   })
 
-  // 필터에서 빠져도 핀 아이콘은 필요하므로 CATEGORY_ICON 에는 남아 있어야 한다.
-  it('제외한 핑크뮬리도 핀 아이콘은 유지한다', () => {
-    expect(CATEGORY_ICON.PINK_MUHLY).toBeTruthy()
+  it('핑크뮬리는 가을, 동백꽃은 겨울이다', () => {
+    const seasonOf = (value: string) => FLOWER_CATEGORIES.find((f) => f.value === value)?.season
+    expect(seasonOf('PINK_MUHLY')).toBe('FALL')
+    expect(seasonOf('CAMELLIA')).toBe('WINTER')
   })
 
   it('value 와 label 에 중복이 없다', () => {
@@ -46,13 +49,7 @@ describe('constants/flower', () => {
     expect(labelOf('AZALEA')).toBe('철쭉')
   })
 
-  it('모든 항목이 계절 3개 중 하나에 속한다', () => {
-    for (const flower of FLOWER_CATEGORIES) {
-      expect(['SPRING', 'SUMMER', 'FALL']).toContain(flower.season)
-    }
-  })
-
-  // Figma 지도 필터의 14종.
+  // Figma 지도 필터의 15종.
   it('필터에 노출할 라벨 목록', () => {
     expect(FLOWER_CATEGORIES.map((f) => f.label).sort()).toEqual(
       [
@@ -70,6 +67,7 @@ describe('constants/flower', () => {
         '국화',
         '단풍',
         '억새',
+        '핑크뮬리',
       ].sort()
     )
   })
@@ -88,8 +86,15 @@ describe('findFlowerImageByName', () => {
     expect(findFlowerImageByName(' 코스모스 ')).toBe(CATEGORY_ICON.COSMOS)
   })
 
-  it('필터 목록에 없는 식물은 undefined', () => {
-    expect(findFlowerImageByName('튤립')).toBeUndefined()
+  // 지도에는 없지만 기록으로는 남길 수 있는 식물. 서버 식물 이름은 '트리'다.
+  it('피드 필터에만 있는 식물도 전용 사진을 준다', () => {
+    expect(findFlowerImageByName('트리')).toBe('/flowers/christmas-tree.webp')
+    expect(findFlowerImageByName('튤립')).toBe('/flowers/tulip.webp')
+    expect(findFlowerImageByName('은행나무')).toBe('/flowers/ginkgo.webp')
+  })
+
+  it('목록에 없는 식물은 undefined', () => {
+    expect(findFlowerImageByName('메리골드')).toBeUndefined()
   })
 })
 

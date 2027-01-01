@@ -4,8 +4,18 @@ import { MultiImageProps } from '@/types/types'
 import { cn } from '@/lib/utils/cn'
 
 export function PinList(props: MultiImageProps) {
-  const { title, location, description, badges, isFavorite, notifyEnabled, tagText, type, spotId } =
-    props
+  const {
+    title,
+    location,
+    description,
+    badges,
+    isFavorite,
+    notifyEnabled,
+    tagText,
+    tagVariant,
+    type,
+    spotId,
+  } = props
 
   return (
     <div className="flex w-full flex-col border-b border-gray-100">
@@ -18,6 +28,7 @@ export function PinList(props: MultiImageProps) {
         location={location}
         title={title}
         tag={tagText}
+        tagVariant={tagVariant}
         variant={type}
       />
 

@@ -6,6 +6,7 @@ import { BellBtn } from '@/components/ui/button/BellBtn'
 import { Badge } from './Badge'
 import { Tag } from './Tag'
 import { IconBtn } from '@/components/ui/button/IconBtn'
+import type { CardBadgeVariant } from '@/components/ui/card/CardBadge'
 import type { PinBadge } from '@/types/types'
 import { useDrawerStore } from '@/stores/useDrawerStore'
 
@@ -20,6 +21,7 @@ interface PinTextProps {
   // 찜/알림 API 호출 대상. 없으면 두 버튼 다 비활성된다.
   spotId?: number
   tag?: string
+  tagVariant?: CardBadgeVariant
   variant?: 'card' | 'list'
 }
 
@@ -32,6 +34,7 @@ export function PinText({
   notifyEnabled = false,
   spotId,
   tag,
+  tagVariant,
   variant = 'card',
 }: PinTextProps) {
   // 알림은 찜에 종속이라, 이 자리에서 하트를 누르면 종도 같이 켜지고 꺼져야 한다.
@@ -83,7 +86,9 @@ export function PinText({
         <div className="min-w-0 flex-1">
           {/* 메인 제목. 명소·축제명이 길면 두 줄까지만 보이고, 태그는 첫 줄에 붙어 있게 한다. */}
           <div className="relative flex items-start gap-1">
-            {tag && <Tag text={tag} className="mt-0.5 shrink-0 whitespace-nowrap" />}
+            {tag && (
+              <Tag text={tag} variant={tagVariant} className="mt-0.5 shrink-0 whitespace-nowrap" />
+            )}
             <h3 className="line-clamp-2 min-w-0 text-base font-semibold wrap-anywhere break-keep text-gray-900">
               {title}
             </h3>
@@ -103,7 +108,7 @@ export function PinText({
         </div>
 
         {/* 찜/알림 버튼. 목록 행 전체가 상세로 가는 클릭 영역이라 버블링을 끊는다. */}
-        <div className="flex shrink-0 items-center gap-1" onClick={(e) => e.stopPropagation()}>
+        <div className="flex shrink-0 items-center gap-2" onClick={(e) => e.stopPropagation()}>
           <IconBtn size="md">
             <HeartBtn
               InitFavorite={favorited}

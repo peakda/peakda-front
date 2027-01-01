@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest'
-import { formatBloomDate, formatPeakPeriod, bloomStatusOn, peakHeadline } from './bloomCalendar'
+import {
+  formatBloomDate,
+  formatPeakPeriod,
+  bloomStatusOn,
+  peakHeadline,
+  peakSectionTitle,
+} from './bloomCalendar'
 import type { BloomCalendarDay } from '@/api/facades/generated/peakdaApi.schemas'
 
 // 'YYYY-MM-DD' 목록을 상태 하나로 채운 타임라인
@@ -55,6 +61,25 @@ describe('lib/utils/bloomCalendar', () => {
     })
   })
 
+  describe('peakSectionTitle', () => {
+    const now = Date.parse('2026-12-31T12:00:00+09:00')
+
+    it('절정 해가 올해면 올해로 쓴다', () => {
+      expect(peakSectionTitle('2026-10-20', now)).toBe('올해 절정 시기')
+      expect(peakSectionTitle(null, now)).toBe('올해 절정 시기')
+    })
+
+    it('절정 해가 올해와 다르면 연도를 쓴다', () => {
+      expect(peakSectionTitle('2027-10-20', now)).toBe('2027년 절정 시기')
+    })
+
+    // UTC 로는 아직 2026년이지만 한국은 새해다.
+    it('올해는 한국 날짜로 정한다', () => {
+      const newYear = Date.parse('2027-01-01T00:30:00+09:00')
+      expect(peakSectionTitle('2027-10-20', newYear)).toBe('올해 절정 시기')
+    })
+  })
+
   describe('peakHeadline', () => {
     // 2026-03-25 는 수요일 → 다가오는 주말은 3/28(토)·3/29(일)
     const wednesday = new Date(2026, 2, 25)
@@ -104,6 +129,13 @@ describe('lib/utils/bloomCalendar', () => {
     it('이제 막 피기 시작한 상태를 그대로 알린다', () => {
       const days = timeline([['2026-03-25', 'STARTED']])
       expect(peakHeadline({ days, peakStartDate: null }, wednesday)).toBe('이제 막 피기 시작했어요')
+    })
+
+    it('개화 전 문구는 단풍·억새만 다르게 쓴다', () => {
+      const days = timeline([['2026-03-25', 'BEFORE_SEASON']])
+      expect(peakHeadline({ days, category: 'CHERRY' }, wednesday)).toBe('아직 개화 전이에요')
+      expect(peakHeadline({ days, category: 'MAPLE' }, wednesday)).toBe('아직 물들기 전이에요')
+      expect(peakHeadline({ days, category: 'SILVERGRASS' }, wednesday)).toBe('아직 피기 전이에요')
     })
 
     it('절정일이 없고 준비 중이면 곧 핀다고 알린다', () => {

@@ -1,13 +1,13 @@
 import type { BloomMapPin, SpotDetailResponse } from '@/api/facades/generated/peakdaApi.schemas'
-import type { BloomStageStatus } from '@/lib/utils/bloomStatus'
+import { beforeSeasonLabel, type BloomStageStatus } from '@/lib/utils/bloomStatus'
 import { SITE_NAME, SITE_URL } from '@/constants/site'
 import { formatPeakPeriod } from '@/lib/utils/bloomCalendar'
 import { formatMonthDay } from '@/lib/utils/explore'
 
 // 검색 결과 설명문용 상태 표기. 화면 뱃지('이르다', '피기 시작')는 문맥 없이 읽히면 뜻이 흐려서 따로 둔다.
 // PREPARING 은 '개화 전'이었는데, 진짜 개화 전인 BEFORE_SEASON 이 생겨 '개화 임박'으로 비켰다.
-const STATUS_TEXT: Record<BloomStageStatus, string> = {
-  BEFORE_SEASON: '개화 전',
+// 개화 전은 화면 뱃지와 같은 표기(beforeSeasonLabel)를 쓴다.
+const STATUS_TEXT: Record<Exclude<BloomStageStatus, 'BEFORE_SEASON'>, string> = {
   PREPARING: '개화 임박',
   STARTED: '개화 시작',
   PEAK: '절정',
@@ -25,7 +25,8 @@ export function toSpotSeoDescription(spot: SpotDetailResponse): string {
   const period = bloom ? formatPeakPeriod(bloom.peakStartDate, bloom.peakEndDate) : ''
 
   return [
-    bloom && `${bloom.displayName} ${STATUS_TEXT[bloom.status]}`,
+    bloom &&
+      `${bloom.displayName} ${bloom.status === 'BEFORE_SEASON' ? beforeSeasonLabel(bloom.category) : STATUS_TEXT[bloom.status]}`,
     period && `절정 예상 ${period}`,
     bloom && `${formatMonthDay(bloom.baseDate)} 기준 예측`,
     spot.address,

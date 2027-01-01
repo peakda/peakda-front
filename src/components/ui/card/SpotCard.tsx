@@ -76,11 +76,8 @@ export function SpotCard({ spot, onOpen, showImage = true, onAction, rowLink = f
         <span className="text-text-primary text-base font-semibold">{spot.name}</span>
         <span className="text-text-secondary text-sm">{spot.location}</span>
         <div className="flex items-center gap-1">
-          {spot.status && (
-            // 스팟 카드의 상태 뱃지는 단계 색 대신 진한 분홍(Tag) 하나로 통일한다
-            <Tag text={spot.status} />
-          )}
-          {/* 꽃이 여러 개면 칩 하나에 '첫 꽃 외N' 으로 접는다. 아이콘 없는 태그(명소/동네)는 기존 Tag 그대로 */}
+          {spot.status && <Tag text={spot.status} variant={spot.statusVariant} />}
+          {/* 꽃이 여러 개면 칩 하나에 '첫 꽃 외N' 으로 접는다. 아이콘 없는 태그(명소/동네)는 회색 Tag */}
           {firstTag &&
             (firstTag.icon ? (
               <span className="flex items-center gap-0.5 rounded-full bg-pink-50 px-2 py-0.5 text-[11px] font-semibold text-pink-400">
@@ -90,7 +87,7 @@ export function SpotCard({ spot, onOpen, showImage = true, onAction, rowLink = f
                   : firstTag.label}
               </span>
             ) : (
-              <Tag text={firstTag.label} />
+              <Tag text={firstTag.label} variant="secondary" />
             ))}
         </div>
       </div>

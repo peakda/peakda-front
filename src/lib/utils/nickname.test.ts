@@ -1,8 +1,28 @@
 import { describe, it, expect } from 'vitest'
-import { isValidNickname } from './nickname'
+import { hasSpecialCharacter, isValidNickname } from './nickname'
 
 // 프로필 설정/편집의 닉네임 클라이언트 검증 — 특수문자 제외 2~10자.
 describe('lib/utils/nickname', () => {
+  describe('hasSpecialCharacter', () => {
+    it('특수문자·이모지가 섞이면 true', () => {
+      expect(hasSpecialCharacter('옐밍!')).toBe(true)
+      expect(hasSpecialCharacter('peak_da')).toBe(true)
+      expect(hasSpecialCharacter('피크🌸')).toBe(true)
+    })
+
+    it('한글·영문·숫자만 있거나 비어 있으면 false', () => {
+      expect(hasSpecialCharacter('피크다v2')).toBe(false)
+      expect(hasSpecialCharacter('')).toBe(false)
+    })
+
+    // 입력 도중에 오류 문구가 깜빡이지 않아야 한다.
+    it('조합 중인 자모는 특수문자로 보지 않는다', () => {
+      expect(hasSpecialCharacter('피크ㄷ')).toBe(false)
+      expect(hasSpecialCharacter('피크ㅏ')).toBe(false)
+      expect(hasSpecialCharacter('피크ㆍ')).toBe(false)
+    })
+  })
+
   describe('isValidNickname', () => {
     it('한글 2자는 통과한다', () => {
       expect(isValidNickname('피크')).toBe(true)

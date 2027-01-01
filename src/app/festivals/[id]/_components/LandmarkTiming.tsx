@@ -173,10 +173,12 @@ interface TimeRowProps {
   value: string | null
 }
 function TimeRow({ label, value }: TimeRowProps) {
+  // 시각을 모르면 줄을 숨긴다.
+  if (!value) return null
   return (
     <div className="flex justify-between gap-3 text-sm">
       <dt className="text-text-secondary">{label}</dt>
-      <dd className="text-text-primary text-right font-medium">{value ?? '시각 미확인'}</dd>
+      <dd className="text-text-primary text-right font-medium">{value}</dd>
     </div>
   )
 }

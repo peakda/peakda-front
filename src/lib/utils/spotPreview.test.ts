@@ -33,6 +33,7 @@ describe('lib/utils/spotPreview', () => {
           location: '서울 중구 남산공원길',
           description: '벚꽃',
           tagText: '절정',
+          tagVariant: 'bloom',
           badges: [{ label: '벚꽃', icon: '/flowers/cherry-blossom.webp' }],
           isFavorite: false,
           notifyEnabled: false,
@@ -94,13 +95,14 @@ describe('lib/utils/spotPreview', () => {
     })
 
     it('상태 라벨은 지도 핀과 같은 표기를 쓴다', () => {
-      const tagOf = (status: BloomStageStatus) =>
-        toPinListItems([
-          item({ badges: [{ category: 'MAPLE', displayName: '단풍', status } as Badge] }),
-        ])[0].tagText
+      const tagOf = (status: BloomStageStatus, category: Badge['category'] = 'CHERRY') =>
+        toPinListItems([item({ badges: [{ category, displayName: '', status } as Badge] })])[0]
+          .tagText
 
       // 개화 전과 이르다는 서로 다른 단계다 — PREPARING 을 '개화 전'으로 쓰던 시절과 갈린다.
       expect(tagOf('BEFORE_SEASON')).toBe('개화 전')
+      expect(tagOf('BEFORE_SEASON', 'MAPLE')).toBe('물들기 전')
+      expect(tagOf('BEFORE_SEASON', 'SILVERGRASS')).toBe('피기 전')
       expect(tagOf('PREPARING')).toBe('이르다')
       expect(tagOf('STARTED')).toBe('개화 시작')
       expect(tagOf('ENDED')).toBe('개화 종료')

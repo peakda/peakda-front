@@ -21,7 +21,7 @@ export const toSpotProps = (item: SpotSearchItem): SPOTProps => {
     name: item.name,
     location: item.address ?? '',
     imageUrl: item.thumbnailUrl,
-    ...toStatusBadge(item.bloom?.status),
+    ...toStatusBadge(item.bloom?.status, item.bloom?.category),
     // 식물 태그 자리가 비어 있어 명소/동네 구분을 대신 노출한다.
     tags: typeLabel ? [{ label: typeLabel }] : [],
     favorited: item.favorited,

@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation'
 import { Check } from 'lucide-react'
 import { Button } from '@/components/ui/button/Button'
 import { cn } from '@/lib/utils/cn'
-import { withdrawApi } from '@/api/facades/user'
+import { useFavoriteList } from '@/api/facades/spot-favorite'
+import { useMyPage, withdrawApi } from '@/api/facades/user'
 import { track } from '@/lib/analytics'
 import { clearAuthMarker } from '@/lib/auth/session'
 
@@ -13,16 +14,21 @@ interface Props {
   onClose: () => void
 }
 
-const NOTICES = [
-  '방문 기록 24개 · 방문 예정이 모두 삭제돼요',
-  '찜·저장한 스팟과 절정 알림이 사라져요',
-  '동일 계정 재가입 시 데이터 복구가 불가능해요',
-]
+// 개수를 아직 못 받았으면 숫자 없이 보여준다.
+const withCount = (label: string, count?: number) =>
+  count === undefined ? label : `${label} ${count}개`
 
 export function WithdrawDrawerContent({ onClose }: Props) {
   const router = useRouter()
   const [agreed, setAgreed] = useState(false)
   const [isWithdrawing, setIsWithdrawing] = useState(false)
+  const { data: myPage } = useMyPage()
+  const { data: favorites } = useFavoriteList()
+  const notices = [
+    `${withCount('방문 기록', myPage?.stats.recordCount)} + 받은 반응`,
+    `${withCount('저장한 스팟', favorites?.count)} · 절정 알림`,
+    '동일 계정 재가입 시 데이터 복구 불가',
+  ]
 
   const handleWithdraw = async () => {
     setIsWithdrawing(true)
@@ -44,7 +50,7 @@ export function WithdrawDrawerContent({ onClose }: Props) {
     <div className="flex flex-col gap-1 px-5 pt-2 pb-8 text-center">
       <h2 className="text-text-primary text-lg font-bold">정말 탈퇴하실건가요?</h2>
       <p className="text-text-secondary mb-3 text-sm">
-        탈퇴시 기록·저장 내역이 모두 사라지고,
+        탈퇴시 기록·저장·반응이 모두 사라지고,
         <br /> 복구할 수 없어요.
       </p>
 
@@ -52,7 +58,7 @@ export function WithdrawDrawerContent({ onClose }: Props) {
       <div className="bg-bg-secondary mb-3 flex flex-col gap-2 rounded-xl p-4 text-left">
         <p className="text-text-primary text-sm font-semibold">계정 탈퇴 주의 사항</p>
         <ul className="flex flex-col gap-1.5">
-          {NOTICES.map((notice) => (
+          {notices.map((notice) => (
             <li key={notice} className="text-text-secondary flex gap-1.5 text-sm">
               <span className="text-text-tertiary">·</span>
               <span>{notice}</span>

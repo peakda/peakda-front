@@ -29,7 +29,7 @@ export const toExploreSpotProps = (item: ExploreSpotItem): SPOTProps => ({
   name: item.name,
   location: item.address ?? '',
   imageUrl: item.thumbnailUrl,
-  ...toStatusBadge(item.status),
+  ...toStatusBadge(item.status, item.category),
   tags: [{ label: item.displayName, icon: CATEGORY_ICON[item.category] }],
   favorited: item.favorited,
   notifyEnabled: item.notifyEnabled,
