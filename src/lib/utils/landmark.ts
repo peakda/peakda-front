@@ -4,6 +4,11 @@ import type {
   LandmarkSunriseTimingResponse,
   NearbyFestivalItem,
 } from '@/api/facades/generated/peakdaApi.schemas'
+import {
+  daysUntilKst,
+  formatFestivalBannerPeriod,
+  formatFestivalChipPeriod,
+} from '@/lib/utils/festivalStatus'
 
 const DAY_MS = 86_400_000
 
@@ -60,6 +65,31 @@ export function formatLandmarkDate(date: string): string {
   return `${year}.${month}.${day}`
 }
 
+const WEEKDAY = ['일', '월', '화', '수', '목', '금', '토']
+
+// '2027-01-01' → '1.1(금)'
+export function formatLandmarkDay(date: string): string {
+  return `${formatFestivalChipPeriod(date)}(${WEEKDAY[new Date(`${date}T00:00:00Z`).getUTCDay()]})`
+}
+
+// 일출 상세의 날짜 칩 (SCR-025s-A-2). 첫 칩은 서버가 고른 기본 날짜(오늘 해가 뜨기 전이면 오늘, 아니면 내일)이고,
+// '새해 1.1'은 12월 1일~1월 1일에만 보여준다. 두 날짜가 같으면 하나만 둔다.
+export function sunriseDateChips(
+  defaultDate: string,
+  today: string
+): { date: string; label: string }[] {
+  const prefix =
+    defaultDate === today ? '오늘 ' : defaultDate === addCalendarDays(today, 1) ? '내일 ' : ''
+  const chips = [{ date: defaultDate, label: `${prefix}${formatLandmarkDay(defaultDate)}` }]
+  const year = Number(today.slice(0, 4))
+  const newYear = today.slice(5) === '01-01' ? today : `${year + 1}-01-01`
+  const isNewYearSeason = newYear === today || today.slice(5, 7) === '12'
+  if (isNewYearSeason && newYear !== defaultDate) {
+    chips.push({ date: newYear, label: `새해 ${formatLandmarkDay(newYear)}` })
+  }
+  return chips
+}
+
 export function formatLandmarkTime(value: string | null | undefined, date: string): string | null {
   if (!value || !Number.isFinite(Date.parse(value))) return null
   const time = new Intl.DateTimeFormat('ko-KR', {
@@ -90,6 +120,40 @@ export function landmarkPeriod(festival: FestivalDetailResponse): string | null 
   const status = festival.landmark?.endDateStatus
   if (status === 'UNDECIDED' || !end) return start ? `${start} ~ 종료 미정` : '종료 미정'
   return `${start ?? '시작일 미정'} ~ ${end}${status === 'ESTIMATED' ? ' (추정)' : ''}`
+}
+
+export interface TreePeriodCard {
+  label: string
+  value: string
+  // 종료일이 확정되지 않았으면 null
+  status: string | null
+  note: string | null
+}
+
+// 트리 '관람 안내' 카드 (SCR-025s-C·E). 시작일을 모르면 null.
+export function toTreePeriodCard(
+  festival: FestivalDetailResponse,
+  now: number
+): TreePeriodCard | null {
+  const { startsOn, endsOn, landmark } = festival
+  if (!startsOn) return null
+  if (!endsOn || !hasConfirmedLandmarkEnd(festival)) {
+    return {
+      label: '전시 일정',
+      value: `${formatFestivalChipPeriod(startsOn)} 공개`,
+      status: null,
+      note: '전시 종료일은 공식 안내에서 확인해 주세요.',
+    }
+  }
+  const untilStart = daysUntilKst(startsOn, now) ?? 0
+  const isEnded = (daysUntilKst(endsOn, now) ?? 0) < 0
+  const isLightingKnown = !!landmark?.lightingStatus && landmark.lightingStatus !== 'UNCONFIRMED'
+  return {
+    label: '전시 기간',
+    value: formatFestivalBannerPeriod(startsOn, endsOn),
+    status: isEnded ? '종료' : untilStart > 0 ? `예정 D-${untilStart}` : '진행 중',
+    note: isEnded || isLightingKnown ? null : '점등 시간은 방문 전에 확인해 주세요.',
+  }
 }
 
 export function nearbyHasUnknownEnd(festival: NearbyFestivalItem): boolean {

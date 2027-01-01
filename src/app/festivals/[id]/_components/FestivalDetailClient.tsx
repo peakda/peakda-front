@@ -7,6 +7,7 @@ import { AlertCircle, Calendar, Clock, Globe, MapPin, Ticket } from 'lucide-reac
 import { Header } from '@/components/ui/layout/Header'
 import { LeftArrow } from '@/components/ui/button/LeftArrow'
 import { Button } from '@/components/ui/button/Button'
+import { TicketIcon } from '@/components/ui/icon/TicketIcon'
 import { cn } from '@/lib/utils/cn'
 import type { FestivalDetailResponse } from '@/api/facades/generated/peakdaApi.schemas'
 import { useHydrationSafeNow } from '@/hooks/useHydrationSafeNow'
@@ -17,9 +18,6 @@ import {
   type FestivalStatusTone,
 } from '@/lib/utils/festivalStatus'
 import { track } from '@/lib/analytics'
-
-// 축제에는 대표 이미지가 없을 수 있다(에디토리얼이 없으면 heroImageUrl 도 없다).
-const HERO_PLACEHOLDER = '/images/explore.png'
 
 // 히어로 영역(h-64 = 256px, 최대 너비 430px)을 1배율로도 못 채우면 저화질로 본다.
 const HERO_MIN_WIDTH = 375
@@ -79,7 +77,7 @@ export function FestivalDetailClient({ festival, renderedAt }: FestivalDetailCli
   }, [festivalId, name])
 
   const editorial = festival.editorial
-  // 이미지가 없거나 저화질이면 공용 사진을 쓴다(SCR-027 수정안 ②, 글자형 대신 공용 사진으로 결정).
+  // 이미지가 없거나 저화질이면 목록 카드와 같은 분홍 배경 + 티켓 아이콘을 쓴다.
   const [heroShape, setHeroShape] = useState<HeroShape>('landscape')
   const heroImageUrl =
     editorial?.heroImageUrl && heroShape !== 'lowRes' ? editorial.heroImageUrl : null
@@ -101,29 +99,36 @@ export function FestivalDetailClient({ festival, renderedAt }: FestivalDetailCli
       {/* 히어로 이미지 */}
       <div className="relative h-64 w-full">
         <Header left={<LeftArrow />} />
-        <div className="absolute inset-0 overflow-hidden">
-          {heroImageUrl && heroShape === 'portrait' && (
-            <Image
-              src={heroImageUrl}
-              alt=""
-              aria-hidden
-              fill
-              sizes="(max-width: 430px) 100vw, 430px"
-              className="scale-110 object-cover blur-xl"
-            />
-          )}
-          <Image
-            key={heroImageUrl ?? HERO_PLACEHOLDER}
-            src={heroImageUrl ?? HERO_PLACEHOLDER}
-            alt={festival.name}
-            fill
-            priority
-            sizes="(max-width: 430px) 100vw, 430px"
-            className={heroShape === 'portrait' ? 'object-contain' : 'object-cover'}
-            onLoad={heroImageUrl ? (e) => setHeroShape(toHeroShape(e.currentTarget)) : undefined}
-          />
-        </div>
-        <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/70" />
+        {heroImageUrl ? (
+          <>
+            <div className="absolute inset-0 overflow-hidden">
+              {heroShape === 'portrait' && (
+                <Image
+                  src={heroImageUrl}
+                  alt=""
+                  aria-hidden
+                  fill
+                  sizes="(max-width: 430px) 100vw, 430px"
+                  className="scale-110 object-cover blur-xl"
+                />
+              )}
+              <Image
+                src={heroImageUrl}
+                alt={festival.name}
+                fill
+                priority
+                sizes="(max-width: 430px) 100vw, 430px"
+                className={heroShape === 'portrait' ? 'object-contain' : 'object-cover'}
+                onLoad={(e) => setHeroShape(toHeroShape(e.currentTarget))}
+              />
+            </div>
+            <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/70" />
+          </>
+        ) : (
+          <div className="bg-flower-lotus absolute inset-0">
+            <TicketIcon className="text-icon-secondary absolute top-18 left-1/2 size-14 -translate-x-1/2" />
+          </div>
+        )}
 
         <div className="absolute right-0 bottom-0 left-0 flex flex-col gap-1.5 p-4">
           <div className="flex items-center gap-1">
@@ -143,8 +148,17 @@ export function FestivalDetailClient({ festival, renderedAt }: FestivalDetailCli
               </span>
             )}
           </div>
-          <h1 className="text-xl font-bold text-white">{festival.name}</h1>
-          <span className="flex items-center gap-1 text-sm text-white/80">
+          <h1
+            className={cn('text-xl font-bold', heroImageUrl ? 'text-white' : 'text-text-primary')}
+          >
+            {festival.name}
+          </h1>
+          <span
+            className={cn(
+              'flex items-center gap-1 text-sm',
+              heroImageUrl ? 'text-white/80' : 'text-text-secondary'
+            )}
+          >
             <MapPin className="h-3.5 w-3.5 shrink-0" />
             {place}
           </span>
@@ -271,7 +285,7 @@ export function FestivalDetailClient({ festival, renderedAt }: FestivalDetailCli
       {/* 출처 표기 — 큐레이션 상세 푸터와 같은 모양 */}
       {KTO_CONTENT_LAB_FESTIVAL_IDS.includes(festivalId) && (
         <p className="text-text-tertiary py-5 text-center text-[11px]">
-          관광정보·사진 ⓒ한국관광콘텐츠랩
+          {heroImageUrl ? '관광정보·사진' : '관광정보'} ⓒ한국관광콘텐츠랩
         </p>
       )}
 

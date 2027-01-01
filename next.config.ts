@@ -33,7 +33,7 @@ const nextConfig: NextConfig = {
     }))
   },
   images: {
-    // 서버가 용도별 이미지 크기를 제공하므로 Vercel 이미지 변환을 사용하지 않는다.
+    // 서버가 용도별 이미지 크기를 제공하므로 Next 이미지 변환을 사용하지 않는다.
     unoptimized: true,
     remotePatterns: [
       // UploadThing CDN
@@ -95,12 +95,6 @@ export default withSentryConfig(nextConfig, {
   tunnelRoute: '/monitoring',
 
   webpack: {
-    // Enables automatic instrumentation of Vercel Cron Monitors. (Does not yet work with App Router route handlers.)
-    // See the following for more information:
-    // https://docs.sentry.io/product/crons/
-    // https://vercel.com/docs/cron-jobs
-    automaticVercelMonitors: true,
-
     // Tree-shaking options for reducing bundle size
     treeshake: {
       // Automatically tree-shake Sentry logger statements to reduce bundle size

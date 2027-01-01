@@ -3,18 +3,34 @@ import { hasActiveFilter, useFilterStore } from './useFilterStore'
 
 // 검색바 필터 아이콘에 빨간 점을 띄울지 판단한다.
 describe('hasActiveFilter', () => {
+  it('겨울 명소만 골라도 true', () => {
+    expect(
+      hasActiveFilter({ region: null, timing: null, categories: [], landmarks: ['TREE'] })
+    ).toBe(true)
+  })
+
   it('아무것도 안 골랐으면 false', () => {
-    expect(hasActiveFilter({ region: null, timing: null, categories: [] })).toBe(false)
+    expect(hasActiveFilter({ region: null, timing: null, categories: [], landmarks: [] })).toBe(
+      false
+    )
   })
 
   it('지역·시기·꽃 중 하나라도 있으면 true', () => {
-    expect(hasActiveFilter({ region: 'JEJU', timing: null, categories: [] })).toBe(true)
-    expect(hasActiveFilter({ region: null, timing: 'EARLY', categories: [] })).toBe(true)
-    expect(hasActiveFilter({ region: null, timing: null, categories: ['CHERRY'] })).toBe(true)
+    expect(hasActiveFilter({ region: 'JEJU', timing: null, categories: [], landmarks: [] })).toBe(
+      true
+    )
+    expect(hasActiveFilter({ region: null, timing: 'EARLY', categories: [], landmarks: [] })).toBe(
+      true
+    )
+    expect(
+      hasActiveFilter({ region: null, timing: null, categories: ['CHERRY'], landmarks: [] })
+    ).toBe(true)
   })
 
   it('꽃을 골랐다가 전부 해제하면 false', () => {
-    expect(hasActiveFilter({ region: null, timing: null, categories: [] })).toBe(false)
+    expect(hasActiveFilter({ region: null, timing: null, categories: [], landmarks: [] })).toBe(
+      false
+    )
   })
 })
 
@@ -26,8 +42,8 @@ describe('stores/useFilterStore', () => {
   it('초기 상태 — 선택 없음', () => {
     const s = useFilterStore.getState()
     expect(s.pinType).toBe('ALL')
-    expect(s.applied).toEqual({ region: null, timing: null, categories: [] })
-    expect(s.draft).toEqual({ region: null, timing: null, categories: [] })
+    expect(s.applied).toEqual({ region: null, timing: null, categories: [], landmarks: [] })
+    expect(s.draft).toEqual({ region: null, timing: null, categories: [], landmarks: [] })
     expect(s.visibleSpotIds).toEqual([])
     expect(s.draftVisibleCount).toBe(0)
   })
@@ -56,6 +72,19 @@ describe('stores/useFilterStore', () => {
     })
 
     // 서버 category 는 단일 값이지만 응답에 category 가 있어 클라에서 복수로 거른다.
+    it('겨울 명소는 꽃과 함께 복수 선택, 같은 값이면 해제', () => {
+      const s = () => useFilterStore.getState()
+      s().toggleDraftCategory('CAMELLIA')
+      s().toggleDraftLandmark('TREE')
+      s().toggleDraftLandmark('SUNRISE')
+      expect(s().draft).toMatchObject({
+        categories: ['CAMELLIA'],
+        landmarks: ['TREE', 'SUNRISE'],
+      })
+      s().toggleDraftLandmark('TREE')
+      expect(s().draft.landmarks).toEqual(['SUNRISE'])
+    })
+
     it('꽃 종류는 복수 선택', () => {
       const s = () => useFilterStore.getState()
 
@@ -89,7 +118,7 @@ describe('stores/useFilterStore', () => {
       s().toggleDraftTiming('EARLY')
       s().toggleDraftCategory('CHERRY')
 
-      expect(s().applied).toEqual({ region: null, timing: null, categories: [] })
+      expect(s().applied).toEqual({ region: null, timing: null, categories: [], landmarks: [] })
     })
   })
 
@@ -101,7 +130,12 @@ describe('stores/useFilterStore', () => {
 
     s().applyDraft()
 
-    expect(s().applied).toEqual({ region: 'JEJU', timing: 'EARLY', categories: ['CHERRY'] })
+    expect(s().applied).toEqual({
+      region: 'JEJU',
+      timing: 'EARLY',
+      categories: ['CHERRY'],
+      landmarks: [],
+    })
   })
 
   it('applyDraft — 커밋 후 draft 를 또 만져도 applied 가 흔들리지 않는다', () => {
@@ -125,7 +159,7 @@ describe('stores/useFilterStore', () => {
 
     s().syncDraft()
 
-    expect(s().draft).toEqual({ region: null, timing: null, categories: ['CHERRY'] })
+    expect(s().draft).toEqual({ region: null, timing: null, categories: ['CHERRY'], landmarks: [] })
   })
 
   // 필터를 끄려면 고른 걸 하나하나 다시 눌러야 했다. 초기화 버튼용.
@@ -139,7 +173,7 @@ describe('stores/useFilterStore', () => {
 
       s().resetDraft()
 
-      expect(s().draft).toEqual({ region: null, timing: null, categories: [] })
+      expect(s().draft).toEqual({ region: null, timing: null, categories: [], landmarks: [] })
     })
 
     // 초기화도 draft 단계라, 하단 버튼을 눌러야 실제로 필터가 풀린다.
@@ -170,6 +204,9 @@ describe('stores/useFilterStore', () => {
     const s = () => useFilterStore.getState()
     s().setVisibleSpots({
       spotIds: [3, 1],
+      count: 2,
+      totalCount: 2,
+      availableLandmarks: [],
       center: { lat: 37.5, lng: 127 },
       isStale: true,
       draftCount: 5,
@@ -189,6 +226,9 @@ describe('stores/useFilterStore', () => {
       const s = () => useFilterStore.getState()
       s().setVisibleSpots({
         spotIds: [1, 2, 3],
+        count: 3,
+        totalCount: 3,
+        availableLandmarks: [],
         center: null,
         isStale: false,
         draftCount: 3,
@@ -202,6 +242,9 @@ describe('stores/useFilterStore', () => {
       const s = () => useFilterStore.getState()
       s().setVisibleSpots({
         spotIds: [1, 2, 3],
+        count: 3,
+        totalCount: 3,
+        availableLandmarks: [],
         center: null,
         isStale: false,
         draftCount: 3,
@@ -219,6 +262,9 @@ describe('stores/useFilterStore', () => {
       const s = () => useFilterStore.getState()
       s().setVisibleSpots({
         spotIds: [1],
+        count: 1,
+        totalCount: 1,
+        availableLandmarks: [],
         center: null,
         isStale: false,
         draftCount: 1,
@@ -239,6 +285,9 @@ describe('stores/useFilterStore', () => {
     s().applyDraft()
     s().setVisibleSpots({
       spotIds: [1],
+      count: 1,
+      totalCount: 1,
+      availableLandmarks: [],
       center: { lat: 1, lng: 2 },
       isStale: true,
       draftCount: 3,
@@ -249,8 +298,8 @@ describe('stores/useFilterStore', () => {
 
     const after = useFilterStore.getState()
     expect(after.pinType).toBe('ALL')
-    expect(after.applied).toEqual({ region: null, timing: null, categories: [] })
-    expect(after.draft).toEqual({ region: null, timing: null, categories: [] })
+    expect(after.applied).toEqual({ region: null, timing: null, categories: [], landmarks: [] })
+    expect(after.draft).toEqual({ region: null, timing: null, categories: [], landmarks: [] })
     expect(after.visibleSpotIds).toEqual([])
     expect(after.mapCenter).toBeNull()
     expect(after.isVisibleStale).toBe(false)

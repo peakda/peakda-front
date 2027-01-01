@@ -10,6 +10,8 @@ export const useWinterSummary = () => {
   return useGetWinterSummary({
     query: {
       enabled: isLoggedIn && isWinterConnected(),
+      // 겨울 앱에서 한 일이나 친구의 참여, 찜·기록으로도 칸이 채워져 화면에 들어올 때마다 다시 받는다.
+      staleTime: 0,
       select: (res) => res.data.data ?? null,
     },
   })

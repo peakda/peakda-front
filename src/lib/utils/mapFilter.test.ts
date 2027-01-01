@@ -1,12 +1,21 @@
 import { describe, it, expect } from 'vitest'
-import { cachedFilterMapSpots, filterMapSpots } from './mapFilter'
+import {
+  availableLandmarks,
+  cachedFilterMapSpots,
+  emptyMapNotice,
+  filterMapSpots,
+  filterPromotionalPins,
+  findNearest,
+  selectedLandmarkPins,
+} from './mapFilter'
 import type { MapSpot } from '@/lib/utils/mapCluster'
 import type {
   BloomMapPinType,
   BloomSlotCategory,
   BloomSlotStatus,
 } from '@/api/facades/generated/peakdaApi.schemas'
-import type { PinTypeFilter } from '@/stores/useFilterStore'
+import type { FilterValues, PinTypeFilter } from '@/stores/useFilterStore'
+import type { LandmarkKey } from '@/constants/flower'
 import { CATEGORY_ICON, toMaxStage } from '@/constants/map'
 
 // 실제 핀과 같은 모양으로 만든다 — flowers·statuses·categories 는 꽃 순서가 같은 병렬 배열이고
@@ -32,7 +41,14 @@ const filter = (over: {
   pinType?: PinTypeFilter
   statuses?: BloomSlotStatus[]
   categories?: BloomSlotCategory[]
-}) => ({ pinType: 'ALL' as PinTypeFilter, statuses: [], categories: [], ...over })
+  landmarks?: LandmarkKey[]
+}) => ({
+  pinType: 'ALL' as PinTypeFilter,
+  statuses: [],
+  categories: [],
+  landmarks: [],
+  ...over,
+})
 
 const attractionPeak = spot('명소-절정', 'ATTRACTION', ['PEAK'])
 const localStarted = spot('동네-개화시작', 'LOCAL', ['STARTED'])
@@ -184,4 +200,92 @@ it('같은 응답과 필터 조합에서만 지도 인덱스를 재사용한다'
   for (const category of ['LOTUS', 'PLUM', 'CHERRY', 'MAPLE'] as const)
     cachedFilterMapSpots(input, filter({ categories: [category] }))
   expect(cachedFilterMapSpots(input, f)).not.toBe(first)
+})
+
+// 트리·일출은 꽃 핀이 아니라 홍보 핀이라 꽃 필터를 타지 않았다(QA: 동백꽃만 골라도 지도를 덮음).
+describe('겨울 명소', () => {
+  const pin = (iconKey: string, latitude = 37.5) => ({
+    id: iconKey,
+    name: iconKey,
+    latitude,
+    longitude: 127,
+    iconKey,
+    linkUrl: '/',
+  })
+  const PINS = [pin('SHARK'), pin('TREE'), pin('SUNRISE')]
+  const shown = (over: Parameters<typeof filter>[0]) =>
+    filterPromotionalPins(PINS, filter(over)).map(({ iconKey }) => iconKey)
+
+  it('조건이 없거나 명소 탭이면 그대로 보인다', () => {
+    expect(filterPromotionalPins(PINS, filter({}))).toBe(PINS)
+    expect(shown({ pinType: 'ATTRACTION' })).toEqual(['SHARK', 'TREE', 'SUNRISE'])
+  })
+
+  it('꽃만 고르거나 동네 탭이면 트리·일출을 숨긴다', () => {
+    expect(shown({ categories: ['CAMELLIA'] })).toEqual(['SHARK'])
+    expect(shown({ pinType: 'LOCAL' })).toEqual(['SHARK'])
+    expect(shown({ pinType: 'LOCAL', landmarks: ['TREE'] })).toEqual(['SHARK'])
+  })
+
+  it('고른 겨울 명소만 남고, 꽃과 함께 고르면 둘 다 남는다', () => {
+    expect(shown({ landmarks: ['TREE'] })).toEqual(['SHARK', 'TREE'])
+    expect(shown({ landmarks: ['SUNRISE'], categories: ['CAMELLIA'] })).toEqual([
+      'SHARK',
+      'SUNRISE',
+    ])
+    expect(filterMapSpots(ALL_SPOTS, filter({ landmarks: ['TREE'] }))).toEqual([])
+    expect(
+      filterMapSpots(ALL_SPOTS, filter({ landmarks: ['TREE'], categories: ['LOTUS'] }))
+    ).toEqual([attractionEnded])
+  })
+
+  it('겨울 명소만 골랐을 때 꽃 핀은 늘 같은 빈 배열이다', () => {
+    const only = filter({ landmarks: ['TREE'] })
+    expect(cachedFilterMapSpots(ALL_SPOTS, only)).toBe(cachedFilterMapSpots([], only))
+  })
+
+  it('결과 수에는 고른 겨울 명소만 센다', () => {
+    expect(selectedLandmarkPins(PINS, filter({}))).toEqual([])
+    expect(selectedLandmarkPins(PINS, filter({ landmarks: ['TREE'] }))).toEqual([
+      { lat: 37.5, lng: 127 },
+    ])
+    expect(selectedLandmarkPins(PINS, filter({ pinType: 'LOCAL', landmarks: ['TREE'] }))).toEqual(
+      []
+    )
+  })
+
+  it('핀이 내려오지 않는(시즌이 끝난) 항목은 뺀다', () => {
+    expect(availableLandmarks(PINS)).toEqual(['TREE', 'SUNRISE'])
+    expect(availableLandmarks([pin('SHARK'), pin('SUNRISE')])).toEqual(['SUNRISE'])
+    expect(availableLandmarks([])).toEqual([])
+  })
+})
+
+describe('emptyMapNotice', () => {
+  const none: FilterValues = { region: null, timing: null, categories: [], landmarks: [] }
+  const camellia: FilterValues = { ...none, categories: ['CAMELLIA'] }
+
+  it('꽃·시기·겨울 명소 결과가 다른 곳에 있으면 가까운 곳을 안내한다', () => {
+    expect(emptyMapNotice(camellia, 'ALL', 21)).toBe('nearest')
+    expect(emptyMapNotice({ ...none, timing: 'PEAK_NOW' }, 'ALL', 21)).toBe('nearest')
+    expect(emptyMapNotice({ ...none, landmarks: ['TREE'] }, 'ATTRACTION', 23)).toBe('nearest')
+    expect(emptyMapNotice(camellia, 'LOCAL', 3)).toBe('nearest')
+  })
+
+  it('동네 탭이 비면 동네 안내를, 그 밖에는 아무것도 띄우지 않는다', () => {
+    expect(emptyMapNotice(none, 'LOCAL', 0)).toBe('local')
+    expect(emptyMapNotice(none, 'LOCAL', 5)).toBe('local')
+    expect(emptyMapNotice(camellia, 'ALL', 0)).toBeNull()
+    expect(emptyMapNotice(none, 'ALL', 659)).toBeNull()
+    expect(emptyMapNotice({ ...none, region: 'JEJU' }, 'ALL', 30)).toBeNull()
+  })
+})
+
+describe('findNearest', () => {
+  it('경도 1도가 위도 1도보다 짧은 것을 반영한다', () => {
+    const east = { lat: 37, lng: 128.1 }
+    const south = { lat: 36, lng: 127 }
+    expect(findNearest([south, east], { lat: 37, lng: 127 })).toBe(east)
+    expect(findNearest([], { lat: 37, lng: 127 })).toBeUndefined()
+  })
 })

@@ -76,6 +76,7 @@ export async function generateMetadata({ params }: SpotDetailPageProps): Promise
 export default async function SpotDetailPage({ params }: SpotDetailPageProps) {
   const spot = await getSpot((await params).id)
   if (!spot) notFound()
+  const renderedAt = Date.now()
 
   return (
     <>
@@ -83,7 +84,7 @@ export default async function SpotDetailPage({ params }: SpotDetailPageProps) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: toJsonLdScript(toSpotJsonLd(spot)) }}
       />
-      <SpotDetailClient initialSpot={spot} />
+      <SpotDetailClient initialSpot={spot} renderedAt={renderedAt} />
     </>
   )
 }

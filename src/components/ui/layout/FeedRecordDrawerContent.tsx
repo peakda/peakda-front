@@ -130,7 +130,7 @@ function SpotSection({ spotId, spotName, onOpen }: SpotSectionProps) {
         name: spot.name,
         location: spot.address ?? '',
         imageUrl: spot.representativeImageUrl,
-        ...toStatusBadge(spot.bloom?.status),
+        ...toStatusBadge(spot.bloom?.status, spot.bloom?.category),
         tags: [],
         favorited: spot.favorite.favorited,
         notifyEnabled: spot.favorite.notifyEnabled,

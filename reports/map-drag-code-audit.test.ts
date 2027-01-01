@@ -8,6 +8,7 @@ import { useMapCluster } from '@/hooks/useMapPins'
 import * as clustering from '@/lib/utils/mapCluster'
 import * as html from '@/components/Map/overlayHtml'
 import type { MapSpot } from '@/lib/utils/mapCluster'
+import type { NearbyPin } from '@/lib/utils/nearbyPins'
 
 const WIDTH = 390
 const HEIGHT = 844
@@ -56,7 +57,7 @@ let visits: number
 let attachments: number
 let detachments: number
 let onPinClick = vi.fn<(spot: MapSpot) => void>()
-let onClusterClick = vi.fn<(spots: MapSpot[]) => void>()
+let onClusterClick = vi.fn<(pins: NearbyPin[]) => void>()
 // 스케줄러 테스트는 화면 밖 준비분까지 등록 수를 센다. 실제 배치는 pinLayer.test.ts에서 검증한다.
 vi.mock('@/lib/kakao/pinLayer', () => ({
   createPinLayer: () => ({
@@ -130,6 +131,7 @@ beforeEach(() => {
   visible = new Set()
   onPinClick = vi.fn()
   onClusterClick = vi.fn()
+  document.elementsFromPoint = () => []
   vi.spyOn(performance, 'now').mockImplementation(() => (clock += clockStep))
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
@@ -487,7 +489,9 @@ describe('optimized map hook: real clustering and HTML', () => {
     expect([...visible][0]).toBe(original)
     original.options.content.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
     expect(onClusterClick).toHaveBeenCalledOnce()
-    expect(onClusterClick.mock.calls[0][0].every((s: MapSpot) => s.title === 'latest')).toBe(true)
+    expect(onClusterClick.mock.calls[0][0].every((s) => 'title' in s && s.title === 'latest')).toBe(
+      true
+    )
   })
 
   it('split cluster clicks retain bounds fitting and the one-level zoom fallback', async () => {

@@ -18,7 +18,9 @@ import { FeedRecordDrawerContent } from './FeedRecordDrawerContent'
 import { FeedFlowerDrawerContent } from './FeedFlowerDrawerContent'
 import { ReactionUsersDrawerContent } from '@/components/ui/layout/ReactionUsersDrawerContent'
 import { PinList } from '@/components/ui/display/PinList'
+import { NearbyRow } from '@/components/ui/display/NearbyRow'
 import { useFilterStore, type FilterValues } from '@/stores/useFilterStore'
+import { emptyMapNotice } from '@/lib/utils/mapFilter'
 import { spotPreviewApi } from '@/api/facades/spot'
 import { toPinListItems } from '@/lib/utils/spotPreview'
 import { timingToStatus } from '@/lib/utils/timing'
@@ -43,13 +45,14 @@ const DateSelectDrawerContent = dynamic(
 // 닫힘 애니메이션이 끝난 뒤 목록 드로어를 띄우기 위한 대기 시간(vaul 슬라이드 아웃 기준).
 const DRAWER_CLOSE_MS = 350
 
-// 꽃을 하나도 안 고르면 전체다. 목록으로 보내 Mixpanel 에서 꽃별로 셀 수 있게 한다.
+// 꽃·겨울 명소를 하나도 안 고르면 전체다. 목록으로 보내 Mixpanel 에서 종류별로 셀 수 있게 한다.
 function trackFilterApply(surface: FilterSurface, filter: FilterValues, resultCount?: number) {
+  const categories = [...filter.categories, ...filter.landmarks]
   track('map_filter_apply', {
     surface,
     region: filter.region ?? 'all',
     timing: filter.timing ?? 'all',
-    categories: filter.categories.length > 0 ? filter.categories : ['all'],
+    categories: categories.length > 0 ? categories : ['all'],
     flower_count: filter.categories.length,
     result_count: resultCount,
   })
@@ -61,6 +64,7 @@ export function Drawer() {
     isOpen,
     type,
     pinListData,
+    nearbyListData,
     saveSpotData,
     dateSelectData,
     deleteConfirmData,
@@ -77,6 +81,7 @@ export function Drawer() {
       isOpen: s.isOpen,
       type: s.type,
       pinListData: s.pinListData,
+      nearbyListData: s.nearbyListData,
       saveSpotData: s.saveSpotData,
       dateSelectData: s.dateSelectData,
       deleteConfirmData: s.deleteConfirmData,
@@ -97,6 +102,7 @@ export function Drawer() {
   // visibleSpotIds·mapCenter 는 지도 필터가 열린 동안만 갱신된다. 목록을 열 때 최신 값을 읽는다.
   const isVisibleStale = useFilterStore((s) => s.isVisibleStale)
   const draftVisibleCount = useFilterStore((s) => (type === 'filter' ? s.draftVisibleCount : 0))
+  const isDraftRegionChanged = useFilterStore((s) => s.draft.region !== s.applied.region)
   const applied = useFilterStore((s) => s.applied)
   const visibleAppliedFor = useFilterStore((s) => s.visibleAppliedFor)
   const applyDraft = useFilterStore((s) => s.applyDraft)
@@ -109,8 +115,12 @@ export function Drawer() {
   const [activeTab, setActiveTab] = useState('region')
 
   const isFilterMode = type === 'filter' || type === 'flower-filter'
-  // 꽃 종류·시기는 클라 필터라 개수를 미리 셀 수 있다. 지역은 서버를 다녀와야 알 수 있다.
-  const showsCount = type === 'filter' && (activeTab === 'timing' || activeTab === 'flowers')
+  // 꽃 종류·시기는 클라 필터라 개수를 미리 셀 수 있다. 지역은 서버를 다녀와야 알 수 있어,
+  // 지역을 바꾸는 중이면 다른 탭에서도 개수를 적지 않는다.
+  const showsCount =
+    type === 'filter' &&
+    !isDraftRegionChanged &&
+    (activeTab === 'timing' || activeTab === 'flowers')
 
   // position: 목록에서 몇 번째(0부터) 카드였는지
   const handleOpenSpot = (spotId: number | undefined, position: number) => {
@@ -131,7 +141,21 @@ export function Drawer() {
   const openPreviewList = useCallback(async () => {
     setIsLoadingPreview(true)
     try {
-      const { visibleSpotIds, mapCenter } = useFilterStore.getState()
+      const { visibleSpotIds, visibleCount, totalCount, pinType, mapCenter } =
+        useFilterStore.getState()
+
+      // 화면 안에 결과가 없거나, 프리뷰 API 에 없는 트리·일출을 골랐으면 목록 없이 지도만 보여준다.
+      if (visibleCount === 0 || applied.landmarks.length > 0) {
+        trackFilterApply('map', applied, visibleCount)
+        closeDrawer()
+        setSnap('400px')
+        // 지도가 안내(MapEmptyNotice)를 띄우는 경우에는 토스트를 겹쳐 띄우지 않는다.
+        if (visibleCount === 0 && !emptyMapNotice(applied, pinType, totalCount)) {
+          toast.info('조건에 맞는 명소가 없어요')
+        }
+        return
+      }
+
       const preview = await spotPreviewApi(visibleSpotIds, {
         coords: mapCenter,
         // 고른 꽃·시기를 그대로 넘겨야 카드 뱃지가 지도 핀과 같은 기준으로 계산된다.
@@ -396,6 +420,33 @@ export function Drawer() {
               flowersOnly={type === 'flower-filter'}
               onTabChange={setActiveTab}
             />
+          ) : nearbyListData ? (
+            <>
+              <h2 className="text-text-primary shrink-0 px-4 text-lg font-semibold">
+                이 근처 {nearbyListData.length}곳
+              </h2>
+              <ul
+                className="no-scrollbar min-h-0 flex-1 overflow-y-auto pb-6"
+                style={{ maxHeight: `${snapPx - 58}px` }}
+                data-vaul-no-drag
+                onPointerDown={(e) => e.stopPropagation()}
+              >
+                {nearbyListData.map((item, i) => (
+                  <NearbyRow
+                    key={item.landmark?.pinId ?? item.spotId ?? i}
+                    item={item}
+                    onOpen={() => {
+                      if (item.landmark) {
+                        track('map_promo_pin_click', { pin_id: item.landmark.pinId })
+                      } else if (item.spotId != null) {
+                        track('map_preview_click', { spot_id: item.spotId, position: i })
+                      }
+                      closeDrawer()
+                    }}
+                  />
+                ))}
+              </ul>
+            </>
           ) : pinListData.length > 0 ? (
             <div
               className="no-scrollbar min-h-0 flex-1 overflow-y-auto pb-24"

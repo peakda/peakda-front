@@ -1,17 +1,23 @@
 import { useCallback } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { festivalDetailQuery } from '@/api/facades/festival'
 import { useFetchSpotPreview } from '@/api/facades/spot'
 import { useDrawerStore } from '@/stores/useDrawerStore'
 import type { FilterValues } from '@/stores/useFilterStore'
 import { toPinListItems } from '@/lib/utils/spotPreview'
 import { timingToStatus } from '@/lib/utils/timing'
 import { track } from '@/lib/analytics'
+import { beforeSeasonLabel } from '@/lib/utils/bloomStatus'
 import { STAGE_LABEL } from '@/constants/map'
 import type { MapSpot } from '@/lib/utils/mapCluster'
+import { isLandmarkPin, toFestivalId, toNearbyItems, type NearbyPin } from '@/lib/utils/nearbyPins'
 
 // 지도 핀·클러스터를 눌렀을 때 프리뷰를 받아 핀 드로어를 연다.
 export function useSpotPreviewDrawer(applied: Pick<FilterValues, 'categories' | 'timing'>) {
   const openPinDrawer = useDrawerStore((s) => s.openPinDrawer)
+  const openNearbyDrawer = useDrawerStore((s) => s.openNearbyDrawer)
   const fetchSpotPreview = useFetchSpotPreview()
+  const queryClient = useQueryClient()
 
   // 핀 하나든 필터 결과 목록이든 같은 preview API 로 채운다.
   // 서버가 탐색·지도에 노출되는 명소의 Spot 행을 미리 만들어 주므로 spotId 가 사실상 항상 있고,
@@ -54,11 +60,11 @@ export function useSpotPreviewDrawer(applied: Pick<FilterValues, 'categories' | 
         return
       }
       openPinDrawer(
-        spot.flowers.map((f) => ({
+        spot.flowers.map((f, i) => ({
           type: 'list' as const,
           title: f.alt || '명소',
           location: spot.title ?? '위치 정보 없음',
-          description: `현재 ${STAGE_LABEL[spot.maxStage]} 상태입니다.`,
+          description: `현재 ${spot.maxStage === 'Before' ? beforeSeasonLabel(spot.categories[i]) : STAGE_LABEL[spot.maxStage]} 상태입니다.`,
           badges: f.alt ? [{ label: f.alt, icon: f.src }] : [],
           isFavorite: false,
           images: [f.src],
@@ -69,31 +75,45 @@ export function useSpotPreviewDrawer(applied: Pick<FilterValues, 'categories' | 
     [openPinDrawer, fetchSpotPreview, applied.categories, applied.timing]
   )
 
-  // 확대해도 갈라지지 않는 클러스터. 구성원 전체를 한 목록으로 연다.
-  const handleClusterClick = useCallback(
-    async (members: MapSpot[]) => {
-      const spotIds = members.map((s) => s.spotId).filter((id): id is number => id != null)
+  // 확대해도 겹치는 핀들. 꽃·트리·일출을 '이 근처 N곳' 한 목록으로 연다.
+  const handleOverlapClick = useCallback(
+    async (pins: NearbyPin[]) => {
+      const spotIds = pins.flatMap((pin) =>
+        !isLandmarkPin(pin) && pin.spotId != null ? [pin.spotId] : []
+      )
+      const festivalIds = pins.flatMap((pin) =>
+        isLandmarkPin(pin) ? (toFestivalId(pin.linkUrl) ?? []) : []
+      )
 
-      try {
-        const preview = await fetchSpotPreview(spotIds, {
+      // 일부를 못 받아도 지도에 있는 이름으로 채워 목록은 연다.
+      const [preview, festivals] = await Promise.all([
+        fetchSpotPreview(spotIds, {
           categories: applied.categories,
           status: timingToStatus(applied.timing),
-        })
-        const items = preview ? toPinListItems(preview.items) : []
+        }).catch((e: unknown) => {
+          console.error(e)
+          return null
+        }),
+        Promise.all(
+          festivalIds.map((id) =>
+            queryClient.fetchQuery(festivalDetailQuery(id)).catch((e: unknown) => {
+              console.error(e)
+              return null
+            })
+          )
+        ),
+      ])
 
-        if (items.length > 0) {
-          openPinDrawer(items)
-          return
-        }
-      } catch (e) {
-        console.error(e)
-      }
-
-      // 프리뷰가 비면 핀 하나를 탭했을 때와 같은 폴백을 쓴다.
-      handlePinClick(members[0])
+      openNearbyDrawer(
+        toNearbyItems(
+          pins,
+          preview?.items ?? [],
+          festivals.filter((festival) => festival != null)
+        )
+      )
     },
-    [fetchSpotPreview, applied.categories, applied.timing, openPinDrawer, handlePinClick]
+    [fetchSpotPreview, queryClient, applied.categories, applied.timing, openNearbyDrawer]
   )
 
-  return { handlePinClick, handleClusterClick }
+  return { handlePinClick, handleOverlapClick }
 }

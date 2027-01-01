@@ -9,7 +9,7 @@ import type { BloomInput } from '@/lib/utils/bloomInput'
 import { isRecordLinksValid, type RecordLinks } from '@/lib/utils/contentLink'
 import { PlantSelectDrawer } from '@/app/record/_components/PlantSelectDrawer'
 import { RecordLinkSection } from '@/app/record/_components/RecordLinkSection'
-import type { PlantResponse } from '@/api/facades/generated/peakdaApi.schemas'
+import type { PlantResponse, SpotDetailResponse } from '@/api/facades/generated/peakdaApi.schemas'
 
 const PLANTS_DEFAULT_COUNT = 8
 
@@ -26,6 +26,8 @@ interface DetailsStepFormProps {
   // 기록 수정 화면도 같은 2단계 흐름을 쓴다. 헤더·버튼 문구만 수정용으로 바뀐다.
   isEdit?: boolean
   plants: PlantResponse[] | undefined
+  // 기록하는 명소. 명소에 연결된 꽃을 식물 목록 맨 앞에 놓는 데 쓴다.
+  spot: SpotDetailResponse | null | undefined
   // OPTIONAL(눈·트리·일출이면서 꽃·단풍 명소)은 비워도 게시할 수 있고, NONE 은 식물과 상태를 묻지 않는다.
   bloomInput: BloomInput
   selectedPlantIds: number[]
@@ -46,6 +48,7 @@ interface DetailsStepFormProps {
 export function DetailsStepForm({
   isEdit = false,
   plants,
+  spot,
   bloomInput,
   selectedPlantIds,
   onTogglePlant,
@@ -61,8 +64,14 @@ export function DetailsStepForm({
   onPlantDrawerOpenChange,
   onBack,
 }: DetailsStepFormProps) {
-  // 기본 노출 식물(앞 8개) + 그 밖에서 선택된 식물(드로어에서 선택/추가)을 함께 노출
-  const basePlants = (plants ?? []).slice(0, PLANTS_DEFAULT_COUNT)
+  // 기본 노출 식물(명소의 꽃을 앞세운 8개) + 그 밖에서 선택된 식물(드로어에서 선택/추가)을 함께 노출
+  const spotFlower = spot?.bloom?.category
+  const isSpotFlower = (plant: PlantResponse) =>
+    !!spotFlower && plant.collectionFlower === spotFlower
+  const basePlants = [
+    ...(plants ?? []).filter(isSpotFlower),
+    ...(plants ?? []).filter((plant) => !isSpotFlower(plant)),
+  ].slice(0, PLANTS_DEFAULT_COUNT)
   const extraSelected = (plants ?? []).filter(
     (p) => selectedPlantIds.includes(p.id) && !basePlants.some((b) => b.id === p.id)
   )

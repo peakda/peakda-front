@@ -8,7 +8,11 @@ import { LeftArrow } from '@/components/ui/button/LeftArrow'
 import { useCheckNickname } from '@/hooks/useCheckNickname'
 import { cn } from '@/lib/utils/cn'
 import { toHttpsImageUrl } from '@/lib/utils/imageUrl'
-import { isValidNickname } from '@/lib/utils/nickname'
+import {
+  hasSpecialCharacter,
+  isValidNickname,
+  NICKNAME_SPECIAL_CHARACTER_MESSAGE,
+} from '@/lib/utils/nickname'
 import { useCurrentUser } from '@/api/facades/auth'
 import {
   useUploadProfileImage,
@@ -78,6 +82,8 @@ export default function ProfileEditPage() {
 
   // 검증 통과 여부는 저장된 닉네임과 현재 입력의 일치로 파생 — 입력이 바뀌면 자동 무효화
   const isNicknameVerified = checkedNickname !== null && checkedNickname === nickname
+  // 이미 쓰고 있는 닉네임은 막지 않는다 — 예전 규칙으로 정한 사용자가 관심 꽃도 저장하지 못하게 된다.
+  const isSpecialCharacterUsed = nickname !== user?.nickname && hasSpecialCharacter(nickname)
   const safePreview = toHttpsImageUrl(preview)
 
   const toggleBadge = useCallback((value: FavoriteCategoryUpdateRequestCategoriesItem) => {
@@ -216,7 +222,7 @@ export default function ProfileEditPage() {
             }
           }}
           disabled={!isValidNickname(nickname) || isPending}
-          // 형식이 틀리면 버튼이 잠기므로 안내하지 않는다 (규칙은 description 에 이미 노출)
+          // 길이가 틀리면 버튼이 잠기므로 안내하지 않는다 (규칙은 description 에 이미 노출)
           message={
             isNicknameVerified
               ? '사용 가능한 닉네임이에요.'
@@ -224,7 +230,7 @@ export default function ProfileEditPage() {
                 ? '중복확인을 해주세요.'
                 : undefined
           }
-          error={message}
+          error={isSpecialCharacterUsed ? NICKNAME_SPECIAL_CHARACTER_MESSAGE : message}
           isAvailable={isNicknameVerified}
           isError={isError}
         />
@@ -270,7 +276,7 @@ export default function ProfileEditPage() {
           size="lg"
           color="primary"
           className="w-full"
-          disabled={isUploading || isSaving}
+          disabled={isUploading || isSaving || isSpecialCharacterUsed}
           onClick={handleSave}
         >
           저장

@@ -1,12 +1,13 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { Browser } from '@capacitor/browser'
 import type { PromotionalMapPinResponse } from '@/api/facades/generated/peakdaApi.schemas'
 import { PROMOTIONAL_PIN_ICON } from '@/constants/map'
 import { mapBox } from '@/lib/kakao/mapViewport'
-import { zoomToCluster } from '@/lib/kakao/zoomToCluster'
+import { handlePinTap, registerPin } from '@/lib/kakao/pinTap'
 import { cn } from '@/lib/utils/cn'
 import { CLUSTER_MIN_LEVEL, clusterSpots } from '@/lib/utils/mapCluster'
+import type { LandmarkPin, NearbyPin } from '@/lib/utils/nearbyPins'
 import { track } from '@/lib/analytics'
 import { isNativeApp } from '@/lib/auth/nativeAuth'
 import { promoteLayerOnDrag } from '@/lib/kakao/dragLayer'
@@ -55,7 +56,7 @@ function createPinContent(
   className: string,
   label: string,
   image: HTMLImageElement,
-  activate: () => void
+  activate: (event: Event) => void
 ) {
   const content = document.createElement('div')
   content.className = className
@@ -72,7 +73,7 @@ function createPinContent(
   content.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' && e.key !== ' ') return
     e.preventDefault() // Space 가 페이지를 스크롤하지 않게
-    activate()
+    activate(e)
   })
   return content
 }
@@ -100,15 +101,29 @@ type Target = {
   position?: kakao.maps.LatLng
 }
 
-function createView(target: Target, map: kakao.maps.Map, push: (href: string) => void) {
+// 트리·일출만 겹친 자리 처리에 넣는다. 상어 핀은 늘 바로 링크를 연다.
+const isLandmark = (pin: Pin): pin is Pin & LandmarkPin => !!CLUSTER_BADGE_COLOR[pin.iconKey]
+
+function createView(
+  target: Target,
+  map: kakao.maps.Map,
+  push: (href: string) => void,
+  onOverlap: (pins: NearbyPin[]) => void
+) {
   const { members } = target
   if (members.length === 1) {
     const [pin] = members
     const image = createPinImage(pin.icon.imageClassName)
-    const content = createPinContent(PIN_CLASS, pin.name, image, () => {
+    const open = () => {
       track('map_promo_pin_click', { pin_id: pin.id })
       openPinLink(pin.linkUrl, push)
-    })
+    }
+    const content = createPinContent(PIN_CLASS, pin.name, image, (event) =>
+      isLandmark(pin)
+        ? handlePinTap(map, content, event, target, { onSingle: open, onOverlap })
+        : open()
+    )
+    if (isLandmark(pin)) registerPin(content, () => [pin])
     return { content, image }
   }
 
@@ -124,8 +139,9 @@ function createView(target: Target, map: kakao.maps.Map, push: (href: string) =>
     CLUSTER_CLASS,
     '일출·트리 명소 ' + members.length + '곳 묶음',
     image,
-    () => zoomToCluster(map, members, target)
+    (event) => handlePinTap(map, content, event, target, { onSingle: () => {}, onOverlap })
   )
+  registerPin(content, () => members.filter(isLandmark))
   const badge = document.createElement('span')
   badge.className = cn(CLUSTER_BADGE_CLASS, CLUSTER_BADGE_COLOR[iconKey])
   badge.textContent = '+' + (members.length - 1)
@@ -134,12 +150,19 @@ function createView(target: Target, map: kakao.maps.Map, push: (href: string) =>
 }
 
 // 홍보 핀은 개화 핀(useMapCluster)과 따로 그린다. 일출·트리끼리만 묶고, 꽃과는 묶지 않는다.
-// 필터와 'N개의 명소 보기' 개수에도 들어가지 않는다.
+// 필터로 숨기는 일은 호출하는 쪽(filterPromotionalPins)이 한다.
 export function usePromotionalPins(
   map: kakao.maps.Map | null,
-  pins: PromotionalMapPinResponse[] | undefined
+  pins: PromotionalMapPinResponse[] | undefined,
+  // 확대로는 갈라지지 않는 자리를 탭했을 때. 꽃 핀도 섞여 온다.
+  onOverlapClick?: (pins: NearbyPin[]) => void
 ) {
   const router = useRouter()
+  const onOverlapClickRef = useRef(onOverlapClick)
+
+  useEffect(() => {
+    onOverlapClickRef.current = onOverlapClick
+  })
 
   useEffect(() => {
     if (!map || !pins) return
@@ -156,7 +179,7 @@ export function usePromotionalPins(
       preload.add(icon.large)
       return [{ ...pin, lat: pin.latitude, lng: pin.longitude, icon }]
     })
-    const clusterable = points.filter(({ iconKey }) => CLUSTER_BADGE_COLOR[iconKey])
+    const clusterable = points.filter(isLandmark)
 
     // 레벨이 바뀔 때만 표시 후보를 정한다. 묶음에 들어간 개별 핀은 투영과 DOM 생성을 모두 건너뛴다.
     let clusterLevel: number | null = null
@@ -220,7 +243,11 @@ export function usePromotionalPins(
         visible.add(key)
         let view = active.get(key)
         if (!view) {
-          view = pool.get(key) ?? createView(target, map, router.push)
+          view =
+            pool.get(key) ??
+            createView(target, map, router.push, (overlapping) =>
+              onOverlapClickRef.current?.(overlapping)
+            )
           pool.delete(key)
           active.set(key, view)
           // 핀이 겹칠 때 기존 응답 순서와 묶음의 표시 우선순위를 유지한다.

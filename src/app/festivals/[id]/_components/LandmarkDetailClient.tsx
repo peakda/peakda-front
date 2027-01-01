@@ -8,11 +8,19 @@ import { Header } from '@/components/ui/layout/Header'
 import { LeftArrow } from '@/components/ui/button/LeftArrow'
 import { Button } from '@/components/ui/button/Button'
 import { SafeImage } from '@/components/ui/display/SafeImage'
+import { TicketIcon } from '@/components/ui/icon/TicketIcon'
 import { useHydrationSafeNow } from '@/hooks/useHydrationSafeNow'
+import { cn } from '@/lib/utils/cn'
 import { buildMapUrl } from '@/lib/utils/spotCta'
 import { getFestivalStatusChip } from '@/lib/utils/festivalStatus'
-import { formatLandmarkDate, hasConfirmedLandmarkEnd, landmarkPeriod } from '@/lib/utils/landmark'
+import {
+  formatLandmarkDate,
+  hasConfirmedLandmarkEnd,
+  landmarkPeriod,
+  toTreePeriodCard,
+} from '@/lib/utils/landmark'
 import { track } from '@/lib/analytics'
+import { LandmarkSummaryCard } from '@/app/festivals/[id]/_components/LandmarkSummaryCard'
 import { LandmarkDateRule, LandmarkTiming } from '@/app/festivals/[id]/_components/LandmarkTiming'
 
 const PLACE_LABEL = { OUTDOOR: '야외', COMMERCIAL: '상업 시설', STORE: '매장' } as const
@@ -22,9 +30,10 @@ const ENTRY_LABEL = {
   NOT_ALLOWED: '해 뜨기 전 입장 불가',
   UNKNOWN: '해 뜨기 전 입장 여부 미확인',
 } as const
+// 점등 시각을 모르면(UNCONFIRMED) 값을 비워 줄을 숨긴다.
 const LIGHT_LABEL = {
   CONFIRMED: '점등 시각 확인',
-  UNCONFIRMED: '점등 시각 미확인',
+  UNCONFIRMED: null,
   ALWAYS: '운영 시간 내내 점등',
 } as const
 const USAGE_LABEL = {
@@ -61,12 +70,18 @@ export function LandmarkDetailClient({ festival, renderedAt }: LandmarkDetailCli
   const { festivalId, name, landmark, editorial } = festival
   const isTree = festival.kind === 'TREE'
   const photos = landmark?.photoUrls ?? []
-  const hero = photos[0] ?? editorial?.heroImageUrl ?? '/images/explore.png'
+  // 사진이 없으면 목록 카드와 같은 분홍 배경 + 티켓 아이콘을 쓴다.
+  const hero = photos[0] ?? editorial?.heroImageUrl
+  const heroChipClass = cn(
+    'rounded px-2 py-1',
+    hero ? 'bg-black/40' : 'bg-bg-quaternary-80 text-text-primary-inverse'
+  )
   const now = useHydrationSafeNow(renderedAt)
   const status =
     hasConfirmedLandmarkEnd(festival) && isTree && festival.endsOn
       ? getFestivalStatusChip(festival.startsOn, festival.endsOn, now)
       : null
+  const periodCard = isTree ? toTreePeriodCard(festival, now) : null
   const highlights = [...(editorial?.highlights ?? [])].sort((a, b) => a.sortOrder - b.sortOrder)
 
   useEffect(() => {
@@ -76,55 +91,79 @@ export function LandmarkDetailClient({ festival, renderedAt }: LandmarkDetailCli
   return (
     <div className="bg-bg-primary relative flex min-h-screen flex-col pb-[calc(7rem+env(safe-area-inset-bottom))]">
       <div className="relative h-64 bg-gray-200">
-        <SafeImage
-          src={hero}
-          alt={name}
-          fill
-          priority
-          sizes="(max-width: 430px) 100vw, 430px"
-          className="object-cover"
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/70" />
+        {hero ? (
+          <>
+            <SafeImage
+              src={hero}
+              alt={name}
+              fill
+              priority
+              sizes="(max-width: 430px) 100vw, 430px"
+              className="object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/70" />
+          </>
+        ) : (
+          <div className="bg-flower-lotus absolute inset-0">
+            <TicketIcon className="text-icon-secondary absolute top-18 left-1/2 size-14 -translate-x-1/2" />
+          </div>
+        )}
         <Header left={<LeftArrow />} />
-        <div className="absolute right-0 bottom-0 left-0 flex flex-col gap-2 p-4 text-white">
+        <div
+          className={cn(
+            'absolute right-0 bottom-0 left-0 flex flex-col gap-2 p-4',
+            hero ? 'text-white' : 'text-text-primary'
+          )}
+        >
           <div className="flex flex-wrap gap-2 text-xs">
-            <span className="rounded bg-black/40 px-2 py-1">
-              {isTree ? '트리 명소' : '일출 명소'}
-            </span>
+            <span className={heroChipClass}>{isTree ? '트리 명소' : '일출 명소'}</span>
             {landmark?.placeType && (
-              <span className="rounded bg-black/40 px-2 py-1">
-                {PLACE_LABEL[landmark.placeType]}
-              </span>
+              <span className={heroChipClass}>{PLACE_LABEL[landmark.placeType]}</span>
             )}
             {landmark?.storeType && (
-              <span className="rounded bg-black/40 px-2 py-1">
-                {STORE_LABEL[landmark.storeType]}
-              </span>
+              <span className={heroChipClass}>{STORE_LABEL[landmark.storeType]}</span>
             )}
-            {status && <span className="rounded bg-black/40 px-2 py-1">{status.label}</span>}
+            {status && <span className={heroChipClass}>{status.label}</span>}
           </div>
           <h1 className="text-xl font-bold">{name}</h1>
-          <p className="text-sm">
+          <p className={cn('text-sm', !hero && 'text-text-secondary')}>
             {landmark?.regionLabel ?? festival.roadAddress ?? festival.venue}
           </p>
         </div>
       </div>
-      {landmark?.photoCredit && (
-        <p className="text-text-tertiary px-4 pt-2 text-xs">{landmark.photoCredit}</p>
-      )}
-      {editorial?.hook && (
-        <p className="text-text-secondary px-4 py-5 text-sm leading-relaxed whitespace-pre-line">
-          {editorial.hook}
-        </p>
+      {/* 시각이나 전시 기간을 먼저 볼 수 있게 사진 바로 아래에 둔다 (SCR-025s). */}
+      {!isTree && <LandmarkTiming key={festivalId} festival={festival} renderedAt={renderedAt} />}
+      {periodCard && (
+        <LandmarkSection title="관람 안내">
+          <LandmarkSummaryCard
+            main={periodCard}
+            side={periodCard.status ? { label: '전시 상태', value: periodCard.status } : null}
+            note={periodCard.note}
+          />
+        </LandmarkSection>
       )}
 
-      <LandmarkSection title="관람 정보">
+      {(editorial?.hook || (hero && landmark?.photoCredit)) && (
+        <div className="border-border-primary flex flex-col gap-3 border-t px-4 py-5">
+          {editorial?.hook && (
+            <p className="text-text-secondary text-sm leading-relaxed whitespace-pre-line">
+              {editorial.hook}
+            </p>
+          )}
+          {hero && landmark?.photoCredit && (
+            <p className="text-text-tertiary text-xs">{landmark.photoCredit}</p>
+          )}
+        </div>
+      )}
+
+      <LandmarkSection title="핵심 정보">
         <dl className="flex flex-col gap-3">
+          {/* 전시 기간은 위 카드에 있어 덧붙인 안내만 적는다. */}
           {isTree && (
             <DetailRow
               label="전시 기간"
-              value={landmarkPeriod(festival)}
-              note={editorial?.periodNote}
+              value={periodCard ? editorial?.periodNote : landmarkPeriod(festival)}
+              note={periodCard ? null : editorial?.periodNote}
             />
           )}
           <DetailRow label="관람 지점" value={festival.venue} note={editorial?.placeNote} />
@@ -172,7 +211,7 @@ export function LandmarkDetailClient({ festival, renderedAt }: LandmarkDetailCli
         </dl>
       </LandmarkSection>
 
-      <LandmarkTiming key={festivalId} festival={festival} renderedAt={renderedAt} />
+      {isTree && <LandmarkTiming key={festivalId} festival={festival} renderedAt={renderedAt} />}
 
       {!!landmark?.checks.length && (
         <LandmarkSection title="방문 전 확인">

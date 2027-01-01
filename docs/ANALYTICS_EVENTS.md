@@ -7,7 +7,7 @@ PM 공유용 전체 설계(퍼널·대시보드·예정 이벤트 포함): https
 ## 구조
 
 - 화면 코드는 `track('snake_case_key', params)` 하나만 부른다. GA4 에는 키 그대로, Mixpanel 에는 `MIXPANEL_EVENT_NAMES`의 이름(Title Case)으로 간다. GA4 는 이벤트 이름에 공백을 못 쓴다.
-- **운영에서만 수집한다.** GA 태그는 `VERCEL_ENV === 'production'`일 때만 로드되고(`src/app/layout.tsx`), Mixpanel 토큰(`NEXT_PUBLIC_MIXPANEL_TOKEN`)은 Vercel **Production** 환경에만 등록한다. 토큰이 없으면 SDK 를 받지도 않는다.
+- **운영에서만 수집한다.** GA 태그는 `NEXT_PUBLIC_APP_ENV === 'production'`일 때만 로드되고(`src/app/layout.tsx`), Mixpanel 토큰(`NEXT_PUBLIC_MIXPANEL_TOKEN`)은 GitHub 배포 환경(`oci-production`)의 변수에만 등록한다. 토큰이 없으면 SDK 를 받지도 않는다.
 - Mixpanel 초기화·페이지뷰·로그인 식별·앱 재방문은 `src/app/_components/AnalyticsManager.tsx`가 맡는다.
 - 서버에 저장되는 행동(찜·기록 등)은 파사드의 `onSuccess`에서 보낸다 — 실패한 시도가 성공으로 잡히지 않게.
 
@@ -18,7 +18,7 @@ PM 공유용 전체 설계(퍼널·대시보드·예정 이벤트 포함): https
 - 받는 것: 클릭(`$mp_click`), 연타(`$mp_rage_click`), 반응 없는 클릭(`$mp_dead_click`). 입력·스크롤·제출·버튼 문구는 받지 않는다.
 - **버튼은 `aria-label`로 구분한다** — 문구를 받지 않으므로 이름표가 없으면 클래스명만 남아 읽을 수 없다. 아이콘만 있는 버튼에는 `aria-label`을 붙인다.
 - **원래 반응이 없는 영역은 `mp-no-track` 클래스로 뺀다** — 조상에 붙어도 하위 클릭이 모두 빠진다. 지금 붙은 곳: 지도(`#kakao-map`), 기록 사진 캐러셀(`FeedCard`·`FeedDetailView`), 온보딩 캐러셀, 바텀시트 손잡이(`Drawer`·`LoginSheet`·`PlantSelectDrawer`). 탭·드래그가 기본 동작이라 "반응 없는 클릭"이 대량으로 잘못 잡히고 무료 한도(월 100만 이벤트)를 쓴다.
-- 끄기: Vercel 에 `NEXT_PUBLIC_MIXPANEL_AUTOCAPTURE=off` (빌드 때 들어가는 값이라 재배포 필요).
+- 끄기: GitHub 배포 환경(`oci-production`) 변수에 `NEXT_PUBLIC_MIXPANEL_AUTOCAPTURE=off` (빌드 때 들어가는 값이라 재배포 필요).
 
 ## 공통 속성 (Mixpanel super property)
 
@@ -57,10 +57,10 @@ PM 공유용 전체 설계(퍼널·대시보드·예정 이벤트 포함): https
 | `search_result_click` | Search Result Clicked | 검색 결과를 눌러 이동 | `result_type`(spot/user), `item_id`, `position`, `search_term` |
 | `search_tab_change` | Search Tab Changed | 스팟/유저 탭 전환 | `tab`, `has_keyword` |
 | `map_pin_click` | Map Pin Clicked | 지도 핀·클러스터 클릭 | `spot_id` |
-| `map_promo_pin_click` | Promo Pin Clicked | 지도 홍보 핀(북항 상어, 트리 명소 등) 클릭. 링크를 열기(트리는 축제 상세로 이동) 직전에 보낸다 | `pin_id`(트리는 `TREE_{festivalId}`) |
-| `map_preview_click` | Map Preview Clicked | 핀·필터 결과 목록에서 카드를 눌러 상세로 | `spot_id`, `position` |
+| `map_promo_pin_click` | Promo Pin Clicked | 지도 홍보 핀(북항 상어, 트리 명소 등) 클릭. 링크를 열기(트리는 축제 상세로 이동) 직전에 보낸다. "이 근처 N곳" 목록에서 트리·일출을 골라도 보낸다 | `pin_id`(트리는 `TREE_{festivalId}`) |
+| `map_preview_click` | Map Preview Clicked | 핀·필터 결과·"이 근처 N곳" 목록에서 카드를 눌러 상세로 | `spot_id`, `position` |
 | `filter_open` | Filter Opened | 필터 시트 열기 (지도·탐색) | `surface`(map/explore) |
-| `map_filter_apply` | Filter Applied | 필터 적용. 지도는 목록 결과가 나온 뒤 보낸다 | `surface`, `region`, `timing`, `categories`(목록, 미선택은 `['all']`), `flower_count`, `result_count`(지도만, 0 포함) |
+| `map_filter_apply` | Filter Applied | 필터 적용. 지도는 목록 결과가 나온 뒤 보낸다 | `surface`, `region`, `timing`, `categories`(목록, 미선택은 `['all']`. 겨울 명소를 고르면 `TREE`·`SUNRISE`도 들어간다), `flower_count`(꽃만 센 수), `result_count`(지도만, 0 포함. 화면 안 결과 수) |
 | `map_my_location_click` | My Location Clicked | 지도 "내 위치" 버튼 | `permission`(granted/denied/app_off) |
 | `location_permission` | Location Permission Responded | 위치 권한 결과가 **이 기기에서 마지막으로 보낸 값과 다를 때만** | `result`(granted/denied), `trigger`(map_open/my_location_button) |
 | `explore_card_click` | Explore Card Clicked | 탐색 카드 클릭 | `section`(peak_now/next_week/festival/creator/weekly_pick/season_story/season_more/weekly_peak — weekly_pick·season_story·season_more 는 탐색 메인 v4의 이번 주 가볼 곳·계절 이야기·알고 가면 다른 계절, weekly_peak 는 이번 주 가볼 곳 목록(SCR-022g)의 '이번 주 가볼 명소'), `item_id`(weekly_pick·season_story·season_more 는 카드뉴스 id, weekly_peak 는 명소 id), `position`, `view`(main/list — list 의 weekly_pick 은 이번 주 가볼 곳 목록·주차별 목록의 카드) |
@@ -89,6 +89,7 @@ PM 공유용 전체 설계(퍼널·대시보드·예정 이벤트 포함): https
 | `record_edit_start` | Record Edit Started | 기록 수정 화면 진입 (수정하기 메뉴가 여러 곳이라 화면에서 보냄. 출처는 `prev_path`) | `record_id` |
 | `record_edit` / `record_delete` | Record Edited / Record Deleted | 수정·삭제 성공 | `record_id` |
 | `my_bingo_card_click` | My Bingo Card Clicked | My 화면의 겨울 빙고 카드 클릭 (겨울 앱으로 전체 로드, sendBeacon) | `filled_count`(판을 열기 전이면 0), `has_test_result` |
+| `winter_banner_click` | Winter Banner Clicked | 탐색 화면의 겨울 이벤트 배너 클릭 (겨울 앱으로 전체 로드, sendBeacon) | `state`(test_before/test_done/bingo_progress/bingo_complete/entered. 비로그인은 항상 test_before) |
 | `feed_view` | Feed Viewed | 기록 상세 진입 | `record_id`, `spot_id` |
 | ~~`feed_tab_change`~~ | Feed Tab Changed | **2026-12 폐기** — 피드 v8(SCR-023)에서 상단 탭(전체·관심 식물·팔로잉)이 없어졌다. 이전 데이터 조회용으로만 남긴다 | `tab` |
 | `feed_photo_swipe` | Feed Photos Swiped | 기록 사진을 넘김. 기록(카드)당 처음 1회만 | `record_id`, `photo_count`, `surface`(feed_list/feed_detail) |

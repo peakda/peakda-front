@@ -17,9 +17,9 @@ import {
 // --font-pretendard 도 거기서 정의한다.
 
 // GA4 측정 ID. 페이지 HTML 에 공개되는 값이라 비밀이 아니다.
-// 로컬·프리뷰 접속이 통계에 섞이지 않도록 Vercel 운영(Production) 배포에서만 태그를 넣는다.
+// 로컬·프리뷰 접속이 통계에 섞이지 않도록 운영 이미지(Dockerfile 의 NEXT_PUBLIC_APP_ENV)에서만 태그를 넣는다.
 const GA_MEASUREMENT_ID = 'G-S4E3S38N32'
-const isProductionDeploy = process.env.VERCEL_ENV === 'production'
+const isProductionDeploy = process.env.NEXT_PUBLIC_APP_ENV === 'production'
 
 // canonical 은 여기서 정하지 않는다 — 전역에 두면 모든 페이지가 루트를 canonical 로 가리킨다. 페이지별로 둔다.
 // 기본 공유 이미지는 모든 페이지가 같은 영구 URL 을 쓰도록 명시한다.

@@ -207,7 +207,7 @@ cd android; .\gradlew.bat bundleRelease
 
 | 변경 | 재빌드 |
 | --- | --- |
-| 화면·기능·React 코드 | 불필요 — Vercel 배포만 |
+| 화면·기능·React 코드 | 불필요 — 웹 배포만 |
 | 아이콘, 스플래시, 권한, `capacitor.config.ts`, 플러그인, `google-services.json`, versionCode | 필요 |
 
 **versionCode 1 은 첫 업로드용이다. 프로덕션에 이미 올라갔으므로 다음 빌드는 반드시 `ANDROID_VERSION_CODE=2` 이상이어야 한다** (같거나 낮으면 Play 가 업로드를 거부한다). 실제로 올라간 versionCode 는 Play Console 에서 확인할 것.

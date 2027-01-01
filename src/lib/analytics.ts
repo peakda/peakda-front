@@ -2,6 +2,7 @@ import { Capacitor } from '@capacitor/core'
 import type { AutocaptureConfig, OverridedMixpanel } from 'mixpanel-browser'
 import { hasAuthMarker } from '@/lib/auth/session'
 import { readStorage, removeStorage, writeStorage } from '@/lib/utils/storage'
+import type { WinterBannerState } from '@/lib/utils/winterBingo'
 
 export type SearchTrigger = 'typed' | 'hot' | 'recent'
 export type FilterSurface = 'map' | 'explore'
@@ -244,6 +245,8 @@ interface AnalyticsEvents {
   dogam_plant_notify_click: { plant: string }
   // My 화면의 겨울 빙고 카드. filled_count 는 판을 열기 전이면 0
   my_bingo_card_click: { filled_count: number; has_test_result: boolean }
+  // 탐색 화면의 겨울 이벤트 배너(PRM-E03). state 는 눌렀을 때 보이던 배너의 상태
+  winter_banner_click: { state: WinterBannerState }
   // 앱을 백그라운드에서 다시 연 것. 새로 켠 경우는 페이지뷰가 잡으므로 보내지 않는다.
   app_open: Record<string, never>
   // 실사용자 성능(Core Web Vitals). metric_value 는 ms 단위, CLS 만 1000배 한 정수다(GA value 는 정수 집계).
@@ -363,11 +366,12 @@ const MIXPANEL_EVENT_NAMES: Record<keyof AnalyticsEvents, string | null> = {
   dogam_plant_feed_click: 'Dogam Plant Feed Clicked',
   dogam_plant_notify_click: 'Dogam Plant Notify Clicked',
   my_bingo_card_click: 'My Bingo Card Clicked',
+  winter_banner_click: 'Winter Banner Clicked',
   app_open: 'App Opened',
   web_vitals: null,
 }
 
-// Vercel 에서 Production 환경에만 등록한다 — 로컬·프리뷰는 토큰이 없어 아무것도 보내지 않는다.
+// GitHub 배포 환경(oci-production)의 변수로만 넣는다 — 로컬·프리뷰는 토큰이 없어 아무것도 보내지 않는다.
 // 토큰은 페이지에 공개되는 값이라 비밀이 아니다.
 const MIXPANEL_TOKEN = process.env.NEXT_PUBLIC_MIXPANEL_TOKEN
 
@@ -375,7 +379,7 @@ const MIXPANEL_TOKEN = process.env.NEXT_PUBLIC_MIXPANEL_TOKEN
 // - 입력·스크롤·제출은 무료 한도만 쓰고, 버튼 문구는 닉네임·기록 본문이 섞일 수 있어 받지 않는다.
 //   버튼은 aria-label 로 구분한다(기본 수집 속성) — 아이콘만 있는 버튼에는 aria-label 을 붙일 것.
 // - 원래 반응이 없는 영역(지도·사진 캐러셀·바텀시트 손잡이)은 'mp-no-track' 클래스로 뺀다. 조상에 붙어도 막힌다.
-// - 성수기에 한도가 위험하면 Vercel 에서 NEXT_PUBLIC_MIXPANEL_AUTOCAPTURE=off 로 끈다(재배포 필요).
+// - 성수기에 한도가 위험하면 GitHub 배포 환경(oci-production) 변수에 NEXT_PUBLIC_MIXPANEL_AUTOCAPTURE=off 로 끈다(재배포 필요).
 const AUTOCAPTURE_CONFIG: AutocaptureConfig | false =
   process.env.NEXT_PUBLIC_MIXPANEL_AUTOCAPTURE === 'off'
     ? false

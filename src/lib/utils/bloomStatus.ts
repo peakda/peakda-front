@@ -1,4 +1,4 @@
-import type { BloomStatus } from '@/api/facades/generated/peakdaApi.schemas'
+import type { BloomSlotCategory, BloomStatus } from '@/api/facades/generated/peakdaApi.schemas'
 import type { CardBadgeVariant } from '@/components/ui/card/CardBadge'
 
 /**
@@ -23,6 +23,17 @@ const LABEL: Record<BloomStageStatus, string> = {
   ENDED: '끝났어요',
 }
 
+// 단풍·억새는 꽃이 아니라 '개화 전'이 어색해 표기를 따로 쓴다(QA 확정 문구 2026-12-30).
+const BEFORE_SEASON_LABEL: Partial<Record<BloomSlotCategory, string>> = {
+  MAPLE: '물들기 전',
+  SILVERGRASS: '피기 전',
+}
+
+// 개화 전 표기. 배지·배너·지도·검색 설명문이 모두 이 값을 쓴다.
+export function beforeSeasonLabel(category?: BloomSlotCategory | null): string {
+  return (category && BEFORE_SEASON_LABEL[category]) || LABEL.BEFORE_SEASON
+}
+
 // 개화 전은 전용 색이 없다 — CardBadge 의 회색 secondary 를 그대로 쓴다.
 const VARIANT: Record<BloomStageStatus, CardBadgeVariant> = {
   BEFORE_SEASON: 'secondary',
@@ -33,10 +44,17 @@ const VARIANT: Record<BloomStageStatus, CardBadgeVariant> = {
 }
 
 // 개화 상태 → SpotCard 배지 props. 상태 정보가 없으면 빈 라벨(배지 미표시)로 내려간다.
-export function toStatusBadge(status?: BloomStageStatus | null): {
+// category 를 모르는 응답(카드뉴스)은 꽃 표기('개화 전')를 쓴다.
+export function toStatusBadge(
+  status?: BloomStageStatus | null,
+  category?: BloomSlotCategory | null
+): {
   status: string
   statusVariant?: CardBadgeVariant
 } {
   if (!status) return { status: '' }
-  return { status: LABEL[status], statusVariant: VARIANT[status] }
+  return {
+    status: status === 'BEFORE_SEASON' ? beforeSeasonLabel(category) : LABEL[status],
+    statusVariant: VARIANT[status],
+  }
 }

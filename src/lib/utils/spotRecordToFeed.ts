@@ -53,7 +53,7 @@ function formatTimeAgo(iso: string): string {
 type SummaryWithPhotos = SpotRecordSummaryResponse & { photos?: PhotoEntry[] }
 
 // SpotRecordSummaryResponse → FeedCard props
-// 꽃 태그는 식물 이름으로 필터 드로어의 꽃 사진을 찾고, 못 찾으면 기본 이모지(🌸)를 쓴다.
+// 꽃 태그는 식물 이름으로 피드 꽃 필터의 꽃 사진을 찾고, 못 찾으면 기본 이모지(🌸)를 쓴다.
 // photos 가 오면 전부, 아니면 대표 사진 한 장, 그것도 없으면 placeholder 를 쓴다.
 export function toFeedCardProps(
   record: SummaryWithPhotos | FeedRecordSummaryResponse,

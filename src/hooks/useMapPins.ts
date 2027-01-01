@@ -1,11 +1,11 @@
 import { createPinLayer } from '@/lib/kakao/pinLayer'
-import { zoomToCluster } from '@/lib/kakao/zoomToCluster'
+import { handlePinTap, registerPin } from '@/lib/kakao/pinTap'
 import { useCallback, useEffect, useRef } from 'react'
+import type { NearbyPin } from '@/lib/utils/nearbyPins'
 import { createClusterHTML, createPinHTML } from '@/components/Map/overlayHtml'
 import { advanceFrame } from '@/lib/utils/frameTask'
 import {
   CLUSTER_MIN_LEVEL,
-  canSplitByZoom,
   createMapClusterQuery,
   containsMapBounds,
   isInsideMapBounds,
@@ -63,8 +63,8 @@ export function useMapCluster(
   map: kakao.maps.Map | null,
   spots: MapSpot[],
   onPinClick?: (spot: MapSpot) => void,
-  // 확대로는 갈라지지 않는 클러스터를 탭했을 때(구성원 목록을 바텀시트로 연다).
-  onClusterClick?: (spots: MapSpot[]) => void,
+  // 확대로는 갈라지지 않는 자리를 탭했을 때(겹친 핀 목록을 바텀시트로 연다). 트리·일출 핀도 섞여 온다.
+  onOverlapClick?: (pins: NearbyPin[]) => void,
   onRendered?: () => void
 ) {
   // 화면에 떠 있는 오버레이를 key 로 들고 있다가, 다시 그릴 때 내용이 같은 것은 그대로 둔다.
@@ -77,12 +77,12 @@ export function useMapCluster(
   const spotsRef = useRef(spots)
   const scheduleRef = useRef<(() => void) | null>(null)
   const onPinClickRef = useRef(onPinClick)
-  const onClusterClickRef = useRef(onClusterClick)
+  const onOverlapClickRef = useRef(onOverlapClick)
   const onRenderedRef = useRef(onRendered)
 
   useEffect(() => {
     onPinClickRef.current = onPinClick
-    onClusterClickRef.current = onClusterClick
+    onOverlapClickRef.current = onOverlapClick
     onRenderedRef.current = onRendered
   })
 
@@ -129,25 +129,25 @@ export function useMapCluster(
         content: container,
       }
 
-      const activate =
-        members.length >= 2
-          ? () => {
-              // 더 확대할 수 있으면 확대만 한다(구성원이 벌어지면 다음 렌더에서 자동으로 갈라진다).
-              if (canSplitByZoom(entry.spots, map.getLevel())) {
-                zoomToCluster(map, entry.spots, { lat, lng })
-                return
-              }
-              // 최대 줌인데도 안 갈라지는 클러스터는 목록으로 보여 준다.
-              onClusterClickRef.current?.(entry.spots)
-            }
-          : () => onPinClickRef.current?.(entry.spots[0])
+      registerPin(container, () => entry.spots)
+      const activate = (event: Event) =>
+        handlePinTap(
+          map,
+          container,
+          event,
+          { lat, lng },
+          {
+            onSingle: () => onPinClickRef.current?.(entry.spots[0]),
+            onOverlap: (pins) => onOverlapClickRef.current?.(pins),
+          }
+        )
 
       if (members.length < 2) container.style.cursor = 'pointer'
       container.addEventListener('click', activate)
       container.addEventListener('keydown', (e) => {
         if (e.key !== 'Enter' && e.key !== ' ') return
         e.preventDefault() // Space 가 페이지를 스크롤하지 않게
-        activate()
+        activate(e)
       })
 
       entries.set(key, entry)

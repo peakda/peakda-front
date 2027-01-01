@@ -53,7 +53,7 @@ export function toMaxStage(statuses: BloomStageStatus[]): Stage {
   }, 'Before')
 }
 
-// 苑?移댄뀒怨좊━ ??? ?꾩씠肄?(PINK_MUHLY/SILVERGRASS ???꾩슜 ?먯뀑???놁뼱 ?꾩떆 fallback)
+// 꽃 카테고리 → 지도 핀·꽃 필터·꽃 태그 아이콘
 export const CATEGORY_ICON: Record<BloomSlotCategory, string> = {
   PLUM: '/flowers/plum.webp',
   FORSYTHIA: '/flowers/forsythia.webp',
@@ -66,7 +66,7 @@ export const CATEGORY_ICON: Record<BloomSlotCategory, string> = {
   SUNFLOWER: '/flowers/sunflower.webp',
   COSMOS: '/flowers/cosmos.webp',
   CHRYSANTHEMUM: '/flowers/Chrysanthemum.webp',
-  PINK_MUHLY: '/flowers/cosmos.webp',
+  PINK_MUHLY: '/flowers/pink-muhly.webp',
   SILVERGRASS: '/flowers/SilverGrass.webp',
   MAPLE: '/flowers/maple.webp',
   CAMELLIA: '/flowers/camellia.webp',
