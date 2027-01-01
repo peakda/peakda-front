@@ -4,7 +4,7 @@
 
 ## 결정과 이유
 
-- **API 직접 호출 (Route Handler 프록시 아님)**: 프런트(Vercel)와 백엔드(AWS)가 다른 도메인이라 크로스사이트 쿠키(`SameSite=None; Secure`)로 인증을 주고받는다. `src/api/mutator/index.ts`는 그래서 `NEXT_PUBLIC_API_URL`로 브라우저/서버에서 백엔드를 직접 호출한다.
+- **API 직접 호출 (Route Handler 프록시 아님)**: 프런트와 백엔드(AWS)가 다른 도메인이라 크로스사이트 쿠키(`SameSite=None; Secure`)로 인증을 주고받는다. `src/api/mutator/index.ts`는 그래서 `NEXT_PUBLIC_API_URL`로 브라우저/서버에서 백엔드를 직접 호출한다.
   - `CLAUDE.md`의 API 호출 규칙은 이 방식(직접 호출)을 기준으로 맞춰져 있다 (2026-07-19 업데이트). `/app/api/` Route Handler는 현재 하나도 없다 — 유일하게 있던 uploadthing 라우트는 호출부가 없어 2026-08-08 제거했다. 이미지 업로드도 백엔드 API로 처리한다.
 - **next/image 최적화는 꺼져 있다 (`images.unoptimized: true`, 2026-09-22 `e8b403e`)** — 서버가 용도별 크기를 직접 준다.
   - 경위: 백엔드 사진·프로필 URL 이 presigned(응답마다 `X-Amz-Signature` 가 바뀜)라 Vercel 이미지 캐시가 한 번도 맞지 않았고, Pro 월 5,000건을 넘겨 **`OPTIMIZED_IMAGE_REQUEST_PAYMENT_REQUIRED`(HTTP 402)로 이미지가 깨졌다**(2026-09-20). 처음엔 AVIF 만 빼고 버텼다 — 끄면 원본이 그대로 내려가기 때문이다.
@@ -78,7 +78,7 @@
   - `/users`는 백엔드 조회 API가 아직 인증을 요구해서 막혀 있다. 공개되면 `PROTECTED_PATHS`에서 빼면 된다.
 - **`loading.tsx` 스켈레톤은 ISR 캐시 미스일 때만 보인다** (2026-10-01 PR #109): `feed`·`feed/[id]`·`spot/[id]`·`explore` 서버 페이지는 `revalidate`로 캐시돼 대부분 즉시 응답한다. 그리고 `loading.tsx`는 **하위 라우트에도 상속**되므로 모양이 다른 하위 화면(`explore/spots`·`explore/festivals`·`explore/stories`·`explore/stories/[id]`·`explore/weekly`·`explore/weekly/archive`·`spot/[id]/feed`)에는 각자 `loading.tsx`를 둬서 덮어썼다. 상위 화면 UI를 바꾸면 스켈레톤도 함께 맞출 것.
 - **`/explore/spots`는 미들웨어 rewrite 로 ISR 을 탄다 — 페이지에서 `searchParams`를 읽지 말 것** (2026-10-08): 공개 주소·canonical·sitemap 은 `/explore/spots?section=NEXT_WEEK` 같은 쿼리 주소인데, 페이지가 쿼리를 읽으면 매 요청 서버 렌더링(`no-store`, `X-Vercel-Cache: MISS`, 응답 0.15~0.9초)이 된다. 그래서 `middleware.ts`가 섹션 경로 `/explore/spots/[section]`(`generateStaticParams` + 5분 ISR)으로 rewrite 한다. 섹션이 늘면 `toExploreSection`·`SECTION_METADATA`·sitemap 을 함께 본다.
-- **미들웨어 `matcher`를 전체 경로로 넓히지 말 것 — 조건까지 `matcher`에 적는다** (2026-12-31 이슈 #252): 미들웨어는 통과(`next()`)만 해도 Vercel Fluid Active CPU 를 쓴다. 전체 경로에서 돌던 때 이 프로젝트 CPU 의 56%(30일 3시간 14분 중 1시간 48분)가 미들웨어였고, Hobby 한도(팀 합계 30일 4시간)를 넘어 운영이 402 로 멈췄다. 보호 경로를 바꾸면 `PROTECTED_PATHS`와 `matcher`를 함께 고친다(`middleware.test.ts`가 어긋남을 잡는다).
+- **미들웨어 `matcher`를 전체 경로로 넓히지 말 것 — 조건까지 `matcher`에 적는다** (2026-12-31 이슈 #252): 미들웨어는 통과(`next()`)만 해도 서버 CPU 를 쓴다. 아래 수치는 Vercel 을 쓰던 때의 것이고, 이 일로 OCI 서버로 옮겼다. 전체 경로에서 돌던 때 이 프로젝트 CPU 의 56%(30일 3시간 14분 중 1시간 48분)가 미들웨어였고, Hobby 한도(팀 합계 30일 4시간)를 넘어 운영이 402 로 멈췄다. 보호 경로를 바꾸면 `PROTECTED_PATHS`와 `matcher`를 함께 고친다(`middleware.test.ts`가 어긋남을 잡는다).
 - **탐색 화면에서 주소 쿼리는 `useLocationSearch`로 읽는다 — `useSearchParams`나 페이지의 `searchParams`로 되돌리지 말 것** (2026-12-29): 정적(ISR) 페이지에서 `useSearchParams`는 Suspense 경계 안의 서버 HTML 을 통째로 버리고 다시 그린다(축제 목록에서 서버가 그린 카드 114개가 전부 버려졌다). 페이지가 `searchParams`를 읽으면 매 요청 서버 렌더링이 된다(이야기 상세의 `?from=`). 이 훅은 하이드레이션 첫 렌더에서 빈 값이므로, 분석 이벤트는 보내는 순간 `window.location`에서 직접 읽는다. `/explore/weekly/archive`는 아직 `searchParams`를 읽는다.
 - **서버 HTML 에 담기는 '오늘 기준' 문구는 `useHydrationSafeNow(renderedAt)`로 계산한다** (2026-12-30): ISR HTML 은 자정이 지나도 첫 방문자에게 전날 것이 나간다. 축제 배지(`D-n`)·기간 칩을 렌더 시점의 오늘로 계산하면 서버 HTML 과 어긋나, 브라우저 날짜를 하루 뒤로 돌린 재현에서 축제 카드 113개가 전부 버려지고 React #418 이 났다. 페이지가 `Date.now()`를 `renderedAt`으로 넘기고, 하이드레이션 뒤 지금 시각으로 바뀐다. 축제·명소 상세(`/festivals/[id]`)의 상태 칩과 타이밍 날짜 범위도 같다.
 - **릴스형 피드의 다음 페이지는 2화면 앞서 부른다** (2026-12-29): 카드 1장이 화면 높이라 `useInfiniteScroll` 기본 여백(400px)으로는 마지막 카드에 닿아서야 요청이 나갔다. `FeedClient`가 `rootMargin` 200%를 넘긴다.
@@ -89,7 +89,7 @@
 - **낙관적 업데이트는 `onMutate` 가 아니라 로컬 상태·캐시를 먼저 바꾸고 `onError`에서 되돌리는 방식이다**: `HeartBtn`·`BellBtn`·`FollowButton`·찜 시트·`ReactionBar`(`applyReactionToggle`)·스팟 상세(`setFavoriteCache`). `onMutate`로 검색하면 하나도 안 나오지만 낙관적 업데이트가 없는 게 아니다. 새 토글 버튼도 같은 방식으로 맞추고, 실패 시 `toast.error`를 띄운다.
 - **이모지 반응은 피드·스팟 기록 모두 v2 형식(`ReactionOverviewResponse`)이다** (2026-11-23): 백엔드 #185 로 스팟 기록 응답(스팟 상세 `recordPreview`, `/api/spots/records`, `/api/spots/records/{id}`)의 `reactions` 도 v2 가 됐고, generate:api 로 타입이 확정돼 스팟 기록 화면을 ❤️·😀 로 제한하던 legacy 분기(`isLegacyReactions`·`toReactionOverview`·`REACTIONS`·반응 시트 `scope`)를 지웠다. 생성 타입에 남은 `ReactionSummary`(counts/myReactions)는 v1 피드(`/api/feed`, `LegacyFeed*`) 응답용인데, 앱은 v1 피드 조회를 쓰지 않는다. 피커는 피부톤 변형을 뺀 1,914종이다 — 전부 넣으면 사람 탭만 2,418개라 가상 스크롤이 필요하다. Twemoji 는 `jdecked/twemoji`(원본 `twitter/twemoji`는 14.0.2 에서 멈춰 Emoji 15 이후가 없음)를 쓴다.
 - **분석은 GA4 + Mixpanel 을 같은 `track()`으로 보낸다** (2026-10-03): GA4 는 유입·SEO, Mixpanel 은 퍼널·리텐션용. 이벤트 사전은 [docs/ANALYTICS_EVENTS.md](docs/ANALYTICS_EVENTS.md).
-  - **Mixpanel 토큰은 Vercel Production 에만 둔다** — 로컬·프리뷰 데이터가 섞이지 않게 하려는 것이고, 토큰이 없으면 아무것도 보내지 않는다. 그래서 운영 배포 전에는 단위 테스트로만 검증하고, 실제 전송은 운영의 Mixpanel Live View 로 확인한다.
+  - **Mixpanel 토큰은 GitHub 배포 환경(`oci-production`)의 변수에만 둔다** — 로컬·프리뷰 데이터가 섞이지 않게 하려는 것이고, 토큰이 없으면 아무것도 보내지 않는다. 그래서 운영 배포 전에는 단위 테스트로만 검증하고, 실제 전송은 운영의 Mixpanel Live View 로 확인한다.
   - **토큰 등록 = 수집 시작이다.** Mixpanel(미국 저장)은 국외 이전이라 개인정보처리방침·Google Play 데이터 보안 양식이 먼저 갱신돼야 한다. 코드를 머지해도 토큰 전에는 수집되지 않는다.
   - **Mixpanel 무료 플랜이라 커스텀 이벤트·코호트 저장이 없다** (2026-10-05 확인) — 그래서 Activation 은 `Activation Action`을 코드에서 함께 보내고, 회원/비회원은 리포트 필터로 나눈다. 저장 리포트는 계정당 5개. 자세한 건 이벤트 사전의 "무료 플랜 제한".
   - 로그아웃 이벤트처럼 "이 회원의 마지막 행동"은 `clearAuthMarker()` **전에** 보내야 한다. 마커가 지워지는 순간 `AnalyticsManager`가 `reset()`해 이후 이벤트는 새 익명 사용자로 간다.
@@ -99,7 +99,7 @@
   - **Mixpanel 초기화와 다른 화면 prefetch 도 페이지 `load` 뒤로 미룬다** (2026-10-07): Slow 4G(1.6Mbps) 실측에서 `/map` LCP 는 요청 순서가 아니라 LCP 전까지 받는 총량(약 1.8MB, 그중 HD 지도 타일 1.1MB)으로 정해졌다 — 카카오 엔진 요청을 0.9초 앞당겨도 LCP 는 그대로였다. 하이드레이션 직후 받던 Mixpanel 청크(37KB)와 내비·검색바 `<Link>`의 화면 진입 prefetch(RSC + 각 화면 JS, 약 110KB)를 빼자 LCP 가 약 0.8초 줄었다. 그래서 `useIsPageLoaded`로 load 뒤에 `initMixpanel`을 부르고, `Nav`·`SearchBar`의 `<Link prefetch>`는 load 전엔 `false`, 뒤엔 `'auto'`다.
     - 대가: load 전에 떠난 방문은 Mixpanel 에도 남지 않고(GA 본체와 같음), load 전에 누른 탭은 prefetch 없이 이동한다.
     - 일반 해상도 타일(`kakao.maps.disableHD()`, 타일 총량 1.1MB → 0.45MB)은 LCP 를 3초 넘게 더 줄이지만 고해상도 폰에서 지명·도로가 흐려져 쓰지 않았다. 실사용 LCP(GA4 `web_vitals`)를 보고 다시 판단한다.
-- **랜딩 페이지(`/landing`)는 같은 레포·같은 Vercel 프로젝트에 두고 `landing.peakda.com`으로 연결한다** (2026-10-08): 디자인 토큰·폰트를 공유하려고 별도 레포로 빼지 않았다. `middleware.ts`가 `landing.` 호스트의 `/`만 `/landing`으로 rewrite 하고, canonical 은 `LANDING_URL`(`constants/site.ts`)로 고정한다.
+- **랜딩 페이지(`/landing`)는 같은 레포·같은 서버에 두고 `landing.peakda.com`으로 연결한다** (2026-10-08): 디자인 토큰·폰트를 공유하려고 별도 레포로 빼지 않았다. `middleware.ts`가 `landing.` 호스트의 `/`만 `/landing`으로 rewrite 하고, canonical 은 `LANDING_URL`(`constants/site.ts`)로 고정한다.
   - 호스트는 **`Host` 헤더**로 판별한다 — `next dev`에서는 `request.nextUrl.hostname`이 Host 와 무관하게 `localhost`로 나와 rewrite 가 안 된다. 로컬 확인은 `http://landing.localhost:3000`.
   - 앱 화면은 루트 레이아웃이 430px 틀(`max-w-107.5 overflow-hidden`)로 감싸는데, 랜딩은 반응형이라 `data-landing` 이 있는 페이지에서만 `has-[[data-landing]]:` 로 틀과 overflow 를 푼다(overflow-hidden 이 남으면 sticky 헤더가 안 붙는다).
   - (2026-11-03) Figma `랜딩 · 계절의 절정 / Visual story`(Web 1440·Tablet 834·Mobile 390)로 다시 만들었다. 이전 슬라이드 캐러셀(`phone-*.webp`)은 지웠다.
@@ -113,7 +113,7 @@
   - **두 경로로 가는 링크는 `<Link>`·`router` 대신 일반 `<a>`·`window.location` 을 쓴다** — 라우터로 가면 이벤트 앱의 파일을 이 앱의 `/_next` 에서 찾다 404 가 난 뒤에야 전체 로드로 복구된다. 로그인 콜백도 돌아갈 곳이 이 경로면 전체 로드한다(`isEventAppPath`, `src/lib/auth/session.ts`).
   - 겨울 앱이 연결된 배포인지는 화면에서 `isWinterConnected()`(`src/lib/winterApp.ts`)로 본다. `next.config.ts` 가 `WINTER_APP_URL` 이 비었는지만 `NEXT_PUBLIC_WINTER_CONNECTED` 로 넘기므로 따로 등록하지 않는다.
   - 기록 화면의 식물·개화 상태는 명소의 `bloomInput`(`toBloomInput`, `src/lib/utils/bloomInput.ts`)을 따른다. REQUIRED 필수, OPTIONAL 선택(눈·트리·일출이면서 꽃·단풍 명소), NONE 입력 없음.
-  - `vercel.json`의 `x-vercel-enable-rewrite-caching: 0` 을 빼지 말 것 — 이벤트 앱의 HTML 은 `s-maxage=31536000` 으로 내려와, Vercel 이 외부 rewrite 응답을 캐시하면 이벤트 앱을 다시 배포해도 옛 화면이 남는다.
+  - 서버 앞에 공유 캐시(CDN)를 두게 되면 `/sunrise`·`/winter` 응답은 캐시에서 뺄 것 — 이벤트 앱의 HTML 은 `s-maxage=31536000` 으로 내려와, 캐시되면 이벤트 앱을 다시 배포해도 옛 화면이 남는다. Vercel 을 쓰던 때는 `vercel.json` 헤더로 막았고, 지금(Caddy)은 공유 캐시가 없다.
 - **피드 v8·계절 도감(SCR-023·024)은 Figma Hand-off 명세가 기준이다** (2026-12): 기획 답변과 남은 확인은 [docs/FEED_V8_DOGAM_PLANNING_REVIEW.md](docs/FEED_V8_DOGAM_PLANNING_REVIEW.md), 백엔드 요청 21~29번은 [docs/FEED_V8_DOGAM_BACKEND_REQUESTS.md](docs/FEED_V8_DOGAM_BACKEND_REQUESTS.md).
   - **기록 시트(SCR-023a)의 ⋯ 는 타인 꽃별 기록(SCR-024o)에서 열 때만 나온다.** 피드에서는 카드의 ⋯(SCR-023k)로 옮겼지만, 024o 는 카드가 없어 시트에서 빼면 신고할 곳이 사라진다.
   - **반응 남긴 사람 시트(SCR-023j)의 팔로우 취소 확인은 `useDrawerStore`를 쓰지 않고 시트 위에 따로 띄운다.** 스토어는 한 번에 시트 하나라, 스토어로 열면 목록 시트가 확인 시트로 바뀌어 돌아갈 곳이 없다.

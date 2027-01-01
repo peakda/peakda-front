@@ -1,7 +1,7 @@
 ## 프로젝트 컨텍스트
 
 - 서비스명: Peakda — 계절 여행 타이밍 안내 (벚꽃·단풍 등 20여 개 명소 실시간 개화 상태)
-- 패키지 매니저: pnpm · 배포: Vercel
+- 패키지 매니저: pnpm · 배포: OCI 서버(Docker, `main` 머지 시 `deploy.yml`)
 
 ## 자주 쓰는 명령어
 
@@ -57,7 +57,7 @@ pnpm validate:context  # context 문서 경로 검증 (CI에서도 실행)
 ## API 호출 규칙
 
 - 백엔드(AWS) API는 `src/api/mutator`의 `customInstance`를 통해 직접 호출한다.
-  Why: 프런트(Vercel)와 도메인이 달라 크로스사이트 쿠키로 인증을 주고받기 때문에 Route Handler 프록시를 거치지 않는다 ([ARCHITECTURE.md](ARCHITECTURE.md), [MEMORY.md](MEMORY.md) 참고)
+  Why: 프런트와 도메인이 달라 크로스사이트 쿠키로 인증을 주고받기 때문에 Route Handler 프록시를 거치지 않는다 ([ARCHITECTURE.md](ARCHITECTURE.md), [MEMORY.md](MEMORY.md) 참고)
 - `/app/api/` Route Handler는 현재 없다. 새로 만들 일이 생겨도 백엔드 프록시 용도로는 쓰지 않는다
 - TanStack Query로 캐싱. 전역 기본값은 `staleTime` 5분 + `retry`는 5xx·네트워크 오류만 1회(4xx는 재시도 안 함, `src/lib/utils/apiError.ts`의 `shouldRetryQuery`) (`src/app/_components/Providers.tsx`)
 - **즉시 반영돼야 하는 데이터는 전역 5분을 따르지 말고 쿼리별로 분리한다** — 알림 목록/읽지 않은 알림 뱃지, 팔로우·팔로워 수, 차단 목록처럼 다른 사용자의 행동으로 바뀌는 값은 해당 파사드에서 `staleTime: 0`을 명시할 것. 전역값을 그대로 두면 최대 5분간 과거 데이터가 보인다.

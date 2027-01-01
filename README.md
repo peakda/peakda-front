@@ -78,13 +78,13 @@ flowchart TD
 | 지도 | Kakao Maps SDK |
 | 앱 | Capacitor 8 (Android) · FCM 푸시 |
 | 테스트·품질 | Vitest · ESLint · Prettier · GitHub Actions |
-| 배포 | Vercel (웹) · Google Play (앱) |
+| 배포 | OCI 서버 · Docker (웹) · Google Play (앱) |
 
 ### 구조 한눈에
 
 ```mermaid
 flowchart LR
-  Browser["브라우저 / Android WebView"] --> Next["Next.js · Vercel<br/>www.peakda.com"]
+  Browser["브라우저 / Android WebView"] --> Next["Next.js · OCI<br/>www.peakda.com"]
   Next -->|"서버 렌더링(ISR)"| API[("백엔드 API · AWS<br/>api.peakda.com")]
   Browser -->|"customInstance (쿠키 / 앱은 Bearer)"| API
   Browser --> Kakao[("Kakao Maps")]
@@ -146,7 +146,7 @@ docs/              # 진행 현황·백엔드 요청서·설계 기록
 ## 개발 흐름
 
 - 브랜치를 만들어 작업하고 **`main` 으로 PR** 을 올립니다. `main` 은 보호돼 있어 PR 과 `ci` 체크 통과가 필요합니다.
-- PR 마다 GitHub Actions 가 `validate:context → lint → typecheck → test → build` 와 Android 빌드를 돌리고, Vercel 이 미리보기를 배포합니다.
+- PR 마다 GitHub Actions 가 `validate:context → lint → typecheck → test → build` 와 Android 빌드를 돌립니다. `main` 에 머지되면 `deploy.yml` 이 Docker 이미지를 만들어 OCI 서버에 배포합니다. PR 미리보기 배포는 없습니다.
 - PR 제목은 `[feat] 내용` 형식입니다 (`feat / fix / chore / refactor / style / docs`).
 
 ---

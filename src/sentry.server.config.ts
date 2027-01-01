@@ -10,8 +10,8 @@ Sentry.init({
   // 개발 중 에러로 쿼터를 쓰지 않도록 프로덕션 빌드에서만 보낸다
   enabled: process.env.NODE_ENV === 'production',
 
-  // Vercel 밖(로컬 pnpm build)에서는 SDK 기본값이 'production' 이라 운영 이슈와 섞인다
-  environment: process.env.NEXT_PUBLIC_VERCEL_ENV ?? 'local',
+  // 운영 이미지 밖(로컬 pnpm build)에서는 SDK 기본값이 'production' 이라 운영 이슈와 섞인다
+  environment: process.env.NEXT_PUBLIC_APP_ENV ?? 'local',
 
   // Turns off collection of data that could identify users. Adjust per category:
   // https://docs.sentry.io/platforms/javascript/configuration/options/#dataCollection

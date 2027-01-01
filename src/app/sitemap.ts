@@ -48,7 +48,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     url: `${SITE_URL}${path}`,
     changeFrequency: 'daily',
   }))
-  // API 주소가 없는 환경(Vercel Preview 등)에서 상대 URL 로 조회하면 에러를 잡아도 빌드 워커가 끝나지 않는다.
+  // API 주소가 없는 환경(환경변수 없는 로컬 빌드 등)에서 상대 URL 로 조회하면 에러를 잡아도 빌드 워커가 끝나지 않는다.
   if (!process.env.NEXT_PUBLIC_API_URL) return staticPages
 
   const [index, spotIds] = await Promise.all([getSitemapIndex(), getSpotIds()])
