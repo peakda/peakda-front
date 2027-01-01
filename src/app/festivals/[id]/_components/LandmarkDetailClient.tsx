@@ -13,8 +13,14 @@ import { useHydrationSafeNow } from '@/hooks/useHydrationSafeNow'
 import { cn } from '@/lib/utils/cn'
 import { buildMapUrl } from '@/lib/utils/spotCta'
 import { getFestivalStatusChip } from '@/lib/utils/festivalStatus'
-import { formatLandmarkDate, hasConfirmedLandmarkEnd, landmarkPeriod } from '@/lib/utils/landmark'
+import {
+  formatLandmarkDate,
+  hasConfirmedLandmarkEnd,
+  landmarkPeriod,
+  toTreePeriodCard,
+} from '@/lib/utils/landmark'
 import { track } from '@/lib/analytics'
+import { LandmarkSummaryCard } from '@/app/festivals/[id]/_components/LandmarkSummaryCard'
 import { LandmarkDateRule, LandmarkTiming } from '@/app/festivals/[id]/_components/LandmarkTiming'
 
 const PLACE_LABEL = { OUTDOOR: '야외', COMMERCIAL: '상업 시설', STORE: '매장' } as const
@@ -75,6 +81,7 @@ export function LandmarkDetailClient({ festival, renderedAt }: LandmarkDetailCli
     hasConfirmedLandmarkEnd(festival) && isTree && festival.endsOn
       ? getFestivalStatusChip(festival.startsOn, festival.endsOn, now)
       : null
+  const periodCard = isTree ? toTreePeriodCard(festival, now) : null
   const highlights = [...(editorial?.highlights ?? [])].sort((a, b) => a.sortOrder - b.sortOrder)
 
   useEffect(() => {
@@ -124,22 +131,39 @@ export function LandmarkDetailClient({ festival, renderedAt }: LandmarkDetailCli
           </p>
         </div>
       </div>
-      {hero && landmark?.photoCredit && (
-        <p className="text-text-tertiary px-4 pt-2 text-xs">{landmark.photoCredit}</p>
-      )}
-      {editorial?.hook && (
-        <p className="text-text-secondary px-4 py-5 text-sm leading-relaxed whitespace-pre-line">
-          {editorial.hook}
-        </p>
+      {/* 시각이나 전시 기간을 먼저 볼 수 있게 사진 바로 아래에 둔다 (SCR-025s). */}
+      {!isTree && <LandmarkTiming key={festivalId} festival={festival} renderedAt={renderedAt} />}
+      {periodCard && (
+        <LandmarkSection title="관람 안내">
+          <LandmarkSummaryCard
+            main={periodCard}
+            side={periodCard.status ? { label: '전시 상태', value: periodCard.status } : null}
+            note={periodCard.note}
+          />
+        </LandmarkSection>
       )}
 
-      <LandmarkSection title="관람 정보">
+      {(editorial?.hook || (hero && landmark?.photoCredit)) && (
+        <div className="border-border-primary flex flex-col gap-3 border-t px-4 py-5">
+          {editorial?.hook && (
+            <p className="text-text-secondary text-sm leading-relaxed whitespace-pre-line">
+              {editorial.hook}
+            </p>
+          )}
+          {hero && landmark?.photoCredit && (
+            <p className="text-text-tertiary text-xs">{landmark.photoCredit}</p>
+          )}
+        </div>
+      )}
+
+      <LandmarkSection title="핵심 정보">
         <dl className="flex flex-col gap-3">
+          {/* 전시 기간은 위 카드에 있어 덧붙인 안내만 적는다. */}
           {isTree && (
             <DetailRow
               label="전시 기간"
-              value={landmarkPeriod(festival)}
-              note={editorial?.periodNote}
+              value={periodCard ? editorial?.periodNote : landmarkPeriod(festival)}
+              note={periodCard ? null : editorial?.periodNote}
             />
           )}
           <DetailRow label="관람 지점" value={festival.venue} note={editorial?.placeNote} />
@@ -187,7 +211,7 @@ export function LandmarkDetailClient({ festival, renderedAt }: LandmarkDetailCli
         </dl>
       </LandmarkSection>
 
-      <LandmarkTiming key={festivalId} festival={festival} renderedAt={renderedAt} />
+      {isTree && <LandmarkTiming key={festivalId} festival={festival} renderedAt={renderedAt} />}
 
       {!!landmark?.checks.length && (
         <LandmarkSection title="방문 전 확인">
