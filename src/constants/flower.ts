@@ -49,6 +49,20 @@ export const FLOWER_CATEGORIES: FlowerCategoryMeta[] = [
   define('CAMELLIA', '동백꽃', '11-3월', 'WINTER'),
 ]
 
+/** 꽃이 아니라 홍보 핀(iconKey)으로 내려오는 겨울 명소 */
+export type LandmarkKey = 'TREE' | 'SUNRISE'
+
+// 지도 필터 '겨울 명소' (SCR-011c). 시즌이 끝나 핀이 내려오지 않는 항목은 드로어가 숨긴다.
+export const WINTER_LANDMARKS: {
+  value: LandmarkKey
+  label: string
+  months: string
+  image: string
+}[] = [
+  { value: 'TREE', label: '트리', months: '11-1월', image: '/flowers/christmas-tree.webp' },
+  { value: 'SUNRISE', label: '일출', months: '12-1월', image: '/flowers/sunrise.webp' },
+]
+
 export interface FeedFlowerMeta {
   value: CollectionFlowerResponseFlower
   label: string

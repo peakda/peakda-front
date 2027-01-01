@@ -4,6 +4,7 @@ import { useLazyMapLoad } from '@/hooks/useLazyMapLoad'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { VisibleSpotsSync } from '@/components/Map/VisibleSpotsSync'
+import { MapEmptyNotice } from '@/components/Map/MapEmptyNotice'
 import { MapSkeleton } from '@/components/Map/MapSkeleton'
 import { MapHeader } from '@/components/Map/MapHeader'
 import { MapLocationBtn } from '@/components/Map/MapLocationBtn'
@@ -18,7 +19,11 @@ import { useSpotPreviewDrawer } from '@/hooks/useSpotPreviewDrawer'
 import { scheduleClusterWarmup } from '@/lib/utils/mapCluster'
 import { useDrawerStore } from '@/stores/useDrawerStore'
 import { hasActiveFilter, useFilterStore, type PinTypeFilter } from '@/stores/useFilterStore'
-import { cachedFilterMapSpots } from '@/lib/utils/mapFilter'
+import {
+  cachedFilterMapSpots,
+  filterPromotionalPins,
+  selectedLandmarkPins,
+} from '@/lib/utils/mapFilter'
 import { timingToStatuses } from '@/lib/utils/timing'
 import { useBloomMap } from '@/api/facades/seasonal-bloom'
 import { useHomeSuggestion } from '@/api/facades/home'
@@ -167,9 +172,31 @@ export const MapContainer = () => {
         pinType,
         statuses,
         categories: applied.categories,
+        landmarks: applied.landmarks,
       }),
-    [allSpots, pinType, statuses, applied.categories]
+    [allSpots, pinType, statuses, applied.categories, applied.landmarks]
   )
+
+  const allPromotionalPins = bloomData?.promotionalPins
+  const promotionalPins = useMemo(
+    () =>
+      allPromotionalPins &&
+      filterPromotionalPins(allPromotionalPins, {
+        pinType,
+        categories: applied.categories,
+        landmarks: applied.landmarks,
+      }),
+    [allPromotionalPins, pinType, applied.categories, applied.landmarks]
+  )
+
+  // 필터 결과 전체(화면 밖 포함). 겨울 명소를 골랐을 때만 그 핀도 결과에 든다.
+  const results = useMemo(() => {
+    const landmarks = selectedLandmarkPins(allPromotionalPins ?? [], {
+      pinType,
+      landmarks: applied.landmarks,
+    })
+    return landmarks.length > 0 ? [...spots, ...landmarks] : spots
+  }, [spots, allPromotionalPins, pinType, applied.landmarks])
 
   // 시즌 추천어(홈 검색바 보조 카피). 절정 데이터 없으면(available=false) 기본 문구로 폴백.
   const { data: suggestion } = useHomeSuggestion()
@@ -190,7 +217,7 @@ export const MapContainer = () => {
     handleClusterClick,
     bloomData && !isPlaceholderData && !arePinsRendered ? () => setArePinsRendered(true) : undefined
   )
-  usePromotionalPins(mapInstance, bloomData?.promotionalPins)
+  usePromotionalPins(mapInstance, promotionalPins)
 
   // 현재 조건의 조회 결과가 도착했을 때 한 번만 찾는다. 이전 조건의 결과(placeholder)로
   // 판정하면 핀이 있는데도 못 찾고 끝난다.
@@ -399,6 +426,8 @@ export const MapContainer = () => {
     }
   }, [isSdkReady, isInitialLocationSettled])
 
+  const isStale = isPending || isPlaceholderData || isRegionMovePending
+
   return (
     <div className="relative h-dvh w-full contain-strict">
       <div
@@ -436,6 +465,13 @@ export const MapContainer = () => {
         hasActiveFilter={hasActiveFilter(applied)}
       />
       <MapLocationBtn onLocate={handleLocate} />
+      <MapEmptyNotice
+        map={mapInstance}
+        results={results}
+        applied={applied}
+        pinType={pinType}
+        isStale={isStale}
+      />
       <Nav activeTab="map" mapLinkEvents={mapLinkEvents} />
       {/* 드로어 코드(~30KB)를 SDK 준비 직후 받으면 첫 타일과 대역폭·메인 스레드를 다툰다.
           첫 타일이 그려진 뒤 받는다. 그 전에 핀·필터를 눌러도 상태는 스토어에 있어 마운트되면 열린다. */}
@@ -444,7 +480,8 @@ export const MapContainer = () => {
         map={mapInstance}
         spots={spots}
         allSpots={allSpots}
-        isStale={isPending || isPlaceholderData || isRegionMovePending}
+        promotionalPins={allPromotionalPins}
+        isStale={isStale}
         applied={applied}
       />
     </div>

@@ -60,7 +60,7 @@ PM 공유용 전체 설계(퍼널·대시보드·예정 이벤트 포함): https
 | `map_promo_pin_click` | Promo Pin Clicked | 지도 홍보 핀(북항 상어, 트리 명소 등) 클릭. 링크를 열기(트리는 축제 상세로 이동) 직전에 보낸다 | `pin_id`(트리는 `TREE_{festivalId}`) |
 | `map_preview_click` | Map Preview Clicked | 핀·필터 결과 목록에서 카드를 눌러 상세로 | `spot_id`, `position` |
 | `filter_open` | Filter Opened | 필터 시트 열기 (지도·탐색) | `surface`(map/explore) |
-| `map_filter_apply` | Filter Applied | 필터 적용. 지도는 목록 결과가 나온 뒤 보낸다 | `surface`, `region`, `timing`, `categories`(목록, 미선택은 `['all']`), `flower_count`, `result_count`(지도만, 0 포함) |
+| `map_filter_apply` | Filter Applied | 필터 적용. 지도는 목록 결과가 나온 뒤 보낸다 | `surface`, `region`, `timing`, `categories`(목록, 미선택은 `['all']`. 겨울 명소를 고르면 `TREE`·`SUNRISE`도 들어간다), `flower_count`(꽃만 센 수), `result_count`(지도만, 0 포함. 화면 안 결과 수) |
 | `map_my_location_click` | My Location Clicked | 지도 "내 위치" 버튼 | `permission`(granted/denied/app_off) |
 | `location_permission` | Location Permission Responded | 위치 권한 결과가 **이 기기에서 마지막으로 보낸 값과 다를 때만** | `result`(granted/denied), `trigger`(map_open/my_location_button) |
 | `explore_card_click` | Explore Card Clicked | 탐색 카드 클릭 | `section`(peak_now/next_week/festival/creator/weekly_pick/season_story/season_more/weekly_peak — weekly_pick·season_story·season_more 는 탐색 메인 v4의 이번 주 가볼 곳·계절 이야기·알고 가면 다른 계절, weekly_peak 는 이번 주 가볼 곳 목록(SCR-022g)의 '이번 주 가볼 명소'), `item_id`(weekly_pick·season_story·season_more 는 카드뉴스 id, weekly_peak 는 명소 id), `position`, `view`(main/list — list 의 weekly_pick 은 이번 주 가볼 곳 목록·주차별 목록의 카드) |

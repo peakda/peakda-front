@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button/Button'
 import { FilterCard } from '@/components/ui/card/FilterCard'
 import { FlowerCard } from '@/components/ui/card/FlowerCard'
 import { TabItem, useTabsContext } from '@/context/TabContext'
-import { FLOWER_CATEGORIES, type FlowerSeason } from '@/constants/flower'
+import { FLOWER_CATEGORIES, WINTER_LANDMARKS, type FlowerSeason } from '@/constants/flower'
 import { REGIONS } from '@/constants/region'
 import { TIMINGS } from '@/lib/utils/timing'
 import { hasActiveFilter, useFilterStore } from '@/stores/useFilterStore'
@@ -59,6 +59,9 @@ function FlowerSections({ singleSelect = false }: { singleSelect?: boolean }) {
   const categories = useFilterStore((s) => s.draft.categories)
   const toggleDraftCategory = useFilterStore((s) => s.toggleDraftCategory)
   const setSingleDraftCategory = useFilterStore((s) => s.setSingleDraftCategory)
+  const landmarks = useFilterStore((s) => s.draft.landmarks)
+  const toggleDraftLandmark = useFilterStore((s) => s.toggleDraftLandmark)
+  const availableLandmarks = useFilterStore((s) => s.availableLandmarks)
 
   return (
     <div className="space-y-6">
@@ -81,6 +84,24 @@ function FlowerSections({ singleSelect = false }: { singleSelect?: boolean }) {
           </div>
         </div>
       ))}
+      {/* 지도 핀을 거르는 항목이라 탐색의 꽃 필터(singleSelect)에는 두지 않는다. */}
+      {!singleSelect && availableLandmarks.length > 0 && (
+        <div>
+          <SectionLabel label="겨울 명소" />
+          <div className="grid grid-cols-4 gap-2">
+            {WINTER_LANDMARKS.filter((l) => availableLandmarks.includes(l.value)).map((l) => (
+              <FlowerCard
+                key={l.value}
+                label={l.label}
+                date={l.months}
+                image={l.image}
+                selected={landmarks.includes(l.value)}
+                onClick={() => toggleDraftLandmark(l.value)}
+              />
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

@@ -134,7 +134,7 @@ function createView(target: Target, map: kakao.maps.Map, push: (href: string) =>
 }
 
 // 홍보 핀은 개화 핀(useMapCluster)과 따로 그린다. 일출·트리끼리만 묶고, 꽃과는 묶지 않는다.
-// 필터와 'N개의 명소 보기' 개수에도 들어가지 않는다.
+// 필터로 숨기는 일은 호출하는 쪽(filterPromotionalPins)이 한다.
 export function usePromotionalPins(
   map: kakao.maps.Map | null,
   pins: PromotionalMapPinResponse[] | undefined

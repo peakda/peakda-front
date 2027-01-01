@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import type { BloomSlotCategory } from '@/api/facades/generated/peakdaApi.schemas'
+import type { LandmarkKey } from '@/constants/flower'
 import type { RegionKey } from '@/constants/region'
 import type { TimingKey } from '@/lib/utils/timing'
 
@@ -18,14 +19,22 @@ export interface FilterValues {
   timing: TimingKey | null
   /** 서버로 보내지 않고 응답을 받아 클라이언트에서 거른다 — 이유는 MapContainer 의 bloomParams 참고 */
   categories: BloomSlotCategory[]
+  /** 겨울 명소(트리·일출). 꽃 핀이 아니라 홍보 핀을 거른다 */
+  landmarks: LandmarkKey[]
 }
 
 interface VisibleSpots {
   spotIds: number[]
+  /** 화면 안 필터 결과 수. 겨울 명소를 골랐으면 그 핀도 센다 */
+  count: number
+  /** 화면 밖까지 포함한 필터 결과 수 */
+  totalCount: number
+  /** 지금 핀이 있는 겨울 명소 — 시즌이 끝난 항목은 빠진다 */
+  availableLandmarks: LandmarkKey[]
   center: MapCoords | null
   /** 지도 데이터가 아직 이전 조건의 결과인지 (React Query placeholderData) */
   isStale: boolean
-  /** draft 기준으로 세어 둔 개수 — 꽃 종류·시기 탭 버튼의 'N개' */
+  /** draft 기준으로 세어 둔 개수 — 꽃 종류·시기 탭 버튼의 'N개'. 화면 안에 없으면 전국 개수다 */
   draftCount: number
   /** 이 결과가 어떤 applied 기준으로 계산됐는지 — 드로어가 최신 여부를 참조 비교로 판단한다 */
   appliedFor: FilterValues
@@ -40,6 +49,9 @@ interface FilterState {
   draft: FilterValues
 
   visibleSpotIds: number[]
+  visibleCount: number
+  totalCount: number
+  availableLandmarks: LandmarkKey[]
   mapCenter: MapCoords | null
   isVisibleStale: boolean
   draftVisibleCount: number
@@ -56,6 +68,7 @@ interface FilterState {
   toggleDraftRegion: (region: RegionKey) => void
   toggleDraftTiming: (timing: TimingKey) => void
   toggleDraftCategory: (category: BloomSlotCategory) => void
+  toggleDraftLandmark: (landmark: LandmarkKey) => void
   setSingleDraftCategory: (category: BloomSlotCategory) => void
   keepFirstDraftCategory: () => void
   /** 드로어를 열 때 applied 기준으로 되돌린다 — 지난번에 버린 선택이 남지 않게 */
@@ -67,11 +80,16 @@ interface FilterState {
   reset: () => void
 }
 
-const EMPTY_VALUES: FilterValues = { region: null, timing: null, categories: [] }
+const EMPTY_VALUES: FilterValues = { region: null, timing: null, categories: [], landmarks: [] }
+
+/** 핀을 거르는 조건(시기·꽃 종류·겨울 명소)이 걸려 있는지. 지역은 지도를 옮기는 조건이라 뺀다 */
+export function hasPinFilter(values: FilterValues): boolean {
+  return values.timing != null || values.categories.length > 0 || values.landmarks.length > 0
+}
 
 /** 필터가 하나라도 걸려 있는지 — 검색바 필터 아이콘의 빨간 점 표시에 쓴다 */
 export function hasActiveFilter(values: FilterValues): boolean {
-  return values.region != null || values.timing != null || values.categories.length > 0
+  return values.region != null || hasPinFilter(values)
 }
 
 const INITIAL = {
@@ -79,6 +97,9 @@ const INITIAL = {
   applied: EMPTY_VALUES,
   draft: EMPTY_VALUES,
   visibleSpotIds: [] as number[],
+  visibleCount: 0,
+  totalCount: 0,
+  availableLandmarks: [] as LandmarkKey[],
   mapCenter: null,
   isVisibleStale: false,
   draftVisibleCount: 0,
@@ -117,6 +138,16 @@ export const useFilterStore = create<FilterState>((set) => ({
       },
     })),
 
+  toggleDraftLandmark: (landmark) =>
+    set((s) => ({
+      draft: {
+        ...s.draft,
+        landmarks: s.draft.landmarks.includes(landmark)
+          ? s.draft.landmarks.filter((l) => l !== landmark)
+          : [...s.draft.landmarks, landmark],
+      },
+    })),
+
   setSingleDraftCategory: (category) =>
     set((s) => ({
       draft: {
@@ -132,9 +163,21 @@ export const useFilterStore = create<FilterState>((set) => ({
   resetDraft: () => set({ draft: EMPTY_VALUES }),
   applyDraft: () => set((s) => ({ applied: s.draft })),
 
-  setVisibleSpots: ({ spotIds, center, isStale, draftCount, appliedFor }) =>
+  setVisibleSpots: ({
+    spotIds,
+    count,
+    totalCount,
+    availableLandmarks,
+    center,
+    isStale,
+    draftCount,
+    appliedFor,
+  }) =>
     set({
       visibleSpotIds: spotIds,
+      visibleCount: count,
+      totalCount,
+      availableLandmarks,
       mapCenter: center,
       isVisibleStale: isStale,
       draftVisibleCount: draftCount,
