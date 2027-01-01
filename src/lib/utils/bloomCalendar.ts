@@ -2,7 +2,8 @@ import type {
   BloomCalendarDay,
   BloomCalendarResponse,
 } from '@/api/facades/generated/peakdaApi.schemas'
-import type { BloomStageStatus } from '@/lib/utils/bloomStatus'
+import { beforeSeasonLabel, type BloomStageStatus } from '@/lib/utils/bloomStatus'
+import { kstDate } from '@/lib/utils/landmark'
 
 const WEEKDAY = ['일', '월', '화', '수', '목', '금', '토']
 
@@ -59,7 +60,13 @@ function daysBetween(from: Date, to: Date): number {
 }
 
 type PeakHeadlineInput = Pick<BloomCalendarResponse, 'days'> &
-  Partial<Pick<BloomCalendarResponse, 'peakStartDate'>>
+  Partial<Pick<BloomCalendarResponse, 'peakStartDate' | 'category'>>
+
+// 절정 구역 제목. 절정 해가 올해와 다르면 '2027년 절정 시기'처럼 연도를 쓴다.
+export function peakSectionTitle(peakStartDate: string | null | undefined, now: number): string {
+  const year = peakStartDate?.slice(0, 4)
+  return year && year !== kstDate(now).slice(0, 4) ? `${year}년 절정 시기` : '올해 절정 시기'
+}
 
 // 캘린더 타임라인 → 초록 배너 문구.
 // 주말 추천을 가장 먼저 보는 이유: 여행 계획은 주말 단위라 '3일 뒤' 보다 행동에 옮기기 쉽다.
@@ -78,6 +85,6 @@ export function peakHeadline(calendar: PeakHeadlineInput, today: Date = new Date
   if (status === 'STARTED') return '이제 막 피기 시작했어요'
   // peakStartDate 가 없어 D-day 를 못 쓰는 경우다. BEFORE_SEASON 까지 '곧'으로 묶으면
   // 반년 남은 명소에도 임박한 문구가 나간다.
-  if (status === 'BEFORE_SEASON') return '아직 개화 전이에요'
+  if (status === 'BEFORE_SEASON') return `아직 ${beforeSeasonLabel(calendar.category)}이에요`
   return '곧 피기 시작해요'
 }

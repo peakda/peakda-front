@@ -101,7 +101,9 @@ describe('명소 타이밍 화면과 API 연결', () => {
     await flush()
     expect(container.textContent).toContain('휴무예요')
     expect(container.textContent).toContain('예보 준비 중')
-    expect(container.textContent).toContain('시각 미확인')
+    // 시각을 모르는 줄은 숨긴다.
+    expect(container.textContent).not.toContain('해 뜨는 시각')
+    expect(container.textContent).not.toContain('시각 미확인')
   })
 
   it('트리 기본 날짜가 전시 전이면 시작일로 다시 조회한다', async () => {

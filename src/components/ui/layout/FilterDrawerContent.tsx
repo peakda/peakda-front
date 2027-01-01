@@ -21,7 +21,8 @@ const TABS: TabItem[] = [
 const FLOWER_SEASONS: { season: FlowerSeason; label: string }[] = [
   { season: 'SPRING', label: '봄' },
   { season: 'SUMMER', label: '여름' },
-  { season: 'FALL', label: '가을 · 겨울' },
+  { season: 'FALL', label: '가을' },
+  { season: 'WINTER', label: '겨울' },
 ]
 
 /**

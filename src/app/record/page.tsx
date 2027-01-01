@@ -134,6 +134,8 @@ function RecordPageContent() {
   const { createPreviewUrl, revokePreviewUrl, isUnmounted } = usePreviewUrls()
   const { data: plants } = usePlants()
   const { data: presetSpot } = useSpotDetail(spotIdParam)
+  // 검색으로 고른 장소는 매칭 응답에 꽃 정보가 없어 명소 상세에서 읽는다.
+  const { data: recordSpot } = useSpotDetail(selectedSpot?.existingSpotId ?? undefined)
   const matchSpot = useMatchSpot()
   const uploadPhotos = useUploadSpotRecordPhotos()
   const createRecord = useCreateSpotRecord()
@@ -401,6 +403,7 @@ function RecordPageContent() {
     return (
       <DetailsStepForm
         plants={plants ?? undefined}
+        spot={recordSpot}
         bloomInput={bloomInput}
         selectedPlantIds={selectedPlantIds}
         onTogglePlant={togglePlant}

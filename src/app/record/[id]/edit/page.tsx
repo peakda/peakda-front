@@ -188,6 +188,7 @@ function RecordEditForm({ record }: { record: SpotRecordResponse }) {
       <DetailsStepForm
         isEdit
         plants={plants ?? undefined}
+        spot={spot}
         bloomInput={bloomInput}
         selectedPlantIds={selectedPlantIds}
         onTogglePlant={togglePlant}

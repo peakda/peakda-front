@@ -5,15 +5,18 @@ import { Header } from '@/components/ui/layout/Header'
 import { LeftArrow } from '@/components/ui/button/LeftArrow'
 import { Badge } from '@/components/ui/display/Badge'
 import { CardBadge } from '@/components/ui/card/CardBadge'
-import type { CurationDetailResponse } from '@/api/facades/generated/peakdaApi.schemas'
-import { type BloomStageStatus, toStatusBadge } from '@/lib/utils/bloomStatus'
+import type {
+  BloomBadge,
+  CurationDetailResponse,
+} from '@/api/facades/generated/peakdaApi.schemas'
+import { toStatusBadge } from '@/lib/utils/bloomStatus'
 import { cn } from '@/lib/utils/cn'
 import { buildMapUrl } from '@/lib/utils/spotCta'
 
 // BloomBadge.status → 스팟 상세·카드와 같은 표기(bloomStatus)를 쓴다.
 // 직접 표를 두면 ENDED·BEFORE_SEASON 처럼 나중에 늘어난 값이 여기만 빠진다.
-function toChapterBadge(badge: { displayName: string; status: BloomStageStatus }) {
-  const { status, statusVariant } = toStatusBadge(badge.status)
+function toChapterBadge(badge: BloomBadge) {
+  const { status, statusVariant } = toStatusBadge(badge.status, badge.category)
   return {
     label: `${badge.displayName} ${status}`.trim(),
     variant: statusVariant ?? 'secondary',

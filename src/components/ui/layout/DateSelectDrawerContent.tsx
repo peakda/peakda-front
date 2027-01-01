@@ -44,10 +44,15 @@ function parseValue(value: string) {
 
 export function DateSelectDrawerContent({ value, onSelect, onClose }: Props) {
   const today = new Date()
+  const thisYear = today.getFullYear()
+  const thisMonth = today.getMonth()
+  // 방문 날짜라 오늘 이후는 고를 수 없다.
+  const isFuture = (year: number, month: number, date: number) =>
+    new Date(year, month, date) > today
   const parsed = parseValue(value)
   const [mode, setMode] = useState<'calendar' | 'year-month'>('calendar')
-  const [viewYear, setViewYear] = useState(parsed?.year ?? today.getFullYear())
-  const [viewMonth, setViewMonth] = useState(parsed?.month ?? today.getMonth())
+  const [viewYear, setViewYear] = useState(parsed?.year ?? thisYear)
+  const [viewMonth, setViewMonth] = useState(parsed?.month ?? thisMonth)
   const [selectedDay, setSelectedDay] = useState<number | null>(
     parsed && parsed.year === viewYear && parsed.month === viewMonth ? parsed.date : null
   )
@@ -60,13 +65,25 @@ export function DateSelectDrawerContent({ value, onSelect, onClose }: Props) {
 
   const yearOptions = useMemo(() => {
     const opts: number[] = []
-    for (let y = today.getFullYear() - YEAR_RANGE; y <= today.getFullYear() + YEAR_RANGE; y++) {
+    for (let y = thisYear - YEAR_RANGE; y <= thisYear; y++) {
       opts.push(y)
     }
     return opts
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-  const monthOptions = useMemo(() => Array.from({ length: 12 }, (_, i) => i), [])
+  const monthOptions = useMemo(
+    () => Array.from({ length: viewYear >= thisYear ? thisMonth + 1 : 12 }, (_, i) => i),
+    [viewYear, thisYear, thisMonth]
+  )
+  const isLastMonth =
+    viewYear > thisYear || (viewYear === thisYear && viewMonth >= thisMonth)
+
+  const changeYear = (year: number) => {
+    setViewYear(year)
+    // 올해로 바꾸면 아직 오지 않은 달이 남지 않게 이번 달까지로 줄인다.
+    if (year === thisYear) setViewMonth((month) => Math.min(month, thisMonth))
+    setSelectedDay(null)
+  }
 
   // year-month 모드로 들어갈 때만 현재 선택 위치로 즉시 스크롤 (드래그 중엔 재실행 안 함)
   useEffect(() => {
@@ -86,10 +103,7 @@ export function DateSelectDrawerContent({ value, onSelect, onClose }: Props) {
       if (!el) return
       const index = Math.round(el.scrollTop / PICKER_ITEM_HEIGHT)
       const year = yearOptions[Math.min(Math.max(index, 0), yearOptions.length - 1)]
-      if (year != null) {
-        setViewYear(year)
-        setSelectedDay(null)
-      }
+      if (year != null) changeYear(year)
     }, 100)
   }
 
@@ -166,8 +180,7 @@ export function DateSelectDrawerContent({ value, onSelect, onClose }: Props) {
                   <button
                     key={year}
                     onClick={() => {
-                      setViewYear(year)
-                      setSelectedDay(null)
+                      changeYear(year)
                       yearListRef.current?.scrollTo({
                         top: yearOptions.indexOf(year) * PICKER_ITEM_HEIGHT,
                         behavior: 'smooth',
@@ -252,7 +265,8 @@ export function DateSelectDrawerContent({ value, onSelect, onClose }: Props) {
           type="button"
           aria-label="다음 달"
           onClick={goToNext}
-          className="flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-gray-100"
+          disabled={isLastMonth}
+          className="flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-gray-100 disabled:opacity-30"
         >
           <ChevronRight size={18} className="text-text-secondary" />
         </button>
@@ -274,7 +288,7 @@ export function DateSelectDrawerContent({ value, onSelect, onClose }: Props) {
 
       <div className="grid grid-cols-7">
         {days.map((cell, i) => {
-          const isCur = cell.type === 'cur'
+          const isCur = cell.type === 'cur' && !isFuture(viewYear, viewMonth, cell.date)
           const isSelected = isCur && selectedDay === cell.date
           const isToday =
             isCur &&
@@ -306,7 +320,7 @@ export function DateSelectDrawerContent({ value, onSelect, onClose }: Props) {
         variant="filled"
         color="primary"
         size="lg"
-        disabled={selectedDay == null}
+        disabled={selectedDay == null || isFuture(viewYear, viewMonth, selectedDay)}
         onClick={handleConfirm}
       >
         선택 완료

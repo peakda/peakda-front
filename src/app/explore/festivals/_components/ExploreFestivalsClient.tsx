@@ -120,7 +120,7 @@ function UpcomingFestivals({ initialFestivals, renderedAt }: ExploreFestivalsCli
       </div>
       <div className="flex justify-between px-4 pt-1 pb-3 text-xs leading-[1.4] font-medium tracking-[0.01em]">
         <p className="text-text-tertiary">축제 {visibleFestivals.length}개</p>
-        <p className="text-text-secondary">끝나는 날 가까운 순</p>
+        <p className="text-text-secondary">곧 끝나는 순</p>
       </div>
       <ul className="grid grid-cols-2 gap-[11px] px-4 pb-6">
         {visibleFestivals.map((item, idx) => (

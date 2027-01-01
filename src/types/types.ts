@@ -1,3 +1,5 @@
+import type { CardBadgeVariant } from '@/components/ui/card/CardBadge'
+
 export interface CardProps {
   variant?: 'big' | 'small'
   image: string
@@ -22,6 +24,8 @@ export interface PinBadge {
 
 interface BasePinProps {
   tagText?: string
+  // 상태 태그 색. 없으면 절정 색(진한 분홍)
+  tagVariant?: CardBadgeVariant
   title: string
   location: string
   description: string

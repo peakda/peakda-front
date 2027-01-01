@@ -9,7 +9,11 @@ import { setAuthMarker, takeSignupReturnTo } from '@/lib/auth/session'
 import { cn } from '@/lib/utils/cn'
 import { getApiErrorMessage } from '@/lib/utils/apiError'
 import { toHttpsImageUrl } from '@/lib/utils/imageUrl'
-import { isValidNickname } from '@/lib/utils/nickname'
+import {
+  hasSpecialCharacter,
+  isValidNickname,
+  NICKNAME_SPECIAL_CHARACTER_MESSAGE,
+} from '@/lib/utils/nickname'
 import { useUploadSignupProfileImage } from '@/api/facades/auth'
 import Image from 'next/image'
 import { Camera } from 'lucide-react'
@@ -208,7 +212,7 @@ export default function ProfilePage() {
             }
           }}
           disabled={!isValidNickname(nickname) || isPending}
-          // 형식이 틀리면 버튼이 잠기므로 안내하지 않는다 (규칙은 description 에 이미 노출)
+          // 길이가 틀리면 버튼이 잠기므로 안내하지 않는다 (규칙은 description 에 이미 노출)
           message={
             isNicknameVerified
               ? '사용 가능한 닉네임이에요.'
@@ -216,7 +220,7 @@ export default function ProfilePage() {
                 ? '중복확인을 해주세요.'
                 : undefined
           }
-          error={message}
+          error={hasSpecialCharacter(nickname) ? NICKNAME_SPECIAL_CHARACTER_MESSAGE : message}
           isAvailable={isNicknameVerified}
           isError={isError}
         />

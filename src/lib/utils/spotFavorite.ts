@@ -11,7 +11,7 @@ export const toFavoriteSpotProps = (fav: SpotFavoriteResponse): SPOTProps => ({
   name: fav.name,
   location: fav.address ?? '',
   imageUrl: fav.photoUrls[0] ?? null,
-  ...toStatusBadge(fav.bloom?.status),
+  ...toStatusBadge(fav.bloom?.status, fav.bloom?.category),
   tags: fav.categories.map((category) => ({
     label: category.displayName,
     icon: CATEGORY_ICON[category.category],

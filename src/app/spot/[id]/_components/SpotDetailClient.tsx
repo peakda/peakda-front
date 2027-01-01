@@ -15,6 +15,7 @@ import { CardBadge } from '@/components/ui/card/CardBadge'
 import { FeedCard } from '@/components/ui/card/FeedCard'
 import { LazyDrawer } from '@/components/ui/layout/LazyDrawer'
 import { useDrawerStore } from '@/stores/useDrawerStore'
+import { useHydrationSafeNow } from '@/hooks/useHydrationSafeNow'
 import { useRequireLogin } from '@/hooks/useRequireLogin'
 import { toFeedCardProps } from '@/lib/utils/spotRecordToFeed'
 import { useSpotDetail } from '@/api/facades/spot'
@@ -28,8 +29,8 @@ import {
 } from '@/api/facades/generated/spot/spot'
 import type { FavoriteState, SpotDetailResponse } from '@/api/facades/generated/peakdaApi.schemas'
 import { buildMapUrl, buildRecordUrl } from '@/lib/utils/spotCta'
-import { type BloomStageStatus, toStatusBadge } from '@/lib/utils/bloomStatus'
-import { formatPeakPeriod, peakHeadline } from '@/lib/utils/bloomCalendar'
+import { beforeSeasonLabel, type BloomStageStatus, toStatusBadge } from '@/lib/utils/bloomStatus'
+import { formatPeakPeriod, peakHeadline, peakSectionTitle } from '@/lib/utils/bloomCalendar'
 import { CATEGORY_ICON } from '@/constants/map'
 import { formatMonthDay } from '@/lib/utils/explore'
 import { cn } from '@/lib/utils/cn'
@@ -39,8 +40,8 @@ import { SpotFestivalBanner } from '@/app/spot/[id]/_components/SpotFestivalBann
 
 // 캘린더(일별 타임라인)가 없으면 '이번 주말이 딱이에요' 판정을 못 하므로
 // 상세 응답 배너의 현재 상태만으로 문구를 대체한다.
-const BLOOM_BANNER_MESSAGE: Record<BloomStageStatus, string> = {
-  BEFORE_SEASON: '아직 개화 전이에요',
+// 개화 전은 꽃·단풍·억새 표기가 달라 beforeSeasonLabel 로 만든다.
+const BLOOM_BANNER_MESSAGE: Record<Exclude<BloomStageStatus, 'BEFORE_SEASON'>, string> = {
   PREPARING: '곧 피기 시작해요',
   STARTED: '이제 막 피기 시작했어요',
   PEAK: '지금이 절정이에요',
@@ -50,9 +51,11 @@ const BLOOM_BANNER_MESSAGE: Record<BloomStageStatus, string> = {
 interface SpotDetailClientProps {
   /** 서버에서 조회한 비로그인 기준 상세. 첫 HTML 에 본문을 담기 위해 받는다. */
   initialSpot: SpotDetailResponse
+  // 이 HTML 을 만든 시각. 캐시된 HTML 과 하이드레이션 첫 렌더의 연도 문구를 맞춘다(useHydrationSafeNow).
+  renderedAt: number
 }
 
-export function SpotDetailClient({ initialSpot }: SpotDetailClientProps) {
+export function SpotDetailClient({ initialSpot, renderedAt }: SpotDetailClientProps) {
   const router = useRouter()
   const id = initialSpot.id
   const openSaveSpotDrawer = useDrawerStore((s) => s.openSaveSpotDrawer)
@@ -94,19 +97,23 @@ export function SpotDetailClient({ initialSpot }: SpotDetailClientProps) {
 
   const previewRecords = spot.recordPreview ?? []
   const { favorited, notifyEnabled } = spot.favorite
-  const statusBadge = toStatusBadge(spot.bloom?.status)
+  const statusBadge = toStatusBadge(spot.bloom?.status, spot.bloom?.category)
   const festivalNearby = spot.visitTiming?.nearbyFestivals[0]
   // 절정 구간·지속일은 캘린더가 있으면 캘린더를, 없으면 상세 응답의 배너 값을 쓴다.
+  const now = useHydrationSafeNow(renderedAt)
+  const peakStartDate = calendar?.peakStartDate ?? spot.bloom?.peakStartDate
   const bloomPeriod = formatPeakPeriod(
-    calendar?.peakStartDate ?? spot.bloom?.peakStartDate,
+    peakStartDate,
     calendar?.peakEndDate ?? spot.bloom?.peakEndDate
   )
   const durationDays = calendar?.peakDurationDays ?? spot.bloom?.peakDurationDays
   const headline = calendar
     ? peakHeadline(calendar)
-    : spot.bloom
-      ? BLOOM_BANNER_MESSAGE[spot.bloom.status]
-      : ''
+    : !spot.bloom
+      ? ''
+      : spot.bloom.status === 'BEFORE_SEASON'
+        ? `아직 ${beforeSeasonLabel(spot.bloom.category)}이에요`
+        : BLOOM_BANNER_MESSAGE[spot.bloom.status]
 
   // 찜 시트는 서버 응답 전에 닫히므로 상세 캐시의 찜 상태를 먼저 바꿔 하트·종을 바로 채운다.
   // 진행 중인 재조회가 늦게 도착해 옛 값으로 덮지 않도록 먼저 취소한다. 성공하면 시트가 상세 쿼리를 무효화해 서버 값으로 맞춰진다.
@@ -213,6 +220,8 @@ export function SpotDetailClient({ initialSpot }: SpotDetailClientProps) {
               <button
                 type="button"
                 aria-label="절정 알림 받기"
+                // 보이는 아이콘(20px)과 레이아웃은 그대로 두고 터치 영역만 44px 로 넓힌다.
+                className="-m-3 p-3"
                 aria-pressed={favorited && notifyEnabled}
                 onClick={() => {
                   trackAction(favorited && notifyEnabled ? 'alert_off' : 'alert_on')
@@ -266,7 +275,9 @@ export function SpotDetailClient({ initialSpot }: SpotDetailClientProps) {
         {/* 올해 만개 시기 */}
         {spot.bloom && headline && (
           <div className="flex flex-col gap-2">
-            <h2 className="text-text-primary text-base font-semibold">올해 절정 시기</h2>
+            <h2 className="text-text-primary text-base font-semibold">
+              {peakSectionTitle(peakStartDate, now)}
+            </h2>
             <div className="rounded-xl bg-green-50 px-4 py-3 text-center">
               <span className="text-sm font-semibold text-green-600">
                 {headline}
@@ -293,9 +304,11 @@ export function SpotDetailClient({ initialSpot }: SpotDetailClientProps) {
           <h2 className="text-text-primary text-base font-semibold">
             방문자 기록({spot.recordCount})
           </h2>
-          <Link href={`/spot/${id}/feed`} className="text-text-tertiary cursor-pointer text-sm">
-            더보기
-          </Link>
+          {spot.recordCount > 0 && (
+            <Link href={`/spot/${id}/feed`} className="text-text-tertiary cursor-pointer text-sm">
+              더보기
+            </Link>
+          )}
         </div>
         {previewRecords.length === 0 ? (
           <p className="text-text-tertiary py-10 text-center text-sm">아직 기록이 없어요</p>

@@ -65,7 +65,9 @@ export function BellBtn({
   const isDisabled = spotId === undefined || updateNotify.isPending
 
   return (
+    // -m-3 p-3: 아이콘(20px)과 레이아웃은 그대로 두고 터치 영역만 44px 로 넓힌다.
     <button
+      className="-m-3 p-3"
       onClick={() => requireLogin(toggleNotify, '개화 알림을 받으려면 로그인이 필요해요.')}
       disabled={isDisabled}
       aria-label="개화 알림"

@@ -32,13 +32,37 @@ describe('명소 상세 본문', () => {
       '무료',
       '화요일',
       '성산일출축제',
-      'ⓒ 비짓제주',
       '2026.12.15 확인',
     ]) {
       expect(body.textContent).toContain(value)
     }
     expect(body.querySelector('a[href="/festivals/3021"]')).not.toBeNull()
     expect(body.querySelector('a[href="https://www.visitjeju.net/"]')).not.toBeNull()
+  })
+
+  it('사진이 있을 때만 사진 출처를 표시한다', () => {
+    const photoUrls = ['https://cdn.peakda.com/tree.jpg']
+    const withPhoto = text({ ...tree, landmark: { ...landmark, photoUrls } })
+    expect(withPhoto.textContent).toContain('ⓒ 비짓제주')
+    expect(text(tree).textContent).not.toContain('ⓒ 비짓제주')
+    expect(text(tree).querySelector('img[src*="explore.png"]')).toBeNull()
+  })
+
+  it('점등 시각을 모르면 관람 정보에서 점등 줄을 숨긴다', () => {
+    const body = text({
+      ...tree,
+      landmark: {
+        ...landmark,
+        lightingStatus: 'UNCONFIRMED',
+        lightsOnAt: null,
+        lightsOffAt: null,
+        lightingNote: null,
+      },
+    })
+    const labels = Array.from(body.querySelectorAll('dt')).map((dt) => dt.textContent)
+    expect(labels).not.toContain('점등')
+    expect(labels).not.toContain('점등 시간')
+    expect(body.textContent).not.toContain('미확인')
   })
 
   it('무료 입장은 요금 원문이 없어도 표시하며 미확정 트리에 종료 상태가 없다', () => {

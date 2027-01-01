@@ -88,7 +88,7 @@ export function LocationStepForm({
       <div className="flex flex-1 flex-col gap-6 pt-6">
         <div className="flex flex-col gap-1 px-4">
           <h2 className="text-xl font-semibold">
-            {isEdit ? '사진과 날짜를 확인해주세요' : '어디에 있는 스팟인가요?'}
+            {isEdit ? '사진과 날짜를 확인해주세요' : '다녀온 곳을 기록해 주세요'}
           </h2>
           <p className="text-text-tertiary text-sm">
             {isEdit

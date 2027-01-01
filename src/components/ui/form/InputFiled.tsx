@@ -69,7 +69,6 @@ export const InputFiled = ({
             value={value}
             onChange={onChange}
             maxLength={maxLength}
-            disabled={isAvailable}
             placeholder={placeholder}
           />
           <div className="absolute top-1/2 right-4 flex -translate-y-1/2 items-center gap-2">
@@ -99,7 +98,7 @@ export const InputFiled = ({
         )}
       </div>
 
-      {error && !isAvailable && <p className="text-sm text-rose-500">{error}</p>}
+      {error && !isAvailable && <p className="text-brand-primary px-2 text-sm">{error}</p>}
       {!error && message && isMesssage && (
         <p className={cn('text-sm', isAvailable ? 'text-green-500' : 'text-[#4E5666]')}>
           {message}
